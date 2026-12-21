@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Empty, Loading &amp; Partial Execution States</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="e91413f49071b651===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-medium: #D9B236;
+      --sig-critical: #E5484D;
+      --sig-verified: #30A46C;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1080px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 22px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .state-tablist {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .state-tab {
+      height: 34px; padding: 0 12px; border-radius: 5px; border: none; background: transparent;
+      color: var(--ink-slate); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    }
+    .state-tab[aria-selected=&#34;true&#34;] { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    .panel { background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px; padding: 28px; }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 15px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 13px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; }
+
+    .empty-box { text-align: center; max-width: 480px; margin: 36px auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .empty-icon { width: 40px; height: 40px; border-radius: 8px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: center; color: var(--ink-slate); }
+
+    /* Loading Skeletons */
+    @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+    .skel { background-color: var(--bg-interactive); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
+    .skel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .skel-card { border: 1px solid var(--line-subtle); border-radius: 8px; padding: 16px; background-color: var(--bg-rail); display: flex; flex-direction: column; gap: 10px; }
+    .skel-row { height: 44px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+    .b-medium { color: var(--sig-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .b-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-neutral { color: var(--ink-silver); background: rgba(110, 114, 125, 0.12); border: 1px dashed rgba(110, 114, 125, 0.4); }
+
+    .notice-bar { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-left: 2px solid var(--sig-medium); border-radius: 6px; padding: 14px 16px; font-size: 13px; color: var(--ink-silver); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .state-tablist { grid-template-columns: repeat(2, 1fr); }
+      .skel-grid { grid-template-columns: 1fr; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-medium: #D9B236;
+      --sig-critical: #E5484D;
+      --sig-verified: #30A46C;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1080px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 22px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .state-tablist {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .state-tab {
+      height: 34px; padding: 0 12px; border-radius: 5px; border: none; background: transparent;
+      color: var(--ink-slate); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    }
+    .state-tab[aria-selected="true"] { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    .panel { background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px; padding: 28px; }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 15px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 13px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; }
+
+    .empty-box { text-align: center; max-width: 480px; margin: 36px auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .empty-icon { width: 40px; height: 40px; border-radius: 8px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: center; color: var(--ink-slate); }
+
+    /* Loading Skeletons */
+    @keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+    .skel { background-color: var(--bg-interactive); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
+    .skel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .skel-card { border: 1px solid var(--line-subtle); border-radius: 8px; padding: 16px; background-color: var(--bg-rail); display: flex; flex-direction: column; gap: 10px; }
+    .skel-row { height: 44px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+    .b-medium { color: var(--sig-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .b-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-neutral { color: var(--ink-silver); background: rgba(110, 114, 125, 0.12); border: 1px dashed rgba(110, 114, 125, 0.4); }
+
+    .notice-bar { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-left: 2px solid var(--sig-medium); border-radius: 6px; padding: 14px 16px; font-size: 13px; color: var(--ink-silver); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .state-tablist { grid-template-columns: repeat(2, 1fr); }
+      .skel-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link is-active" aria-current="page">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link">Projects</a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link">Scans</a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link">Findings</a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb"><span>Veridian Security</span><span style="color:var(--ink-slate);">/</span><span class="bc-current">System States</span></nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="masthead">
+          <div>
+            <h1 class="page-h1">Empty, Loading &amp; Partial Execution States</h1>
+            <p class="page-sub">Honest state representation with zero fabricated metrics and explicit coverage disclosures.</p>
+          </div>
+        </section>
+
+        <div class="state-tablist" role="tablist">
+          <button type="button" class="state-tab" role="tab" aria-selected="true" data-state="empty">1. First-Time Empty</button>
+          <button type="button" class="state-tab" role="tab" aria-selected="false" data-state="loading">2. Loading Skeleton</button>
+          <button type="button" class="state-tab" role="tab" aria-selected="false" data-state="partial">3. Partial Scan Result</button>
+          <button type="button" class="state-tab" role="tab" aria-selected="false" data-state="zero">4. Zero Findings (Caveated)</button>
+        </div>
+
+        <!-- 1. Empty State -->
+        <section id="state-empty" class="panel">
+          <div class="empty-box">
+            <div class="empty-icon">
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.3"></rect><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+            </div>
+            <h2 style="font-size:17px;font-weight:500;">No projects or audit runs yet</h2>
+            <p style="font-size:13px;color:var(--ink-silver);line-height:1.6;">
+              Your workspace starts with zero fabricated scores. Register an HTTPS target to run a non-destructive Public Scan, or verify domain ownership for Deep Technical Audits.
+            </p>
+            <div style="display:flex;gap:10px;margin-top:6px;">
+              <a href="../website-audit-scan-setup/WebsiteAuditScanSetup.html" class="btn-primary">Create First Project</a>
+              <a href="../website-audit-demo/WebsiteAuditDemo.html" class="btn-secondary">Explore Sample Audit</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Loading Skeleton -->
+        <section id="state-loading" class="panel" hidden>
+          <div class="skel-grid">
+            <div class="skel-card"><div class="skel" style="width:40%;height:11px;"></div><div class="skel" style="width:65%;height:26px;"></div></div>
+            <div class="skel-card"><div class="skel" style="width:45%;height:11px;"></div><div class="skel" style="width:55%;height:26px;"></div></div>
+            <div class="skel-card"><div class="skel" style="width:35%;height:11px;"></div><div class="skel" style="width:70%;height:26px;"></div></div>
+          </div>
+          <div style="border:1px solid var(--line-subtle);border-radius:8px;overflow:hidden;">
+            <div class="skel-row"><div class="skel" style="width:38%;height:13px;"></div><div class="skel" style="width:14%;height:18px;"></div></div>
+            <div class="skel-row"><div class="skel" style="width:46%;height:13px;"></div><div class="skel" style="width:12%;height:18px;"></div></div>
+            <div class="skel-row" style="border-bottom:none;"><div class="skel" style="width:32%;height:13px;"></div><div class="skel" style="width:16%;height:18px;"></div></div>
+          </div>
+        </section>
+
+        <!-- 3. Partial Scan Result -->
+        <section id="state-partial" class="panel" hidden>
+          <div class="notice-bar">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <span class="badge b-medium">Partial Completion · 11 / 15 Engines</span>
+                <span class="mono" style="font-size:11.5px;color:var(--ink-slate);">run_91d2</span>
+              </div>
+              <p>Four engines timed out or lacked connector credentials and are marked <span class="mono" style="color:var(--ink-chalk);">not_tested</span>. Failed checks are never counted as passes.</p>
+            </div>
+            <a href="../website-audit-reports/WebsiteAuditReports.html" class="btn-secondary">Export Partial PDF</a>
+          </div>
+        </section>
+
+        <!-- 4. Zero Findings (Caveated) -->
+        <section id="state-zero" class="panel" hidden>
+          <div class="empty-box" style="max-width:540px;">
+            <span class="badge b-neutral">0 Issues Observed · 11 / 15 Engines Tested</span>
+            <h2 style="font-size:17px;font-weight:500;">No issues detected by the configured checks</h2>
+            <p style="font-size:13px;color:var(--ink-silver);line-height:1.6;">
+              No vulnerabilities were observed across the 11 completed public engines. Four deep-audit engines (Source SAST, DB Catalog, OpenAPI Contract, Authenticated Flows) remain <span class="mono" style="color:var(--ink-chalk);">not_tested</span> and are excluded from this result.
+            </p>
+            <a href="../website-audit-integrations/WebsiteAuditIntegrations.html" class="btn-secondary">Connect Deep Audit Sources</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.state-tab'));
+      var panels = {
+        empty: document.getElementById('state-empty'),
+        loading: document.getElementById('state-loading'),
+        partial: document.getElementById('state-partial'),
+        zero: document.getElementById('state-zero')
+      };
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = tab.getAttribute('data-state');
+          tabs.forEach(function (t) { t.setAttribute('aria-selected', String(t === tab)); });
+          Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== key; });
+        });
+      });
+
+      var sidebar = document.getElementById('sidebar'), backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+    })();
+  </script>
+
+
+</body></html>

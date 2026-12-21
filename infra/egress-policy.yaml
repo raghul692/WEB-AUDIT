@@ -1,0 +1,74 @@
+# Network Egress Policy for Website Audit Workers
+# Defines SSRF-safe outbound connectivity rules
+
+version: "1.0"
+
+# Allowed schemes
+allowed_schemes:
+  - http
+  - https
+
+# Blocked IP ranges (RFC1918, loopback, link-local, multicast, reserved, metadata)
+blocked_ip_ranges:
+  - "0.0.0.0/8"
+  - "10.0.0.0/8"
+  - "100.64.0.0/10"
+  - "127.0.0.0/8"
+  - "169.254.0.0/16"
+  - "172.16.0.0/12"
+  - "192.0.0.0/24"
+  - "192.0.2.0/24"
+  - "192.168.0.0/16"
+  - "198.18.0.0/15"
+  - "198.51.100.0/24"
+  - "203.0.113.0/24"
+  - "224.0.0.0/4"
+  - "240.0.0.0/4"
+  - "255.255.255.255/32"
+  - "::1/128"
+  - "fc00::/7"
+  - "fe80::/10"
+  - "ff00::/8"
+  - "::ffff:0:0/96"
+
+# Cloud metadata IPs (additional explicit block)
+metadata_ips:
+  - "169.254.169.254/32"
+
+# Abnormal ports (blocked even if http/https)
+abnormal_ports:
+  - 22    # SSH
+  - 25    # SMTP
+  - 3306  # MySQL
+  - 3389  # RDP
+  - 5432  # PostgreSQL
+  - 6379  # Redis
+  - 11211 # Memcached
+  - 27017 # MongoDB
+  - 9200  # Elasticsearch
+  - 9300  # Elasticsearch transport
+
+# Allowed ports
+allowed_ports:
+  - 80    # HTTP
+  - 443   # HTTPS
+
+# Redirect policy
+redirect:
+  max_hops: 5
+  enforce_same_host: true        # DNS rebinding defense
+  enforce_pinned_ip: true        # Must resolve to pinned IP(s)
+
+# Response limits
+response:
+  max_size_mb: 5
+  max_redirects: 5
+
+# Timeouts
+timeout:
+  connect_seconds: 10
+  read_seconds: 30
+  wall_clock_minutes: 15
+
+# Concurrency
+per_host_concurrency: 2

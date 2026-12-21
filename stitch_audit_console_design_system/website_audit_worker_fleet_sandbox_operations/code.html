@@ -1,0 +1,509 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Worker Fleet &amp; Sandbox Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="2f32a74993637014===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-primary:hover { background-color: #E2E3E7; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+    .btn-secondary.is-draining { color: var(--sig-medium); border-color: rgba(217, 178, 54, 0.35); }
+
+    .status-toast { background-color: rgba(48, 164, 108, 0.08); border: 1px solid rgba(48, 164, 108, 0.25); border-radius: 6px; padding: 10px 14px; font-family: var(--font-mono); font-size: 11.5px; color: var(--sig-verified); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .status-toast.is-warn { background-color: rgba(217, 178, 54, 0.08); border-color: rgba(217, 178, 54, 0.25); color: var(--sig-medium); }
+
+    .ops-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); overflow: hidden; }
+    .ops-cell { padding: 12px 16px; border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 3px; }
+    .ops-cell:last-child { border-right: none; }
+    .ops-val { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--ink-chalk); }
+    .ops-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .panel { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); overflow: hidden; }
+    .panel-head { padding: 12px 16px; border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 13px; font-weight: 500; }
+    .table-wrap { overflow-x: auto; }
+    .data-table { width: 100%; min-width: 500px; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 9px 14px; font-size: 11px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); white-space: nowrap; }
+    .pool-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .pool-row:last-child { border-bottom: none; }
+    .pool-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .pool-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .pool-row td { padding: 12px 14px; font-size: 13px; vertical-align: middle; }
+
+    .cap-bar { margin-top: 5px; width: 64px; height: 3px; border-radius: 2px; background-color: var(--bg-well); overflow: hidden; }
+    .cap-fill { height: 100%; background-color: var(--ink-chalk); }
+
+    .panel-footer { padding: 10px 16px; border-top: 1px solid var(--line-subtle); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .insp-head { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .meta-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+    .meta-well.full { grid-column: 1 / -1; }
+    .meta-val { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-chalk); word-break: break-word; }
+
+    .ssrf-list { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; overflow: hidden; }
+    .ssrf-item { padding: 9px 11px; border-bottom: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 2px; }
+    .ssrf-item:last-child { border-bottom: none; }
+    .insp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .ops-strip { grid-template-columns: repeat(2, 1fr); }
+      .ops-cell:nth-child(2n) { border-right: none; }
+      .ops-cell:nth-child(-n+2) { border-bottom: 1px solid var(--line-subtle); }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .ops-strip { grid-template-columns: 1fr; }
+      .ops-cell { border-right: none; border-bottom: 1px solid var(--line-subtle); }
+      .ops-cell:last-child { border-bottom: none; }
+      .meta-grid, .insp-actions { grid-template-columns: 1fr; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-primary:hover { background-color: #E2E3E7; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+    .btn-secondary.is-draining { color: var(--sig-medium); border-color: rgba(217, 178, 54, 0.35); }
+
+    .status-toast { background-color: rgba(48, 164, 108, 0.08); border: 1px solid rgba(48, 164, 108, 0.25); border-radius: 6px; padding: 10px 14px; font-family: var(--font-mono); font-size: 11.5px; color: var(--sig-verified); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .status-toast.is-warn { background-color: rgba(217, 178, 54, 0.08); border-color: rgba(217, 178, 54, 0.25); color: var(--sig-medium); }
+
+    .ops-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); overflow: hidden; }
+    .ops-cell { padding: 12px 16px; border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 3px; }
+    .ops-cell:last-child { border-right: none; }
+    .ops-val { font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: var(--ink-chalk); }
+    .ops-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .panel { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); overflow: hidden; }
+    .panel-head { padding: 12px 16px; border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 13px; font-weight: 500; }
+    .table-wrap { overflow-x: auto; }
+    .data-table { width: 100%; min-width: 500px; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 9px 14px; font-size: 11px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); white-space: nowrap; }
+    .pool-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .pool-row:last-child { border-bottom: none; }
+    .pool-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .pool-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .pool-row td { padding: 12px 14px; font-size: 13px; vertical-align: middle; }
+
+    .cap-bar { margin-top: 5px; width: 64px; height: 3px; border-radius: 2px; background-color: var(--bg-well); overflow: hidden; }
+    .cap-fill { height: 100%; background-color: var(--ink-chalk); }
+
+    .panel-footer { padding: 10px 16px; border-top: 1px solid var(--line-subtle); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .insp-head { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .meta-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+    .meta-well.full { grid-column: 1 / -1; }
+    .meta-val { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-chalk); word-break: break-word; }
+
+    .ssrf-list { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; overflow: hidden; }
+    .ssrf-item { padding: 9px 11px; border-bottom: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 2px; }
+    .ssrf-item:last-child { border-bottom: none; }
+    .insp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .ops-strip { grid-template-columns: repeat(2, 1fr); }
+      .ops-cell:nth-child(2n) { border-right: none; }
+      .ops-cell:nth-child(-n+2) { border-bottom: 1px solid var(--line-subtle); }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .ops-strip { grid-template-columns: 1fr; }
+      .ops-cell { border-right: none; border-bottom: 1px solid var(--line-subtle); }
+      .ops-cell:last-child { border-bottom: none; }
+      .meta-grid, .insp-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span>Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link"><span>Scans</span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link"><span>Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-integrations/WebsiteAuditIntegrations.html" class="nav-link">Integrations</a>
+        <a href="../website-audit-developer-api/WebsiteAuditDeveloperApi.html" class="nav-link">Developer &amp; API</a>
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link is-active" aria-current="page">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Veridian Security</span><span style="color: var(--ink-slate);">/</span>
+            <span class="bc-current">Worker fleet</span>
+          </nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="masthead">
+          <div>
+            <h1 class="page-h1">Worker fleet &amp; sandboxes</h1>
+            <p class="page-sub">Ephemeral non-root container pools, Redis job queue, and DNS-pinning SSRF egress proxy.</p>
+          </div>
+          <button type="button" class="btn-secondary" id="verify-digests-btn">Verify image digests</button>
+        </section>
+
+        <div id="global-toast" class="status-toast" hidden role="status" aria-live="polite">
+          <span id="global-toast-text"></span>
+          <button type="button" id="global-toast-dismiss" style="background:none;border:none;color:inherit;cursor:pointer;font-family:var(--font-mono);font-size:11px;">Dismiss</button>
+        </div>
+
+        <section class="ops-strip" aria-label="Cluster telemetry">
+          <div class="ops-cell">
+            <span class="micro">Active sandboxes</span>
+            <span class="ops-val" id="tel-sandboxes">12 / 16</span>
+            <span class="ops-sub" id="tel-sandboxes-sub">4 warm slots · ap-south-1a/b</span>
+          </div>
+          <div class="ops-cell">
+            <span class="micro">Queue depth</span>
+            <span class="ops-val">1 job</span>
+            <span class="ops-sub">P95 dispatch: 1.4s</span>
+          </div>
+          <div class="ops-cell">
+            <span class="micro">SSRF egress blocks (24h)</span>
+            <span class="ops-val">14 blocked</span>
+            <span class="ops-sub">IMDS &amp; RFC1918 denied</span>
+          </div>
+          <div class="ops-cell">
+            <span class="micro">Container cleanup</span>
+            <span class="ops-val">100%</span>
+            <span class="ops-sub">0 leaked temp volumes</span>
+          </div>
+        </section>
+
+        <section class="split-58-42">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">Ephemeral worker pools</span>
+                <span class="mono" style="font-size:11.5px;color:var(--sig-verified);">Digest lock pinned</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" aria-label="Worker pools">
+                  <thead>
+                    <tr>
+                      <th>Pool &amp; pinned image</th>
+                      <th>Sandbox policy</th>
+                      <th>Active / cap</th>
+                      <th>Health</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pool-tbody"></tbody>
+                </table>
+              </div>
+              <div class="panel-footer">
+                <span>stream wa:jobs:v1 · redis-ap-south-1</span>
+                <span>Cosign OCI digest lock enforced</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">Recent job activity</span>
+                <span class="micro">Last 4 dispatches</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" aria-label="Recent job activity">
+                  <thead>
+                    <tr>
+                      <th>Job ID</th>
+                      <th>Pool</th>
+                      <th>Target</th>
+                      <th>Duration</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="pool-row" style="cursor:default;"><td class="mono">run_95d1</td><td class="mono" style="font-size:12px;">wa-worker-browser</td><td class="mono" style="font-size:12px;">payments.veridian.dev</td><td class="mono" style="font-size:12px;">1m 12s</td><td><span class="status-pill"><span class="status-dot" style="background:var(--accent-cobalt);"></span><span style="color:#7BA8FF;">Running</span></span></td></tr>
+                    <tr class="pool-row" style="cursor:default;"><td class="mono">run_94f1</td><td class="mono" style="font-size:12px;">wa-worker-deep</td><td class="mono" style="font-size:12px;">payments.veridian.dev</td><td class="mono" style="font-size:12px;">8m 42s</td><td><span class="status-pill"><span class="status-dot" style="background:var(--sig-verified);"></span><span style="color:var(--sig-verified);">Completed</span></span></td></tr>
+                    <tr class="pool-row" style="cursor:default;"><td class="mono">run_94e8</td><td class="mono" style="font-size:12px;">wa-pdf-renderer</td><td class="mono" style="font-size:12px;">rep_44c9 (PDF)</td><td class="mono" style="font-size:12px;">4.1s</td><td><span class="status-pill"><span class="status-dot" style="background:var(--sig-verified);"></span><span style="color:var(--sig-verified);">Completed</span></span></td></tr>
+                    <tr class="pool-row" style="cursor:default;"><td class="mono">run_94d2</td><td class="mono" style="font-size:12px;">wa-worker-net</td><td class="mono" style="font-size:12px;">api.veridian.dev</td><td class="mono" style="font-size:12px;">2m 19s</td><td><span class="status-pill"><span class="status-dot" style="background:var(--sig-verified);"></span><span style="color:var(--sig-verified);">Completed</span></span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <aside class="inspector" aria-label="Sandbox inspector">
+            <div class="insp-head">
+              <div>
+                <h2 id="insp-title" style="font-size:16px;font-weight:500;">wa-worker-net</h2>
+                <div id="insp-digest" class="mono" style="font-size:11px;color:var(--ink-slate);word-break:break-all;margin-top:2px;">wa-worker-net@sha256:4a1c8d90f2b417e3c90a1d44e9</div>
+              </div>
+              <span id="insp-health-pill" class="status-pill"></span>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-well"><span class="micro">Seccomp profile</span><span class="meta-val" id="insp-seccomp">runtime/default</span></div>
+              <div class="meta-well"><span class="micro">Cgroup / UID</span><span class="meta-val" id="insp-cgroup">uid=65532 · 0.5 vCPU · 512MiB</span></div>
+              <div class="meta-well full"><span class="micro">Filesystem</span><span class="meta-val" id="insp-fs">ro-rootfs + 256MiB tmpfs (nosuid, noexec)</span></div>
+              <div class="meta-well full"><span class="micro">Network egress</span><span class="meta-val" id="insp-egress">ssrf_dns_pinning_proxy:3128 (RFC1918 &amp; IMDSv1 denied)</span></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="micro">Recent blocked SSRF attempts</span>
+                <span class="mono" style="font-size:11px;color:var(--sig-critical);">SSRF Blocked</span>
+              </div>
+              <div class="ssrf-list" id="insp-ssrf-list"></div>
+            </div>
+
+            <div class="insp-actions">
+              <button type="button" class="btn-secondary" id="drain-pool-btn">Drain pool</button>
+              <button type="button" class="btn-primary" id="recycle-slots-btn">Recycle idle slots</button>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var POOLS = [
+        { id: 'wa-worker-net', name: 'wa-worker-net', shortDigest: 'wa-worker-net@sha256:4a1c...e9', fullDigest: 'registry.internal/wa-worker-net@sha256:4a1c8d90f2b417e3c90a1d44e9', policy: 'Non-root · 0.5 vCPU · 512MiB', active: 4, cap: 6, baseHealth: 'healthy', draining: false, seccomp: 'runtime/default', cgroup: 'uid=65532 · 0.5 vCPU · 512MiB', filesystem: 'ro-rootfs + 256MiB tmpfs (nosuid, noexec)', egress: 'ssrf_dns_pinning_proxy:3128 (RFC1918 & IMDSv1 denied)', ssrfLogs: [{ cmd: 'BLOCKED 169.254.169.254 on run_91c4', meta: '2026-12-17 06:58:12 UTC · IMDSv1 metadata probe · ctr_net_04' }, { cmd: 'BLOCKED 10.24.0.12:8080 on run_91b8', meta: '2026-12-17 06:41:09 UTC · RFC1918 private CIDR · ctr_net_02' }] },
+        { id: 'wa-worker-browser', name: 'wa-worker-browser', shortDigest: 'wa-worker-browser@sha256:8f3b...12', fullDigest: 'registry.internal/wa-worker-browser@sha256:8f3b219e77a14d0c55b02c12', policy: 'Non-root · 2.0 vCPU · 2GiB', active: 5, cap: 6, baseHealth: 'high_load', draining: false, seccomp: 'runtime/default (chromium-userns)', cgroup: 'uid=65532 · 2.0 vCPU · 2GiB', filesystem: 'ro-rootfs + 256MiB tmpfs (dev-shm isolated)', egress: 'ssrf_dns_pinning_proxy:3128 (DNS rebind pinned)', ssrfLogs: [{ cmd: 'BLOCKED 169.254.169.254 on run_91c4', meta: '2026-12-17 06:54:03 UTC · XHR redirect to link-local · ctr_brw_05' }, { cmd: 'BLOCKED 172.16.4.19:9222 on run_91bf', meta: '2026-12-17 06:33:51 UTC · RFC1918 CDP port denied · ctr_brw_03' }] },
+        { id: 'wa-worker-deep', name: 'wa-worker-deep', shortDigest: 'wa-worker-deep@sha256:9b2e...c1', fullDigest: 'registry.internal/wa-worker-deep@sha256:9b2e74a1c3089d22f6a104c1', policy: 'Non-root · 1.0 vCPU · 1GiB', active: 2, cap: 2, baseHealth: 'healthy', draining: false, seccomp: 'runtime/default', cgroup: 'uid=65532 · 1.0 vCPU · 1GiB', filesystem: 'ro-rootfs + 256MiB tmpfs (nosuid, noexec)', egress: 'ssrf_dns_pinning_proxy:3128 (Strict TLS + SNI pin)', ssrfLogs: [{ cmd: 'BLOCKED 192.168.1.1:443 on run_91ad', meta: '2026-12-17 05:49:18 UTC · Private gateway probe · ctr_dep_02' }] },
+        { id: 'wa-pdf-renderer', name: 'wa-pdf-renderer', shortDigest: 'wa-pdf-renderer@sha256:3d70...a4', fullDigest: 'registry.internal/wa-pdf-renderer@sha256:3d705e18b942ca018d33f7a4', policy: 'Non-root · 0.5 vCPU · 512MiB', active: 1, cap: 2, baseHealth: 'healthy', draining: false, seccomp: 'runtime/default (no-net-ns)', cgroup: 'uid=65532 · 0.5 vCPU · 512MiB', filesystem: 'ro-rootfs + 256MiB tmpfs (offline render)', egress: 'ssrf_dns_pinning_proxy:3128 (egress disabled)', ssrfLogs: [{ cmd: 'BLOCKED external font fetch on run_91b2', meta: '2026-12-17 06:18:27 UTC · Offline PDF sandbox policy · ctr_pdf_01' }] }
+      ];
+
+      var selectedPoolId = 'wa-worker-net';
+
+      function poolStatus(p) {
+        if (p.draining) return { label: 'Draining', color: 'var(--sig-medium)' };
+        if (p.baseHealth === 'high_load') return { label: 'High load', color: 'var(--sig-medium)' };
+        return { label: 'Healthy', color: 'var(--sig-verified)' };
+      }
+
+      function render() {
+        var totalActive = POOLS.reduce(function (s, p) { return s + p.active; }, 0);
+        var totalCap = POOLS.reduce(function (s, p) { return s + p.cap; }, 0);
+        var drainingCount = POOLS.filter(function (p) { return p.draining; }).length;
+        document.getElementById('tel-sandboxes').textContent = totalActive + ' / ' + totalCap;
+        document.getElementById('tel-sandboxes-sub').textContent = (totalCap - totalActive) + ' warm slots · ' + (drainingCount ? drainingCount + ' pool draining' : 'ap-south-1a/b');
+
+        var tbody = document.getElementById('pool-tbody');
+        tbody.innerHTML = POOLS.map(function (p) {
+          var st = poolStatus(p), pct = Math.round((p.active / p.cap) * 100);
+          var fillCol = p.draining ? 'var(--sig-medium)' : 'var(--ink-chalk)';
+          return '<tr class="pool-row' + (p.id === selectedPoolId ? ' is-selected' : '') + '" data-id="' + p.id + '">' +
+            '<td><div style="font-weight:500;color:var(--ink-chalk);">' + p.name + '</div><div class="mono" style="font-size:11px;color:var(--ink-slate);">' + p.shortDigest + '</div></td>' +
+            '<td class="mono" style="font-size:11.5px;color:var(--ink-silver);">' + p.policy + '</td>' +
+            '<td class="mono" style="font-size:12px;"><div>' + p.active + ' / ' + p.cap + '</div><div class="cap-bar"><div class="cap-fill" style="width:' + pct + '%;background:' + fillCol + ';"></div></div></td>' +
+            '<td><span class="status-pill"><span class="status-dot" style="background:' + st.color + '"></span><span style="color:' + st.color + '">' + st.label + '</span></span></td>' +
+          '</tr>';
+        }).join('');
+        tbody.querySelectorAll('.pool-row').forEach(function (tr) {
+          tr.addEventListener('click', function () { selectedPoolId = tr.dataset.id; render(); });
+        });
+
+        var pool = POOLS.find(function (p) { return p.id === selectedPoolId; }) || POOLS[0];
+        var st = poolStatus(pool);
+        document.getElementById('insp-title').textContent = pool.name;
+        document.getElementById('insp-digest').textContent = pool.fullDigest;
+        document.getElementById('insp-health-pill').innerHTML = '<span class="status-dot" style="background:' + st.color + '"></span><span style="color:' + st.color + '">' + st.label + '</span>';
+        document.getElementById('insp-seccomp').textContent = pool.seccomp;
+        document.getElementById('insp-cgroup').textContent = pool.cgroup;
+        document.getElementById('insp-fs').textContent = pool.filesystem;
+        document.getElementById('insp-egress').textContent = pool.egress;
+        document.getElementById('insp-ssrf-list').innerHTML = pool.ssrfLogs.map(function (l) {
+          return '<div class="ssrf-item"><span class="mono" style="font-size:11.5px;color:var(--ink-chalk);">' + l.cmd + '</span><span class="mono" style="font-size:10.5px;color:var(--ink-slate);">' + l.meta + '</span></div>';
+        }).join('');
+        var drainBtn = document.getElementById('drain-pool-btn');
+        drainBtn.textContent = pool.draining ? 'Resume pool' : 'Drain pool';
+        drainBtn.classList.toggle('is-draining', pool.draining);
+      }
+
+      function showToast(msg, warn) {
+        var t = document.getElementById('global-toast');
+        document.getElementById('global-toast-text').textContent = msg;
+        t.className = 'status-toast' + (warn ? ' is-warn' : '');
+        t.hidden = false;
+      }
+
+      document.getElementById('global-toast-dismiss').addEventListener('click', function () { document.getElementById('global-toast').hidden = true; });
+      document.getElementById('drain-pool-btn').addEventListener('click', function () {
+        var pool = POOLS.find(function (p) { return p.id === selectedPoolId; });
+        if (pool) {
+          pool.draining = !pool.draining;
+          showToast(pool.draining ? (pool.name + ' marked Draining: new jobs paused.') : (pool.name + ' resumed for job dispatch.'), pool.draining);
+          render();
+        }
+      });
+      document.getElementById('recycle-slots-btn').addEventListener('click', function () {
+        var pool = POOLS.find(function (p) { return p.id === selectedPoolId; });
+        if (pool) showToast('Recycled ' + Math.max(1, pool.cap - pool.active) + ' idle sandbox slots in ' + pool.name + ' (0 leaked volumes).', false);
+      });
+      document.getElementById('verify-digests-btn').addEventListener('click', function () {
+        showToast('Cosign OCI digest verification passed across all 4 worker pools.', false);
+      });
+
+      var sidebar = document.getElementById('sidebar'), backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

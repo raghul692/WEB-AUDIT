@@ -1,0 +1,27 @@
+{
+  "engine": "cloud_iac",
+  "status": "completed",
+  "target": "https://example.com",
+  "target_url": "https://example.com",
+  "data": {
+    "status": "completed",
+    "issues": [
+      {
+        "rule_id": "CLOUD-IAC-001",
+        "severity": "high",
+        "title": "Object storage bucket allows public access: fixture-bucket",
+        "resource": "fixture-bucket"
+      }
+    ]
+  },
+  "errors": [],
+  "expected_rule_ids": ["CLOUD-IAC-001"],
+  "checks": [
+    {
+      "rule_id": "CLOUD-IAC",
+      "category": "security",
+      "state": "failed",
+      "reason": null
+    }
+  ]
+}

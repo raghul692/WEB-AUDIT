@@ -1,0 +1,2112 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Executive Posture &amp; Historical Trend Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="b9819ce89bbc39ac===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+
+      --stat-critical: #E5484D;
+      --stat-medium: #D9B236;
+      --stat-verified: #30A46C;
+      --stat-muted: #7E828E;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-cobalt);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .micro {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+
+    /* SHELL */
+    .app-shell {
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 228px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      background-color: var(--bg-rail);
+      border-right: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 50;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.65);
+      z-index: 45;
+    }
+
+    .ws-switcher-wrap {
+      position: relative;
+      padding: 12px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .ws-switcher-btn {
+      width: 100%;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .ws-switcher-btn:hover {
+      background-color: var(--bg-interactive);
+      border-color: var(--line-interactive);
+    }
+
+    .ws-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .ws-monogram {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--line-interactive);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+      flex-shrink: 0;
+    }
+
+    .ws-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .ws-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .ws-plan {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-slate);
+      line-height: 1.25;
+    }
+
+    .ws-popover {
+      position: absolute;
+      top: calc(100% - 4px);
+      left: 12px;
+      right: 12px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-interactive);
+      border-radius: 6px;
+      padding: 5px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .ws-pop-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      color: var(--ink-silver);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ws-pop-item:hover {
+      background-color: var(--bg-interactive);
+      color: var(--ink-chalk);
+    }
+
+    .ws-pop-item.is-current {
+      color: var(--ink-chalk);
+      font-weight: 500;
+    }
+
+    .ws-pop-divider {
+      height: 1px;
+      background-color: var(--line-subtle);
+      margin: 4px 0;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-group-label {
+      padding: 0 9px 4px;
+    }
+
+    .nav-item {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink-silver);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    .nav-item:hover {
+      background-color: var(--bg-elevated);
+      color: var(--ink-chalk);
+    }
+
+    .nav-item.is-active {
+      background-color: var(--bg-interactive);
+      color: var(--ink-chalk);
+      font-weight: 500;
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-slate);
+    }
+
+    .nav-live-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent-cobalt);
+      background-color: rgba(75, 131, 242, 0.12);
+      border: 1px solid rgba(75, 131, 242, 0.25);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quota-well {
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quota-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-silver);
+    }
+
+    .quota-bar-track {
+      height: 3px;
+      border-radius: 2px;
+      background-color: var(--bg-interactive);
+      overflow: hidden;
+    }
+
+    .quota-bar-fill {
+      width: 28%;
+      height: 100%;
+      background-color: var(--accent-cobalt);
+    }
+
+    .principal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 5px;
+    }
+
+    .principal-row:hover {
+      background-color: var(--bg-elevated);
+    }
+
+    .principal-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .avatar-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-interactive);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+      flex-shrink: 0;
+    }
+
+    .role-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-slate);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    /* MAIN AREA */
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 52px;
+      padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .hamburger-btn {
+      display: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      border: 1px solid var(--line-subtle);
+      background-color: var(--bg-elevated);
+      color: var(--ink-chalk);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .bc-link {
+      color: var(--ink-slate);
+      white-space: nowrap;
+    }
+
+    .bc-link:hover {
+      color: var(--ink-chalk);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .cmd-trigger {
+      width: 230px;
+      height: 32px;
+      padding: 0 10px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      color: var(--ink-slate);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .cmd-kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-slate);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--line-subtle);
+      background-color: var(--bg-elevated);
+      color: var(--ink-silver);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn.mobile-search-btn {
+      display: none;
+    }
+
+    .unread-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--accent-cobalt);
+    }
+
+    /* MAIN COCKPIT */
+    .cockpit {
+      padding: 28px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .masthead-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .page-h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-chalk);
+    }
+
+    .meta-line {
+      font-size: 13px;
+      color: var(--ink-silver);
+      margin-top: 3px;
+    }
+
+    .masthead-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .range-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 6px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      gap: 2px;
+    }
+
+    .range-tab {
+      height: 26px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-silver);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .range-tab.is-active {
+      background-color: var(--bg-interactive);
+      color: var(--ink-chalk);
+    }
+
+    .btn-primary {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 6px;
+      border: none;
+      background-color: var(--ink-chalk);
+      color: var(--bg-canvas);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background-color: #E2E3E8;
+    }
+
+    .plate {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+    }
+
+    /* UNIFIED TELEMETRY LEDGER BAR (NOT 4 BOXES) */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      overflow: hidden;
+    }
+
+    .tel-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tel-cell:last-child {
+      border-right: none;
+    }
+
+    .tel-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink-chalk);
+      line-height: 1.2;
+    }
+
+    .tel-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-slate);
+    }
+
+    /* FULL-WIDTH CHART + BELOW CONTROL MATRIX */
+    .panel-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+    }
+
+    .chart-well {
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-silver);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* OWASP ASVS CONTROL MATRIX TABLE */
+    .asvs-table-wrap {
+      overflow: hidden;
+    }
+
+    .asvs-head-bar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .asvs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .asvs-row {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line-subtle);
+      border-right: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .asvs-row:nth-child(2n) {
+      border-right: none;
+    }
+
+    .asvs-row:last-child {
+      border-bottom: none;
+    }
+
+    .asvs-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .asvs-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+    }
+
+    .asvs-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-slate);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.3;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      width: fit-content;
+    }
+
+    .b-verified { color: var(--stat-verified); background: rgba(48, 164, 108, 0.1); border-color: rgba(48, 164, 108, 0.24); }
+    .b-warn { color: var(--stat-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .b-critical { color: var(--stat-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-partial { color: var(--ink-silver); background: rgba(126, 130, 142, 0.1); border: 1px dashed rgba(160, 163, 173, 0.35); }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 228px;
+        transform: translateX(-100%);
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .sidebar.is-open {
+        transform: translateX(0);
+      }
+      .sidebar-backdrop.is-open {
+        display: block;
+      }
+      .hamburger-btn {
+        display: inline-flex;
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .tel-cell:nth-child(2) {
+        border-right: none;
+      }
+      .tel-cell:nth-child(1),
+      .tel-cell:nth-child(2) {
+        border-bottom: 1px solid var(--line-subtle);
+      }
+      .asvs-grid {
+        grid-template-columns: 1fr;
+      }
+      .asvs-row {
+        border-right: none;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .top-header {
+        padding: 0 16px;
+      }
+      .cmd-trigger {
+        display: none;
+      }
+      .icon-btn.mobile-search-btn {
+        display: inline-flex;
+      }
+      .cockpit {
+        padding: 18px 16px 32px;
+        gap: 16px;
+      }
+      .telemetry-strip {
+        grid-template-columns: 1fr;
+      }
+      .tel-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--line-subtle);
+      }
+      .tel-cell:last-child {
+        border-bottom: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+
+      --stat-critical: #E5484D;
+      --stat-medium: #D9B236;
+      --stat-verified: #30A46C;
+      --stat-muted: #7E828E;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-cobalt);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .micro {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+
+    /* SHELL */
+    .app-shell {
+      min-height: 1024px;
+      display: grid;
+      grid-template-columns: 228px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 1024px;
+      background-color: var(--bg-rail);
+      border-right: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 50;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.65);
+      z-index: 45;
+    }
+
+    .ws-switcher-wrap {
+      position: relative;
+      padding: 12px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .ws-switcher-btn {
+      width: 100%;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .ws-switcher-btn:hover {
+      background-color: var(--bg-interactive);
+      border-color: var(--line-interactive);
+    }
+
+    .ws-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .ws-monogram {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--line-interactive);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+      flex-shrink: 0;
+    }
+
+    .ws-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .ws-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .ws-plan {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-slate);
+      line-height: 1.25;
+    }
+
+    .ws-popover {
+      position: absolute;
+      top: calc(100% - 4px);
+      left: 12px;
+      right: 12px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-interactive);
+      border-radius: 6px;
+      padding: 5px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .ws-pop-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      color: var(--ink-silver);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ws-pop-item:hover {
+      background-color: var(--bg-interactive);
+      color: var(--ink-chalk);
+    }
+
+    .ws-pop-item.is-current {
+      color: var(--ink-chalk);
+      font-weight: 500;
+    }
+
+    .ws-pop-divider {
+      height: 1px;
+      background-color: var(--line-subtle);
+      margin: 4px 0;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-group-label {
+      padding: 0 9px 4px;
+    }
+
+    .nav-item {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--ink-silver);
+      font-size: 13px;
+      font-weight: 400;
+    }
+
+    .nav-item:hover {
+      background-color: var(--bg-elevated);
+      color: var(--ink-chalk);
+    }
+
+    .nav-item.is-active {
+      background-color: var(--bg-interactive);
+      color: var(--ink-chalk);
+      font-weight: 500;
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-slate);
+    }
+
+    .nav-live-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent-cobalt);
+      background-color: rgba(75, 131, 242, 0.12);
+      border: 1px solid rgba(75, 131, 242, 0.25);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quota-well {
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quota-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-silver);
+    }
+
+    .quota-bar-track {
+      height: 3px;
+      border-radius: 2px;
+      background-color: var(--bg-interactive);
+      overflow: hidden;
+    }
+
+    .quota-bar-fill {
+      width: 28%;
+      height: 100%;
+      background-color: var(--accent-cobalt);
+    }
+
+    .principal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 5px;
+    }
+
+    .principal-row:hover {
+      background-color: var(--bg-elevated);
+    }
+
+    .principal-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .avatar-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-interactive);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+      flex-shrink: 0;
+    }
+
+    .role-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-slate);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    /* MAIN AREA */
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 52px;
+      padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .hamburger-btn {
+      display: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      border: 1px solid var(--line-subtle);
+      background-color: var(--bg-elevated);
+      color: var(--ink-chalk);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .bc-link {
+      color: var(--ink-slate);
+      white-space: nowrap;
+    }
+
+    .bc-link:hover {
+      color: var(--ink-chalk);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .cmd-trigger {
+      width: 230px;
+      height: 32px;
+      padding: 0 10px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      color: var(--ink-slate);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .cmd-kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-slate);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--line-subtle);
+      background-color: var(--bg-elevated);
+      color: var(--ink-silver);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn.mobile-search-btn {
+      display: none;
+    }
+
+    .unread-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--accent-cobalt);
+    }
+
+    /* MAIN COCKPIT */
+    .cockpit {
+      padding: 28px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .masthead-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+
+    .page-h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-chalk);
+    }
+
+    .meta-line {
+      font-size: 13px;
+      color: var(--ink-silver);
+      margin-top: 3px;
+    }
+
+    .masthead-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .range-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 6px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      gap: 2px;
+    }
+
+    .range-tab {
+      height: 26px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-silver);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .range-tab.is-active {
+      background-color: var(--bg-interactive);
+      color: var(--ink-chalk);
+    }
+
+    .btn-primary {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 6px;
+      border: none;
+      background-color: var(--ink-chalk);
+      color: var(--bg-canvas);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background-color: #E2E3E8;
+    }
+
+    .plate {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+    }
+
+    /* UNIFIED TELEMETRY LEDGER BAR (NOT 4 BOXES) */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      overflow: hidden;
+    }
+
+    .tel-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tel-cell:last-child {
+      border-right: none;
+    }
+
+    .tel-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink-chalk);
+      line-height: 1.2;
+    }
+
+    .tel-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-slate);
+    }
+
+    /* FULL-WIDTH CHART + BELOW CONTROL MATRIX */
+    .panel-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+    }
+
+    .chart-well {
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-silver);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* OWASP ASVS CONTROL MATRIX TABLE */
+    .asvs-table-wrap {
+      overflow: hidden;
+    }
+
+    .asvs-head-bar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .asvs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .asvs-row {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line-subtle);
+      border-right: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .asvs-row:nth-child(2n) {
+      border-right: none;
+    }
+
+    .asvs-row:last-child {
+      border-bottom: none;
+    }
+
+    .asvs-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .asvs-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+    }
+
+    .asvs-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-slate);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.3;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      width: fit-content;
+    }
+
+    .b-verified { color: var(--stat-verified); background: rgba(48, 164, 108, 0.1); border-color: rgba(48, 164, 108, 0.24); }
+    .b-warn { color: var(--stat-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .b-critical { color: var(--stat-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-partial { color: var(--ink-silver); background: rgba(126, 130, 142, 0.1); border: 1px dashed rgba(160, 163, 173, 0.35); }
+
+    @media (max-width: 1024px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 228px;
+        transform: translateX(-100%);
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .sidebar.is-open {
+        transform: translateX(0);
+      }
+      .sidebar-backdrop.is-open {
+        display: block;
+      }
+      .hamburger-btn {
+        display: inline-flex;
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .tel-cell:nth-child(2) {
+        border-right: none;
+      }
+      .tel-cell:nth-child(1),
+      .tel-cell:nth-child(2) {
+        border-bottom: 1px solid var(--line-subtle);
+      }
+      .asvs-grid {
+        grid-template-columns: 1fr;
+      }
+      .asvs-row {
+        border-right: none;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .top-header {
+        padding: 0 16px;
+      }
+      .cmd-trigger {
+        display: none;
+      }
+      .icon-btn.mobile-search-btn {
+        display: inline-flex;
+      }
+      .cockpit {
+        padding: 18px 16px 32px;
+        gap: 16px;
+      }
+      .telemetry-strip {
+        grid-template-columns: 1fr;
+      }
+      .tel-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--line-subtle);
+      }
+      .tel-cell:last-child {
+        border-bottom: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <div class="app-shell">
+    <!-- 228PX QUIET LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-switcher-wrap">
+          <button type="button" class="ws-switcher-btn" id="ws-switcher-btn" aria-expanded="false" aria-controls="ws-popover">
+            <span class="ws-left">
+              <span class="ws-monogram">VS</span>
+              <span class="ws-meta">
+                <span class="ws-name">Veridian Security</span>
+                <span class="ws-plan">Pro · ap-south-1</span>
+              </span>
+            </span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color: var(--ink-slate); flex-shrink:0;">
+              <path d="M5 6.5L8 3.5L11 6.5M5 9.5L8 12.5L11 9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
+
+          <div class="ws-popover" id="ws-popover" hidden role="menu">
+            <button type="button" class="ws-pop-item is-current" role="menuitem">
+              <span>Veridian Security</span>
+              <span class="mono" style="font-size: 10.5px; color: var(--stat-verified);">Owner · Active</span>
+            </button>
+            <button type="button" class="ws-pop-item" role="menuitem">
+              <span>Kaveri Client Audits</span>
+              <span class="mono" style="font-size: 10.5px; color: var(--ink-slate);">Admin</span>
+            </button>
+            <div class="ws-pop-divider"></div>
+            <a href="../website-audit-onboarding/WebsiteAuditOnboarding.html" class="ws-pop-item" role="menuitem">+ Create new workspace</a>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="nav-group">
+            <div class="micro nav-group-label">Core Workflow</div>
+            <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-item is-active" aria-current="page">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.2"></rect><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.2"></rect><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.2"></rect><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.2"></rect></svg>
+                <span>Overview</span>
+              </span>
+            </a>
+            <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h11v8h-11z" stroke="currentColor" stroke-width="1.2"></path><path d="M2.5 4.5l1.5-2h3l1.2 2" stroke="currentColor" stroke-width="1.2"></path></svg>
+                <span>Projects</span>
+              </span>
+              <span class="nav-count">3</span>
+            </a>
+            <a href="../website-audit-scan-setup/WebsiteAuditScanSetup.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.2"></circle><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path></svg>
+                <span>Scan Setup</span>
+              </span>
+            </a>
+            <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h2.5l1.8-4 2.4 8 1.8-4h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span>Scans</span>
+              </span>
+              <span class="nav-live-pill">1 live</span>
+            </a>
+          </div>
+
+          <div class="nav-group">
+            <div class="micro nav-group-label">Triage &amp; Proof</div>
+            <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2L14 13H2L8 2.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"></path><path d="M8 6.5v3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path></svg>
+                <span>Findings</span>
+              </span>
+              <span class="nav-count">14</span>
+            </a>
+            <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5h6.5l2.5 2.5v8.5h-9z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"></path><path d="M6 8.5h4M6 11h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path></svg>
+                <span>Reports</span>
+              </span>
+            </a>
+          </div>
+
+          <div class="nav-group">
+            <div class="micro nav-group-label">Workspace</div>
+            <a href="../website-audit-integrations/WebsiteAuditIntegrations.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4.5" cy="8" r="2" stroke="currentColor" stroke-width="1.2"></circle><circle cx="11.5" cy="4.5" r="2" stroke="currentColor" stroke-width="1.2"></circle><circle cx="11.5" cy="11.5" r="2" stroke="currentColor" stroke-width="1.2"></circle><path d="M6.3 7l3.4-1.8M6.3 9l3.4 1.8" stroke="currentColor" stroke-width="1.2"></path></svg>
+                <span>Integrations</span>
+              </span>
+            </a>
+            <a href="../website-audit-developer-api/WebsiteAuditDeveloperApi.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span>Developer &amp; API</span>
+              </span>
+            </a>
+            <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.2"></circle><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9L11 5M5 11l-1.1 1.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path></svg>
+                <span>Settings</span>
+              </span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="quota-well">
+          <div class="quota-top">
+            <span>Monthly Scans</span>
+            <span class="mono" style="color: var(--ink-chalk); font-size: 11px;">42 / 150</span>
+          </div>
+          <div class="quota-bar-track" aria-hidden="true"><div class="quota-bar-fill"></div></div>
+          <div class="mono" style="font-size: 10.5px; color: var(--ink-slate);">Concurrency: 1 / 2 active</div>
+        </div>
+
+        <a href="../website-audit-account/WebsiteAuditAccount.html" class="principal-row">
+          <div class="principal-left">
+            <span class="avatar-circle">RR</span>
+            <span style="font-size: 12.5px; font-weight: 500; color: var(--ink-chalk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Raghul Raja</span>
+          </div>
+          <span class="role-chip">Owner</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE -->
+    <div class="main-area">
+      <!-- 52PX STICKY TOP HEADER -->
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+          </button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="bc-link">Veridian Security</a>
+            <span style="color: var(--ink-slate);">/</span>
+            <span style="color: var(--ink-chalk); font-weight: 500;">Posture Analytics</span>
+          </nav>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="cmd-trigger" aria-label="Open command search">
+            <span style="display:inline-flex; align-items:center; gap:7px;">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.3"></circle><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+              <span>Search targets, findings...</span>
+            </span>
+            <span class="cmd-kbd">⌘K</span>
+          </button>
+
+          <button type="button" class="icon-btn mobile-search-btn" aria-label="Search">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.3"></circle><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+          </button>
+
+          <a href="../website-audit-account/WebsiteAuditAccount.html" class="icon-btn" aria-label="Notifications">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2a3.8 3.8 0 00-3.8 3.8v2.6L3 10.5h10l-1.2-1.9V6A3.8 3.8 0 008 2.2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"></path><path d="M6.5 12.2a1.6 1.6 0 003 0" stroke="currentColor" stroke-width="1.2"></path></svg>
+            <span class="unread-dot" aria-hidden="true"></span>
+          </a>
+        </div>
+      </header>
+
+      <!-- MAIN POSTURE ANALYTICS CANVAS -->
+      <main class="cockpit">
+        <section class="masthead-row" aria-label="Posture analytics header">
+          <div>
+            <h1 class="page-h1">Historical Posture &amp; Remediation Trends</h1>
+            <div class="meta-line">Compatible run longitudinal tracking and OWASP ASVS 5.0 control coverage.</div>
+          </div>
+
+          <div class="masthead-controls">
+            <div class="range-tabs" role="tablist" aria-label="Analytics time range">
+              <button type="button" class="range-tab" data-range="30" role="tab" aria-selected="false">30 Days</button>
+              <button type="button" class="range-tab is-active" data-range="90" role="tab" aria-selected="true">90 Days</button>
+              <button type="button" class="range-tab" data-range="180" role="tab" aria-selected="false">180 Days</button>
+            </div>
+
+            <a href="../website-audit-shared-report/WebsiteAuditSharedReport.html" class="btn-primary">Export Executive Brief</a>
+          </div>
+        </section>
+
+        <!-- LONGITUDINAL TELEMETRY LEDGER -->
+        <section class="plate telemetry-strip" aria-label="Longitudinal posture summary">
+          <div class="tel-cell">
+            <div class="micro" id="kpi-delta-label">NET POSTURE DELTA (90D)</div>
+            <div class="tel-val" id="kpi-delta-val" style="color: var(--stat-verified);">+11.6 pts</div>
+            <div class="tel-sub" id="kpi-delta-sub">56.8 → 68.4 · Compatible runs</div>
+          </div>
+          <div class="tel-cell">
+            <div class="micro">VERIFIED FIX RATE</div>
+            <div class="tel-val" id="kpi-fix-val">84.2%</div>
+            <div class="tel-sub" id="kpi-fix-sub">32 resolved via compatible rerun</div>
+          </div>
+          <div class="tel-cell">
+            <div class="micro">MEDIAN TIME TO FIX (CRIT/HIGH)</div>
+            <div class="tel-val" id="kpi-mttr-val">1.8 days</div>
+            <div class="tel-sub" id="kpi-mttr-sub">-0.6d vs prior 90d</div>
+          </div>
+          <div class="tel-cell">
+            <div class="micro">MEAN APPLICABLE COVERAGE</div>
+            <div class="tel-val" id="kpi-cov-val">94.1%</div>
+            <div class="tel-sub" id="kpi-cov-sub">13.2 / 14 engines avg</div>
+          </div>
+        </section>
+
+        <!-- FULL-WIDTH WEIGHTED RISK SCORE TRAJECTORY -->
+        <section class="plate panel-card" aria-label="Weighted Risk Score trajectory">
+          <div class="card-head">
+            <h2 class="card-title">Weighted Risk Score &amp; Open Findings Trajectory</h2>
+            <span class="micro">8 COMPATIBLE DEEP RUNS</span>
+          </div>
+
+          <div class="chart-well">
+            <div class="chart-legend">
+              <span class="legend-item">
+                <svg width="14" height="4" viewBox="0 0 14 4" aria-hidden="true"><line x1="0" y1="2" x2="14" y2="2" stroke="#4B83F2" stroke-width="2"></line></svg>
+                <span>Risk Score (Formula v1.0.0)</span>
+              </span>
+              <span class="legend-item">
+                <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3" fill="#30A46C"></circle></svg>
+                <span>Verified Fix Checkpoint</span>
+              </span>
+            </div>
+
+            <svg class="chart-svg" viewBox="0 0 860 240" role="img" aria-label="Weighted Risk Score trajectory across 8 compatible runs">
+              <g font-family="Geist Mono, monospace" font-size="10.5" fill="#6E727D">
+                <line x1="40" y1="20" x2="840" y2="20" stroke="rgba(255,255,255,0.06)" stroke-width="1"></line>
+                <text x="6" y="23">100</text>
+
+                <line x1="40" y1="62.5" x2="840" y2="62.5" stroke="rgba(255,255,255,0.06)" stroke-width="1"></line>
+                <text x="12" y="65.5">75</text>
+
+                <line x1="40" y1="105" x2="840" y2="105" stroke="rgba(255,255,255,0.06)" stroke-width="1"></line>
+                <text x="12" y="108">50</text>
+
+                <line x1="40" y1="147.5" x2="840" y2="147.5" stroke="rgba(255,255,255,0.06)" stroke-width="1"></line>
+                <text x="12" y="150.5">25</text>
+
+                <line x1="40" y1="190" x2="840" y2="190" stroke="rgba(255,255,255,0.09)" stroke-width="1"></line>
+                <text x="18" y="193">0</text>
+              </g>
+
+              <polyline id="score-polyline" fill="none" stroke="#4B83F2" stroke-width="2" stroke-linejoin="round" points="72,93.4 176,90.6 280,84.9 384,82.6 488,76.8 592,80.9 696,80.2 800,73.7"></polyline>
+              <g id="score-points"></g>
+
+              <g font-family="Geist Mono, monospace" font-size="10.5" fill="#6E727D" text-anchor="middle" id="x-axis-labels">
+                <text x="72" y="216">run_78a0</text>
+                <text x="176" y="216">run_80c1</text>
+                <text x="280" y="216">run_82e4</text>
+                <text x="384" y="216">run_85f0</text>
+                <text x="488" y="216">run_88a1</text>
+                <text x="592" y="216">run_90e2</text>
+                <text x="696" y="216">run_92d0</text>
+                <text x="800" y="216">run_94f1</text>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- OWASP ASVS 5.0.0 CONTROL COVERAGE MATRIX -->
+        <section class="plate asvs-table-wrap" aria-label="OWASP ASVS 5.0.0 Control Coverage">
+          <div class="asvs-head-bar">
+            <h2 class="card-title">OWASP ASVS 5.0.0 Control Coverage</h2>
+            <span class="micro">LEVEL 2 MAPPING</span>
+          </div>
+
+          <div class="asvs-grid">
+            <div class="asvs-row">
+              <div class="asvs-left">
+                <span class="asvs-title">V2 Authentication</span>
+                <span class="asvs-sub">0 open · 14/14 checks clean</span>
+              </div>
+              <span class="badge b-verified">
+                <svg width="7" height="7" viewBox="0 0 6 6" fill="none" aria-hidden="true"><path d="M1 3.1L2.4 4.5L5.2 1.5" stroke="#30A46C" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span>Verified</span>
+              </span>
+            </div>
+
+            <div class="asvs-row">
+              <div class="asvs-left">
+                <span class="asvs-title">V3 Session Management</span>
+                <span class="asvs-sub">1 open · 11/12 checks clean</span>
+              </div>
+              <span class="badge b-warn">
+                <svg width="6" height="6" viewBox="0 0 6 6" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="5" rx="1" fill="#D9B236"></rect></svg>
+                <span>1 Finding</span>
+              </span>
+            </div>
+
+            <div class="asvs-row">
+              <div class="asvs-left">
+                <span class="asvs-title">V4 Access Control / RLS</span>
+                <span class="asvs-sub">1 open · 9/10 checks clean</span>
+              </div>
+              <span class="badge b-critical">
+                <svg width="6" height="6" viewBox="0 0 6 6" fill="none" aria-hidden="true"><polygon points="3,0.4 5.6,3 3,5.6 0.4,3" fill="#E5484D"></polygon></svg>
+                <span>1 Critical</span>
+              </span>
+            </div>
+
+            <div class="asvs-row">
+              <div class="asvs-left">
+                <span class="asvs-title">V5 Input &amp; API Validation</span>
+                <span class="asvs-sub">API Contracts: untested</span>
+              </div>
+              <span class="badge b-partial">
+                <svg width="6" height="6" viewBox="0 0 6 6" fill="none" aria-hidden="true"><circle cx="3" cy="3" r="2.2" stroke="#A0A3AD" stroke-width="1" stroke-dasharray="1.5 1.5"></circle></svg>
+                <span>Partial</span>
+              </span>
+            </div>
+
+            <div class="asvs-row" style="grid-column: 1 / -1; border-right: none;">
+              <div class="asvs-left">
+                <span class="asvs-title">V14 HTTP Security Headers</span>
+                <span class="asvs-sub">1 open · 16/17 checks clean</span>
+              </div>
+              <span class="badge b-warn">
+                <svg width="6" height="6" viewBox="0 0 6 6" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="5" rx="1" fill="#D9B236"></rect></svg>
+                <span>1 Finding</span>
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var datasets = {
+        '30': {
+          deltaLabel: 'NET POSTURE DELTA (30D)',
+          deltaVal: '+4.8 pts',
+          deltaSub: '63.6 \u2192 68.4 \u00B7 Compatible runs',
+          fixVal: '88.9%',
+          fixSub: '16 resolved via compatible rerun',
+          mttrVal: '1.4 days',
+          mttrSub: '-0.4d vs prior 30d',
+          covVal: '94.6%',
+          covSub: '13.4 / 14 engines avg',
+          scores: [63.6, 64.2, 65.0, 64.8, 66.1, 65.5, 67.2, 68.4],
+          fixes: [false, true, false, false, true, false, true, true]
+        },
+        '90': {
+          deltaLabel: 'NET POSTURE DELTA (90D)',
+          deltaVal: '+11.6 pts',
+          deltaSub: '56.8 \u2192 68.4 \u00B7 Compatible runs',
+          fixVal: '84.2%',
+          fixSub: '32 resolved via compatible rerun',
+          mttrVal: '1.8 days',
+          mttrSub: '-0.6d vs prior 90d',
+          covVal: '94.1%',
+          covSub: '13.2 / 14 engines avg',
+          scores: [56.8, 58.5, 61.8, 63.2, 66.6, 64.2, 64.6, 68.4],
+          fixes: [false, false, true, false, true, false, false, true]
+        },
+        '180': {
+          deltaLabel: 'NET POSTURE DELTA (180D)',
+          deltaVal: '+19.2 pts',
+          deltaSub: '49.2 \u2192 68.4 \u00B7 Compatible runs',
+          fixVal: '81.5%',
+          fixSub: '57 resolved via compatible rerun',
+          mttrVal: '2.1 days',
+          mttrSub: '-1.1d vs prior 180d',
+          covVal: '92.8%',
+          covSub: '13.0 / 14 engines avg',
+          scores: [49.2, 52.0, 54.4, 56.8, 60.1, 63.5, 64.6, 68.4],
+          fixes: [false, true, false, true, false, true, false, true]
+        }
+      };
+
+      var xCoords = [72, 176, 280, 384, 488, 592, 696, 800];
+      var polyline = document.getElementById('score-polyline');
+      var pointsGroup = document.getElementById('score-points');
+      var rangeTabs = document.querySelectorAll('.range-tab');
+
+      function renderChart(rangeKey) {
+        var ds = datasets[rangeKey] || datasets['90'];
+        document.getElementById('kpi-delta-label').textContent = ds.deltaLabel;
+        document.getElementById('kpi-delta-val').textContent = ds.deltaVal;
+        document.getElementById('kpi-delta-sub').textContent = ds.deltaSub;
+        document.getElementById('kpi-fix-val').textContent = ds.fixVal;
+        document.getElementById('kpi-fix-sub').textContent = ds.fixSub;
+        document.getElementById('kpi-mttr-val').textContent = ds.mttrVal;
+        document.getElementById('kpi-mttr-sub').textContent = ds.mttrSub;
+        document.getElementById('kpi-cov-val').textContent = ds.covVal;
+        document.getElementById('kpi-cov-sub').textContent = ds.covSub;
+
+        var pts = [];
+        while (pointsGroup.firstChild) {
+          pointsGroup.removeChild(pointsGroup.firstChild);
+        }
+
+        ds.scores.forEach(function (score, i) {
+          var x = xCoords[i];
+          var y = 190 - (score / 100) * 170;
+          pts.push(x + ',' + y.toFixed(1));
+
+          var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', String(x));
+          c.setAttribute('cy', y.toFixed(1));
+          c.setAttribute('r', ds.fixes[i] ? '4.5' : '3');
+          c.setAttribute('fill', ds.fixes[i] ? '#30A46C' : '#4B83F2');
+          c.setAttribute('stroke', '#08080A');
+          c.setAttribute('stroke-width', '1.5');
+          pointsGroup.appendChild(c);
+        });
+
+        polyline.setAttribute('points', pts.join(' '));
+      }
+
+      rangeTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          rangeTabs.forEach(function (t) {
+            t.classList.remove('is-active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('is-active');
+          tab.setAttribute('aria-selected', 'true');
+          renderChart(tab.dataset.range);
+        });
+      });
+
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var hamburgerBtn = document.getElementById('hamburger-btn');
+      var wsBtn = document.getElementById('ws-switcher-btn');
+      var wsPopover = document.getElementById('ws-popover');
+
+      if (hamburgerBtn) {
+        hamburgerBtn.addEventListener('click', function () {
+          sidebar.classList.add('is-open');
+          backdrop.classList.add('is-open');
+        });
+      }
+
+      if (backdrop) {
+        backdrop.addEventListener('click', function () {
+          sidebar.classList.remove('is-open');
+          backdrop.classList.remove('is-open');
+        });
+      }
+
+      if (wsBtn && wsPopover) {
+        wsBtn.addEventListener('click', function () {
+          var expanded = wsBtn.getAttribute('aria-expanded') === 'true';
+          wsBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+          wsPopover.hidden = expanded;
+        });
+      }
+
+      renderChart('90');
+    })();
+  </script>
+
+
+</body></html>

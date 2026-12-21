@@ -1,0 +1,14 @@
+{
+  "engine": "axe",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "images_missing_alt": ["<img src='hero.png'>"],
+    "unlabelled_inputs": ["<input type='text'>"],
+    "missing_html_lang": true,
+    "empty_links": [],
+    "missing_main_landmark": true
+  },
+  "expected_rule_ids": ["A11Y-002", "A11Y-003", "A11Y-004", "A11Y-006"],
+  "expected_verification": "confirmed"
+}

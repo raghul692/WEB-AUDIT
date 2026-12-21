@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Audit — Visual & Typographic Direction Specimens (Phase 1)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+Tamil:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "IBM Plex Sans", system-ui, sans-serif;
+      background: #E9E6DF;
+      color: #1A1917;
+      line-height: 1.5;
+      padding: 28px 20px 64px;
+    }
+    .page-head {
+      max-width: 1380px;
+      margin: 0 auto 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(26, 25, 23, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .page-head h1 {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .page-head p {
+      font-size: 14px;
+      color: #524E47;
+      max-width: 72ch;
+      margin-top: 4px;
+    }
+    .jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .jump-bar button {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(26, 25, 23, 0.18);
+      background: #FFF;
+      color: #1A1917;
+      cursor: pointer;
+    }
+    .jump-bar button.active {
+      background: #1A1917;
+      color: #FFF;
+      border-color: #1A1917;
+    }
+    .grid {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 20px;
+    }
+    @media (min-width: 960px) {
+      .grid:not(.single-focus) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .grid.single-focus {
+      grid-template-columns: minmax(0, 960px);
+      justify-content: center;
+    }
+    .specimen {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      color: var(--text);
+      font-family: var(--font-ui);
+      display: flex;
+      flex-direction: column;
+    }
+    .specimen.hidden { display: none; }
+    .spec-meta {
+      padding: 12px 18px;
+      background: var(--meta-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .spec-meta strong { font-weight: 600; color: var(--text); }
+    .spec-meta span { color: var(--muted); }
+    .rec-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      letter-spacing: 0.02em;
+    }
+    .spec-body {
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      flex: 1;
+    }
+    .eyebrow {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .d-title {
+      font-family: var(--font-display);
+      font-size: var(--title-size);
+      font-weight: var(--title-weight);
+      line-height: 1.16;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .d-sub {
+      font-size: 14px;
+      color: var(--secondary);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .thesis {
+      font-size: 12.5px;
+      color: var(--secondary);
+      padding: 10px 12px;
+      background: var(--surface);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 4px 4px 0;
+    }
+    /* Posture + Coverage Split (explicitly clear labels) */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .metric-label { font-size: 12px; font-weight: 500; color: var(--secondary); }
+    .metric-val {
+      font-size: 26px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .metric-val .unit { font-size: 13px; font-weight: 400; color: var(--muted); }
+    .metric-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .cov-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--track);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .cov-fill {
+      height: 100%;
+      width: 84%;
+      background: var(--accent);
+      border-radius: 99px;
+    }
+    /* Finding Row */
+    .finding-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--crit-fg);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .b-crit { background: var(--crit-bg); color: var(--crit-fg); border-color: var(--crit-border); }
+    .b-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-border); }
+    .b-untested { background: transparent; color: var(--secondary); border: 1px dashed var(--border-strong); }
+    .f-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .f-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    /* Evidence Well */
+    .code-well {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border: 1px solid var(--code-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      font-variant-numeric: tabular-nums;
+    }
+    .code-head {
+      padding: 6px 12px;
+      background: var(--code-head);
+      border-bottom: 1px solid var(--code-border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--code-muted);
+    }
+    .code-lines { padding: 10px 12px; }
+    .c-err { color: var(--code-err); background: var(--code-err-bg); margin: 0 -12px; padding: 0 12px; display: block; }
+    .c-fix { color: var(--code-fix); background: var(--code-fix-bg); margin: 0 -12px; padding: 0 12px; display: block; }
+    .redact {
+      background: var(--redact-bg);
+      color: var(--redact-fg);
+      padding: 0 5px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+    /* Form + Buttons */
+    .controls { display: flex; flex-direction: column; gap: 10px; }
+    .field-label { font-size: 12.5px; font-weight: 500; color: var(--text); display: block; margin-bottom: 4px; }
+    .input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .inp {
+      flex: 1;
+      min-width: 180px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background: var(--input-bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-ctrl);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--btn-primary-bg); color: var(--btn-primary-fg); }
+    .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-danger { background: var(--crit-bg); color: var(--crit-fg); border-color: var(--crit-border); }
+    /* Currency + Tamil check */
+    .i18n-check {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .price { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+    .price small { font-weight: 400; color: var(--muted); }
+    .tamil { font-family: var(--font-ui), "Noto Sans Tamil", sans-serif; color: var(--secondary); font-size: 13px; }
+    .font-list {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--meta-bg);
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+    }
+
+    /* === BASELINE (Current Geist + Obsidian) === */
+    .dir-baseline {
+      --canvas: #0B0B0D;
+      --surface: #141519;
+      --meta-bg: #0F1013;
+      --border: rgba(255,255,255,0.08);
+      --border-strong: rgba(255,255,255,0.14);
+      --text: #F4F4F6;
+      --secondary: #A0A3AD;
+      --muted: #6E727D;
+      --accent: #4B83F2;
+      --accent-soft: rgba(75,131,242,0.12);
+      --accent-border: rgba(75,131,242,0.3);
+      --track: #1C1D22;
+      --crit-bg: rgba(229,72,77,0.12);
+      --crit-fg: #E5484D;
+      --crit-border: rgba(229,72,77,0.3);
+      --ok-bg: rgba(48,164,108,0.12);
+      --ok-fg: #30A46C;
+      --ok-border: rgba(48,164,108,0.3);
+      --code-bg: #08080A;
+      --code-head: #0F1013;
+      --code-fg: #A0A3AD;
+      --code-muted: #6E727D;
+      --code-border: rgba(255,255,255,0.07);
+      --code-err: #E5484D;
+      --code-err-bg: rgba(229,72,77,0.12);
+      --code-fix: #30A46C;
+      --code-fix-bg: rgba(48,164,108,0.12);
+      --redact-bg: #1C1D22;
+      --redact-fg: #6E727D;
+      --input-bg: #08080A;
+      --btn-primary-bg: #F4F4F6;
+      --btn-primary-fg: #0B0B0D;
+      --font-display: "Geist", system-ui, sans-serif;
+      --font-ui: "Geist", system-ui, sans-serif;
+      --font-mono: "Geist Mono", monospace;
+      --title-size: 24px;
+      --title-weight: 500;
+      --radius: 8px;
+      --radius-ctrl: 6px;
+    }
+
+    /* === DIRECTION 1: Forensic Editorial Dossier (RECOMMENDED) === */
+    .dir-1 {
+      --canvas: #F6F4EF;
+      --surface: #FFFFFF;
+      --meta-bg: #ECEAE3;
+      --border: #D9D4C8;
+      --border-strong: #B8B1A2;
+      --text: #171614;
+      --secondary: #4B463F;
+      --muted: #5F5A51;
+      --accent: #0F4C4C;
+      --accent-soft: #E3F0EE;
+      --accent-border: #9CC7C2;
+      --track: #DDD8CB;
+      --crit-bg: #FDF2F2;
+      --crit-fg: #9E1C1C;
+      --crit-border: #EABDBD;
+      --ok-bg: #ECF7F1;
+      --ok-fg: #145B3A;
+      --ok-border: #A8D7BE;
+      --code-bg: #181B1F;
+      --code-head: #22262C;
+      --code-fg: #E5E7EB;
+      --code-muted: #A7B0BC;
+      --code-border: #2C323B;
+      --code-err: #FCA5A5;
+      --code-err-bg: rgba(239,68,68,0.16);
+      --code-fix: #86EFAC;
+      --code-fix-bg: rgba(34,197,94,0.14);
+      --redact-bg: #323842;
+      --redact-fg: #E2E8F0;
+      --input-bg: #FFFFFF;
+      --btn-primary-bg: #0F4C4C;
+      --btn-primary-fg: #FFFFFF;
+      --font-display: "Newsreader", Georgia, serif;
+      --font-ui: "IBM Plex Sans", "Noto Sans Tamil", system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      --title-size: 28px;
+      --title-weight: 500;
+      --radius: 4px;
+      --radius-ctrl: 4px;
+    }
+
+    /* === DIRECTION 2: Warm Graphite Instrument === */
+    .dir-2 {
+      --canvas: #171614;
+      --surface: #21201C;
+      --meta-bg: #1D1C19;
+      --border: #36332D;
+      --border-strong: #4F4A41;
+      --text: #F2EFE9;
+      --secondary: #C5BFB3;
+      --muted: #A39D91;
+      --accent: #E2944B;
+      --accent-soft: rgba(226,148,75,0.14);
+      --accent-border: rgba(226,148,75,0.38);
+      --track: #2E2C26;
+      --crit-bg: rgba(232,101,94,0.14);
+      --crit-fg: #FF948E;
+      --crit-border: rgba(232,101,94,0.36);
+      --ok-bg: rgba(74,184,158,0.14);
+      --ok-fg: #6AD2BA;
+      --ok-border: rgba(74,184,158,0.36);
+      --code-bg: #11100E;
+      --code-head: #1B1A16;
+      --code-fg: #DDD7CB;
+      --code-muted: #A39D91;
+      --code-border: #302D27;
+      --code-err: #FF9B95;
+      --code-err-bg: rgba(232,101,94,0.16);
+      --code-fix: #7CE0B9;
+      --code-fix-bg: rgba(74,184,158,0.15);
+      --redact-bg: #2E2B25;
+      --redact-fg: #DDD7CB;
+      --input-bg: #12110F;
+      --btn-primary-bg: #E2944B;
+      --btn-primary-fg: #171614;
+      --font-display: "Source Sans 3", "Noto Sans Tamil", system-ui, sans-serif;
+      --font-ui: "Source Sans 3", "Noto Sans Tamil", system-ui, sans-serif;
+      --font-mono: "Source Code Pro", ui-monospace, monospace;
+      --title-size: 26px;
+      --title-weight: 600;
+      --radius: 6px;
+      --radius-ctrl: 5px;
+    }
+
+    /* === DIRECTION 3: Swiss Slate Technical === */
+    .dir-3 {
+      --canvas: #F4F6F9;
+      --surface: #FFFFFF;
+      --meta-bg: #E9EEF4;
+      --border: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text: #0F172A;
+      --secondary: #334155;
+      --muted: #475569;
+      --accent: #1E40AF;
+      --accent-soft: #E8EEFD;
+      --accent-border: #93B4F5;
+      --track: #DCE3EC;
+      --crit-bg: #FEF2F2;
+      --crit-fg: #B91C1C;
+      --crit-border: #FECACA;
+      --ok-bg: #ECFDF5;
+      --ok-fg: #047857;
+      --ok-border: #A7F3D0;
+      --code-bg: #0F172A;
+      --code-head: #1E293B;
+      --code-fg: #E2E8F0;
+      --code-muted: #94A3B8;
+      --code-border: #334155;
+      --code-err: #FCA5A5;
+      --code-err-bg: rgba(239,68,68,0.18);
+      --code-fix: #6EE7B7;
+      --code-fix-bg: rgba(16,185,129,0.16);
+      --redact-bg: #334155;
+      --redact-fg: #F1F5F9;
+      --input-bg: #FFFFFF;
+      --btn-primary-bg: #1E40AF;
+      --btn-primary-fg: #FFFFFF;
+      --font-display: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, sans-serif;
+      --font-ui: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --title-size: 24px;
+      --title-weight: 700;
+      --radius: 2px;
+      --radius-ctrl: 2px;
+    }
+  </style>
+</head>
+<body>
+  <header class="page-head">
+    <div>
+      <h1>Website Audit — Typography &amp; Visual Direction Specimens</h1>
+      <p>Side-by-side comparison using realistic Website Audit content (security posture vs. audit coverage, 4 orthogonal badges, redacted evidence diff, form controls, INR GST pricing, and Tamil fallback). Contrast checked against WCAG 2.2 AA (4.5:1 normal text).</p>
+    </div>
+    <nav class="jump-bar" aria-label="Filter specimens">
+      <button type="button" class="active" data-filter="all">Show All 4</button>
+      <button type="button" data-filter="dir-1">1. Editorial Dossier</button>
+      <button type="button" data-filter="dir-2">2. Warm Graphite</button>
+      <button type="button" data-filter="dir-3">3. Swiss Slate</button>
+      <button type="button" data-filter="dir-baseline">Current (Baseline)</button>
+    </nav>
+  </header>
+
+  <main class="grid" id="grid">
+    <!-- CURRENT BASELINE -->
+    <article class="specimen dir-baseline" data-id="dir-baseline">
+      <div class="spec-meta">
+        <div><strong>CURRENT BASELINE</strong> · <span>Obsidian + Cobalt</span></div>
+        <span style="color:#E5484D;font-weight:600;">3.96:1 Fail</span>
+      </div>
+      <div class="spec-body">
+        <div>
+          <div class="eyebrow">SECURITY &amp; QUALITY CONSOLE</div>
+          <h2 class="d-title">Security audits backed by reproducible evidence</h2>
+          <p class="d-sub">Notice how Geist Mono leaks into UI labels, ₹14,900 looks boxy, and #6E727D drops to 3.96:1 on #0F1013.</p>
+        </div>
+        <div class="metrics-row">
+          <div>
+            <div class="metric-label">Risk score <small>(inverted label!)</small></div>
+            <div class="metric-val" style="font-family:var(--font-mono);">68 <span class="unit">/ 100</span></div>
+            <div class="metric-note">Formula v1.0.0</div>
+          </div>
+          <div>
+            <div class="metric-label">Audit coverage</div>
+            <div class="metric-val" style="font-family:var(--font-mono);">84<span class="unit">%</span></div>
+            <div class="cov-bar"><div class="cov-fill"></div></div>
+          </div>
+        </div>
+        <div class="finding-row">
+          <div class="badges">
+            <span class="badge b-crit">◆ Critical</span>
+            <span class="badge b-ok">Confirmed</span>
+            <span class="badge b-untested">1 check Not tested</span>
+          </div>
+          <div class="f-title">Missing Content-Security-Policy on OAuth callback</div>
+          <div class="f-meta">HDR-CSP-001 · https://checkout.acme-example.com/auth/callback</div>
+        </div>
+        <div class="code-well">
+          <div class="code-head"><span>SANITIZED HEADER DIFF</span><span>Copy</span></div>
+          <div class="code-lines">
+            <span>strict-transport-security: max-age=31536000</span>
+            <span class="c-err">- content-security-policy: (missing header)</span>
+            <span class="c-fix">+ content-security-policy: default-src 'self'</span>
+            <span>authorization: <span class="redact">[redacted]</span></span>
+          </div>
+        </div>
+        <div class="controls">
+          <label class="field-label">Public URL to audit</label>
+          <div class="input-row">
+            <input class="inp" type="text" value="https://acme-example.com" readonly />
+            <button class="btn btn-primary" type="button">Start audit</button>
+            <button class="btn btn-secondary" type="button">Export</button>
+          </div>
+        </div>
+        <div class="i18n-check">
+          <span class="price" style="font-family:var(--font-mono);">₹14,900 <small>/ mo + 18% GST</small></span>
+          <span class="tamil">பாதுகாப்பு தணிக்கை அறிக்கை</span>
+        </div>
+      </div>
+      <div class="font-list">Geist (400–600) + Geist Mono (400–600) · Pure #0B0B0D · Generic AI/Vercel clone feel</div>
+    </article>
+
+    <!-- DIRECTION 1: FORENSIC EDITORIAL DOSSIER -->
+    <article class="specimen dir-1" data-id="dir-1">
+      <div class="spec-meta">
+        <div><strong>DIRECTION 1</strong> · <span>Forensic Editorial Dossier</span></div>
+        <span class="rec-tag">Recommended</span>
+      </div>
+      <div class="spec-body">
+        <div>
+          <div class="eyebrow">Audit Dossier · Q4 Review</div>
+          <h2 class="d-title">Security audits backed by reproducible evidence</h2>
+          <p class="d-sub">Warm archival paper for fatigue-free triage and client-ready reports; recessed dark ink well solely for code and HTTP diffs.</p>
+        </div>
+        <div class="thesis">Thesis: Feels like a signed engineering publication—calm authority, sharp hierarchy, zero hacker-terminal cliché.</div>
+        <div class="metrics-row">
+          <div>
+            <div class="metric-label">Security Posture Index</div>
+            <div class="metric-val">68 <span class="unit">/ 100</span></div>
+            <div class="metric-note">Higher is healthier · Formula v1.0.0</div>
+          </div>
+          <div>
+            <div class="metric-label">Applicable Check Coverage</div>
+            <div class="metric-val">84<span class="unit">%</span></div>
+            <div class="cov-bar"><div class="cov-fill"></div></div>
+          </div>
+        </div>
+        <div class="finding-row">
+          <div class="badges">
+            <span class="badge b-crit">◆ Critical</span>
+            <span class="badge b-ok">✓ Confirmed</span>
+            <span class="badge b-untested">○ 1 check Not tested</span>
+          </div>
+          <div class="f-title">Missing Content-Security-Policy on OAuth callback</div>
+          <div class="f-meta">HDR-CSP-001 · https://checkout.acme-example.com/auth/callback</div>
+        </div>
+        <div class="code-well">
+          <div class="code-head"><span>Sanitized HTTP Header Diff</span><span>Copy</span></div>
+          <div class="code-lines">
+            <span>strict-transport-security: max-age=31536000</span>
+            <span class="c-err">- content-security-policy: (missing header)</span>
+            <span class="c-fix">+ content-security-policy: default-src 'self'</span>
+            <span>authorization: <span class="redact">[redacted]</span></span>
+          </div>
+        </div>
+        <div class="controls">
+          <label class="field-label">Public URL to audit</label>
+          <div class="input-row">
+            <input class="inp" type="text" value="https://acme-example.com" readonly />
+            <button class="btn btn-primary" type="button">Configure scan</button>
+            <button class="btn btn-secondary" type="button">Export PDF</button>
+          </div>
+        </div>
+        <div class="i18n-check">
+          <span class="price">₹14,900 <small>/ mo + 18% GST (₹17,582 total)</small></span>
+          <span class="tamil">பாதுகாப்பு தணிக்கை அறிக்கை</span>
+        </div>
+      </div>
+      <div class="font-list">Newsreader (Display) + IBM Plex Sans (UI/Data) + IBM Plex Mono (Code/IDs) · Noto Sans Tamil fallback</div>
+    </article>
+
+    <!-- DIRECTION 2: WARM GRAPHITE INSTRUMENT -->
+    <article class="specimen dir-2" data-id="dir-2">
+      <div class="spec-meta">
+        <div><strong>DIRECTION 2</strong> · <span>Warm Graphite Instrument</span></div>
+        <span>Mid-Dark Lab</span>
+      </div>
+      <div class="spec-body">
+        <div>
+          <div class="eyebrow">Active Audit Workbench</div>
+          <h2 class="d-title">Security audits backed by reproducible evidence</h2>
+          <p class="d-sub">Warm charcoal surfaces eliminate pitch-black halation while copper-amber accents replace generic SaaS cobalt.</p>
+        </div>
+        <div class="thesis">Thesis: Feels like a calibrated lab instrument for engineers who triage deep scans in long evening sessions.</div>
+        <div class="metrics-row">
+          <div>
+            <div class="metric-label">Security Posture Index</div>
+            <div class="metric-val">68 <span class="unit">/ 100</span></div>
+            <div class="metric-note">Higher is healthier · Formula v1.0.0</div>
+          </div>
+          <div>
+            <div class="metric-label">Applicable Check Coverage</div>
+            <div class="metric-val">84<span class="unit">%</span></div>
+            <div class="cov-bar"><div class="cov-fill"></div></div>
+          </div>
+        </div>
+        <div class="finding-row">
+          <div class="badges">
+            <span class="badge b-crit">◆ Critical</span>
+            <span class="badge b-ok">✓ Confirmed</span>
+            <span class="badge b-untested">○ 1 check Not tested</span>
+          </div>
+          <div class="f-title">Missing Content-Security-Policy on OAuth callback</div>
+          <div class="f-meta">HDR-CSP-001 · https://checkout.acme-example.com/auth/callback</div>
+        </div>
+        <div class="code-well">
+          <div class="code-head"><span>Sanitized HTTP Header Diff</span><span>Copy</span></div>
+          <div class="code-lines">
+            <span>strict-transport-security: max-age=31536000</span>
+            <span class="c-err">- content-security-policy: (missing header)</span>
+            <span class="c-fix">+ content-security-policy: default-src 'self'</span>
+            <span>authorization: <span class="redact">[redacted]</span></span>
+          </div>
+        </div>
+        <div class="controls">
+          <label class="field-label">Public URL to audit</label>
+          <div class="input-row">
+            <input class="inp" type="text" value="https://acme-example.com" readonly />
+            <button class="btn btn-primary" type="button">Configure scan</button>
+            <button class="btn btn-secondary" type="button">Export PDF</button>
+          </div>
+        </div>
+        <div class="i18n-check">
+          <span class="price">₹14,900 <small>/ mo + 18% GST (₹17,582 total)</small></span>
+          <span class="tamil">பாதுகாப்பு தணிக்கை அறிக்கை</span>
+        </div>
+      </div>
+      <div class="font-list">Source Sans 3 (Display/UI) + Source Code Pro (Code/IDs) · Noto Sans Tamil fallback · All ink ≥ 5.5:1</div>
+    </article>
+
+    <!-- DIRECTION 3: SWISS SLATE TECHNICAL -->
+    <article class="specimen dir-3" data-id="dir-3">
+      <div class="spec-meta">
+        <div><strong>DIRECTION 3</strong> · <span>Swiss Slate Technical</span></div>
+        <span>Crisp Daylight Grid</span>
+      </div>
+      <div class="spec-body">
+        <div>
+          <div class="eyebrow">Multi-Tenant Audit Ledger</div>
+          <h2 class="d-title">Security audits backed by reproducible evidence</h2>
+          <p class="d-sub">Sharp 2px architectural radii, slate hairline grids, and decisive royal-navy action color optimized for high-density scanning.</p>
+        </div>
+        <div class="thesis">Thesis: Feels like a Swiss railway timetable for AppSec—maximum scannability, zero shadows, strict vertical datum alignment.</div>
+        <div class="metrics-row">
+          <div>
+            <div class="metric-label">Security Posture Index</div>
+            <div class="metric-val">68 <span class="unit">/ 100</span></div>
+            <div class="metric-note">Higher is healthier · Formula v1.0.0</div>
+          </div>
+          <div>
+            <div class="metric-label">Applicable Check Coverage</div>
+            <div class="metric-val">84<span class="unit">%</span></div>
+            <div class="cov-bar"><div class="cov-fill"></div></div>
+          </div>
+        </div>
+        <div class="finding-row">
+          <div class="badges">
+            <span class="badge b-crit">◆ Critical</span>
+            <span class="badge b-ok">✓ Confirmed</span>
+            <span class="badge b-untested">○ 1 check Not tested</span>
+          </div>
+          <div class="f-title">Missing Content-Security-Policy on OAuth callback</div>
+          <div class="f-meta">HDR-CSP-001 · https://checkout.acme-example.com/auth/callback</div>
+        </div>
+        <div class="code-well">
+          <div class="code-head"><span>Sanitized HTTP Header Diff</span><span>Copy</span></div>
+          <div class="code-lines">
+            <span>strict-transport-security: max-age=31536000</span>
+            <span class="c-err">- content-security-policy: (missing header)</span>
+            <span class="c-fix">+ content-security-policy: default-src 'self'</span>
+            <span>authorization: <span class="redact">[redacted]</span></span>
+          </div>
+        </div>
+        <div class="controls">
+          <label class="field-label">Public URL to audit</label>
+          <div class="input-row">
+            <input class="inp" type="text" value="https://acme-example.com" readonly />
+            <button class="btn btn-primary" type="button">Configure scan</button>
+            <button class="btn btn-secondary" type="button">Export PDF</button>
+          </div>
+        </div>
+        <div class="i18n-check">
+          <span class="price">₹14,900 <small>/ mo + 18% GST (₹17,582 total)</small></span>
+          <span class="tamil">பாதுகாப்பு தணிக்கை அறிக்கை</span>
+        </div>
+      </div>
+      <div class="font-list">Plus Jakarta Sans (Display/UI) + JetBrains Mono (Code/IDs) · Noto Sans Tamil fallback · Zero shadows</div>
+    </article>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.jump-bar button');
+    const cards = document.querySelectorAll('.specimen');
+    const grid = document.getElementById('grid');
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        grid.classList.toggle('single-focus', filter !== 'all');
+        cards.forEach((c) => {
+          c.classList.toggle('hidden', filter !== 'all' && c.dataset.id !== filter);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

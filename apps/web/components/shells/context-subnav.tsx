@@ -1,0 +1,60 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+export interface ContextTabItem {
+  readonly href: string;
+  readonly label: string;
+  readonly badge?: string | number;
+  readonly exact?: boolean;
+}
+
+export interface ContextSubnavProps {
+  readonly items: readonly ContextTabItem[];
+  readonly ariaLabel?: string;
+}
+
+export function ContextSubnav({
+  items,
+  ariaLabel = "Contextual navigation",
+}: ContextSubnavProps) {
+  const pathname = usePathname();
+
+  return (
+    <div className="relative border-b border-subtle">
+      <nav
+        aria-label={ariaLabel}
+        className="flex items-center gap-5 overflow-x-auto pr-8 [scrollbar-width:thin]"
+      >
+        {items.map((item) => {
+          const isActive = item.exact
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={`min-h-[44px] sm:min-h-[40px] py-2.5 text-[13.5px] whitespace-nowrap border-b-2 transition-colors duration-quick inline-flex items-center gap-1.5 shrink-0 ${
+                isActive
+                  ? "text-ink-primary font-semibold border-focus"
+                  : "text-ink-secondary border-transparent hover:text-ink-primary"
+              }`}
+            >
+              <span>{item.label}</span>
+              {item.badge !== undefined && (
+                <span className="text-[12px] text-ink-muted tabular-nums">({item.badge})</span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-canvas to-transparent sm:hidden"
+      />
+    </div>
+  );
+}

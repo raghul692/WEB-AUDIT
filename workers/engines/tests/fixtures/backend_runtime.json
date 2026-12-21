@@ -1,0 +1,16 @@
+{
+  "engine": "backend_runtime",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "server_header": "Apache/2.4.52",
+    "x_powered_by": "Express",
+    "version_leak": true,
+    "stack_trace_leak": true,
+    "cookie_issues": [{"cookie_name": "sid", "missing_flags": ["HttpOnly", "SameSite"]}],
+    "cache_misconfig": false,
+    "probe_404_status": 500
+  },
+  "expected_rule_ids": ["BCK-001", "BCK-002", "BCK-003"],
+  "expected_verification": "confirmed"
+}

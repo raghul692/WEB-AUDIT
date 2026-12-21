@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Audit — Evidence-Driven Security Auditing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --ink-disabled: #4E525C;
+
+      --accent-cobalt: #4B83F2;
+
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-verified: #30A46C;
+      --sig-untested: #7E828E;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk);
+      font-family: var(--font-sans); font-weight: 400; font-size: 14px; line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+
+    /* Top Nav */
+    .top-nav {
+      position: sticky; top: 0; z-index: 40; height: 56px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+    }
+    .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; color: var(--ink-chalk); }
+    .brand-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 13px; color: var(--ink-silver); }
+    .nav-links a:hover { color: var(--ink-chalk); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn-primary {
+      height: 34px; padding: 0 14px; border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D;
+      border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
+      transition: background-color 140ms var(--ease-spring), transform 140ms var(--ease-spring);
+    }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-primary:active { transform: scale(0.985); }
+
+    .btn-secondary {
+      height: 34px; padding: 0 13px; border-radius: 6px; background-color: transparent; color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
+    }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    /* Hero: 45/55 Editorial Asymmetric Split */
+    .hero {
+      padding: 64px 0 56px;
+      display: grid;
+      grid-template-columns: 45fr 55fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate);
+      letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 14px;
+    }
+
+    .hero-h1 {
+      font-size: clamp(2rem, 3.2vw, 2.75rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink-chalk);
+    }
+
+    .hero-sub {
+      margin-top: 16px;
+      font-size: 15px;
+      color: var(--ink-silver);
+      max-width: 48ch;
+      line-height: 1.6;
+    }
+
+    .hero-cta-row {
+      margin-top: 26px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Realistic Product Preview Frame */
+    .preview-frame {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-interactive);
+      border-radius: 12px;
+      box-shadow: var(--specular-top), 0 24px 48px -12px rgba(0, 0, 0, 0.78);
+      padding: 6px;
+    }
+
+    .preview-inner {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .preview-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-silver);
+    }
+
+    .preview-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .preview-row {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .sev-dot { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-chalk); font-weight: 500; }
+    .untested-chip { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; border: 1px dashed rgba(126, 130, 142, 0.45); color: var(--sig-untested); font-size: 11px; }
+
+    .code-well {
+      background-color: var(--bg-well);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.65;
+    }
+
+    .code-line { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 1px 6px; border-left: 2px solid transparent; }
+    .code-line.is-err { background-color: rgba(229, 72, 77, 0.12); border-left-color: var(--sig-critical); color: #E5484D; }
+    .code-line.is-fix { background-color: rgba(48, 164, 108, 0.12); border-left-color: var(--sig-verified); color: #30A46C; }
+    .redacted { background-color: var(--bg-interactive); border: 1px solid var(--line-subtle); border-radius: 4px; padding: 0 5px; color: var(--ink-slate); font-size: 10.5px; }
+
+    /* Asymmetric Editorial Capability Rows (Zero 3-equal-card grids) */
+    .capabilities {
+      border-top: 1px solid var(--line-subtle);
+      padding: 20px 0 48px;
+    }
+
+    .cap-row {
+      padding: 28px 0;
+      border-bottom: 1px solid var(--line-subtle);
+      display: grid;
+      grid-template-columns: 35fr 65fr;
+      gap: 32px;
+      align-items: baseline;
+    }
+
+    .cap-title { font-size: 15px; font-weight: 500; color: var(--ink-chalk); }
+    .cap-desc { font-size: 14px; color: var(--ink-silver); max-width: 62ch; line-height: 1.6; }
+
+    /* Footer */
+    .site-footer {
+      padding: 28px 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-slate);
+    }
+
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a:hover { color: var(--ink-chalk); }
+
+    @media (max-width: 1024px) {
+      .hero { grid-template-columns: 1fr; padding: 40px 0; }
+      .cap-row { grid-template-columns: 1fr; gap: 8px; }
+    }
+
+    @media (max-width: 767px) {
+      .container { padding: 0 16px; }
+      .nav-links { display: none; }
+      .btn-primary, .btn-secondary { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a href="WebsiteAuditLanding.html" class="brand">
+        <span class="brand-mark">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"/>
+            <path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Website Audit</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../website-audit-pricing/WebsiteAuditPricing.html">Pricing</a>
+        <a href="../website-audit-trust/WebsiteAuditTrust.html">Trust Center</a>
+        <a href="../website-audit-demo/WebsiteAuditDemo.html">Live demo</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="../website-audit-signin/WebsiteAuditSignIn.html" class="btn-secondary">Sign in</a>
+        <a href="../website-audit-signup/WebsiteAuditSignUp.html" class="btn-primary">Start audit</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 45/55 Editorial Asymmetric Hero -->
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">Website security &amp; quality auditing</div>
+        <h1 class="hero-h1">Security audits backed by reproducible evidence.</h1>
+        <p class="hero-sub">Verify domain ownership, run 15 non-destructive checks, and share redacted proof with your engineering team.</p>
+        <div class="hero-cta-row">
+          <a href="../website-audit-signup/WebsiteAuditSignUp.html" class="btn-primary">Start free audit</a>
+          <a href="../website-audit-demo/WebsiteAuditDemo.html" class="btn-secondary">Explore live demo</a>
+        </div>
+      </div>
+
+      <div class="preview-frame" aria-label="Product preview">
+        <div class="preview-inner">
+          <div class="preview-bar">
+            <span class="mono" style="color: var(--ink-chalk);">app.veridiansec.io</span>
+            <div class="preview-metrics">
+              <span>Risk score <strong style="color: var(--ink-chalk);">68 / 100</strong></span>
+              <span>Coverage <strong style="color: var(--ink-chalk);">84%</strong></span>
+            </div>
+          </div>
+          <div class="preview-row">
+            <span class="sev-dot">
+              <svg width="7" height="7" viewBox="0 0 7 7" fill="none" aria-hidden="true"><path d="M3.5 0.5L6.5 3.5L3.5 6.5L0.5 3.5Z" fill="#E5484D"/></svg>
+              <span>Missing Content-Security-Policy on auth callback</span>
+            </span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-slate);">HDR-CSP-001</span>
+          </div>
+          <div class="preview-row">
+            <span class="sev-dot">
+              <svg width="7" height="7" viewBox="0 0 7 7" fill="none" aria-hidden="true"><path d="M3.5 0.7L6.5 6.2H0.5Z" fill="#E59035"/></svg>
+              <span>Session cookie lacks SameSite=Lax attribute</span>
+            </span>
+            <span class="untested-chip">1 check Not tested</span>
+          </div>
+          <div class="code-well">
+            <div class="code-line"><span style="color: var(--ink-disabled);">1</span><span style="color: var(--ink-silver);">strict-transport-security: max-age=31536000</span></div>
+            <div class="code-line is-err"><span style="color: var(--ink-disabled);">2</span><span>- content-security-policy: (missing header)</span></div>
+            <div class="code-line is-fix"><span style="color: var(--ink-disabled);">3</span><span>+ content-security-policy: default-src 'self'</span></div>
+            <div class="code-line"><span style="color: var(--ink-disabled);">4</span><span style="color: var(--ink-silver);">authorization: <span class="redacted">[redacted]</span></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Capability Rows -->
+    <section class="capabilities" aria-label="Core capabilities">
+      <div class="cap-row">
+        <h2 class="cap-title">Domain-verified scope</h2>
+        <p class="cap-desc">Every target requires DNS TXT or HTML meta verification before scanning begins, with strict outbound IP filtering to block private networks.</p>
+      </div>
+      <div class="cap-row">
+        <h2 class="cap-title">Honest coverage reporting</h2>
+        <p class="cap-desc">Risk score and audit coverage are tracked separately. Checks that cannot run due to missing credentials are labeled Not tested instead of passed.</p>
+      </div>
+      <div class="cap-row">
+        <h2 class="cap-title">Redacted evidence &amp; retests</h2>
+        <p class="cap-desc">Captured headers, cookies, and payloads automatically redact sensitive tokens inline so you can share frozen report snapshots safely.</p>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>Website Audit · Veridian Security</span>
+      <div class="footer-links">
+        <a href="../website-audit-pricing/WebsiteAuditPricing.html">Pricing</a>
+        <a href="../website-audit-trust/WebsiteAuditTrust.html">Trust Center</a>
+        <a href="../website-audit-terms/WebsiteAuditTerms.html">Terms</a>
+        <a href="../website-audit-privacy/WebsiteAuditPrivacy.html">Privacy</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

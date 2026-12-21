@@ -1,0 +1,366 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Scan Engines</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="3c7e580911f4bdcd===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --sig-untested: #7E828E;
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 22px; }
+    .run-head { display: flex; flex-direction: column; gap: 16px; border-bottom: 1px solid var(--line-subtle); }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .ctx-tabs { display: flex; align-items: center; gap: 20px; overflow-x: auto; }
+    .ctx-tab { padding: 10px 0; font-size: 13px; color: var(--ink-silver); border-bottom: 2px solid transparent; white-space: nowrap; }
+    .ctx-tab.is-active { color: var(--ink-chalk); font-weight: 500; border-bottom-color: var(--accent-cobalt); }
+
+    .filter-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .search-input { height: 32px; width: 240px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 13px; }
+    .tab-row { display: inline-flex; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; }
+    .tab-btn { height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 10px 14px; font-size: 11.5px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-rail); }
+    .eng-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .eng-row:last-child { border-bottom: none; }
+    .eng-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .eng-row.is-selected { background-color: var(--bg-interactive); }
+    .eng-row td { padding: 11px 14px; font-size: 13px; vertical-align: middle; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid var(--line-subtle); }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .code-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 12px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink-silver); white-space: pre-wrap; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 10px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .search-input { width: 100%; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --sig-untested: #7E828E;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 22px; }
+    .run-head { display: flex; flex-direction: column; gap: 16px; border-bottom: 1px solid var(--line-subtle); }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .ctx-tabs { display: flex; align-items: center; gap: 20px; overflow-x: auto; }
+    .ctx-tab { padding: 10px 0; font-size: 13px; color: var(--ink-silver); border-bottom: 2px solid transparent; white-space: nowrap; }
+    .ctx-tab.is-active { color: var(--ink-chalk); font-weight: 500; border-bottom-color: var(--accent-cobalt); }
+
+    .filter-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .search-input { height: 32px; width: 240px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 13px; }
+    .tab-row { display: inline-flex; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; }
+    .tab-btn { height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 10px 14px; font-size: 11.5px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-rail); }
+    .eng-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .eng-row:last-child { border-bottom: none; }
+    .eng-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .eng-row.is-selected { background-color: var(--bg-interactive); }
+    .eng-row td { padding: 11px 14px; font-size: 13px; vertical-align: middle; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid var(--line-subtle); }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .code-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 12px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink-silver); white-space: pre-wrap; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 10px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span>Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link is-active" aria-current="page"><span>Scans</span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link"><span>Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Veridian Security</span><span style="color: var(--ink-slate);">/</span>
+            <a href="../website-audit-scan-detail/WebsiteAuditScanDetail.html" class="bc-link">Veridian Checkout · Dec 14</a><span style="color: var(--ink-slate);">/</span>
+            <span class="bc-current">Engines</span>
+          </nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="run-head">
+          <div>
+            <h1 class="page-h1">Scan engines &amp; coverage</h1>
+            <p class="page-sub">13 of 14 applicable engines completed (92.9% coverage). Select any engine to inspect execution details.</p>
+          </div>
+          <nav class="ctx-tabs" aria-label="Scan sections">
+            <a href="../website-audit-scan-detail/WebsiteAuditScanDetail.html" class="ctx-tab">Overview</a>
+            <a href="#" class="ctx-tab is-active" aria-current="page">Engines (15)</a>
+            <a href="../website-audit-scan-assets/WebsiteAuditScanAssets.html" class="ctx-tab">Assets (84)</a>
+            <a href="../website-audit-findings/WebsiteAuditFindings.html" class="ctx-tab">Findings (6)</a>
+            <a href="../website-audit-reports/WebsiteAuditReports.html" class="ctx-tab">Report</a>
+          </nav>
+        </section>
+
+        <div class="filter-strip">
+          <input type="search" id="eng-search" class="search-input" placeholder="Filter engines..." aria-label="Filter engines">
+          <div class="tab-row" role="tablist">
+            <button type="button" class="tab-btn is-active" data-out="all">All (8)</button>
+            <button type="button" class="tab-btn" data-out="findings">Findings (4)</button>
+            <button type="button" class="tab-btn" data-out="passed">Passed (3)</button>
+            <button type="button" class="tab-btn" data-out="gap">Skipped (1)</button>
+          </div>
+        </div>
+
+        <div class="split-58-42">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Engine</th><th>Mode</th><th>Outcome</th><th>Duration</th><th>Findings</th></tr>
+              </thead>
+              <tbody id="eng-tbody"></tbody>
+            </table>
+          </div>
+
+          <aside class="inspector" aria-label="Engine execution inspector">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <h2 id="insp-name" style="font-size: 16px; font-weight: 500;">Git SAST &amp; DB RLS</h2>
+              <span id="insp-status" style="font-size: 12px; font-weight: 500; color: var(--sig-critical);">1 Critical</span>
+            </div>
+            <div>
+              <div class="kv-row"><span style="color: var(--ink-slate);">Execution mode</span><span id="insp-mode">Deep Audit (Read-only)</span></div>
+              <div class="kv-row"><span style="color: var(--ink-slate);">Assets checked</span><span id="insp-assets" class="mono">142 files · 18 tables</span></div>
+              <div class="kv-row"><span style="color: var(--ink-slate);">Duration</span><span id="insp-dur" class="mono">3.8s</span></div>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <span style="font-size: 12px; color: var(--ink-slate);">Sanitized execution log</span>
+                <button type="button" class="btn-secondary" id="copy-log">Copy</button>
+              </div>
+              <pre id="insp-log" class="code-well"></pre>
+            </div>
+            <a href="../website-audit-findings/WebsiteAuditFindings.html" style="font-size: 13px; color: var(--accent-cobalt); font-weight: 500;">View related findings →</a>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ENGINES = [
+        { id: 1, name: 'Git SAST & DB RLS', mode: 'Deep', out: 'findings', label: '1 Critical', color: 'var(--sig-critical)', dur: '3.8s', findings: '1 Crit', assets: '142 files · 18 tables', log: '[15:21:47Z] pg_catalog_rls: inspecting public schema\n[15:21:49Z] WARN relrowsecurity=false on payment_intents\n[15:21:51Z] completed with 1 critical finding' },
+        { id: 2, name: 'Security Headers', mode: 'Public', out: 'findings', label: '1 High', color: 'var(--sig-high)', dur: '0.4s', findings: '1 High', assets: '84 HTML responses', log: '[15:18:59Z] http_headers: scanning 84 responses\n[15:18:59Z] WARN missing Content-Security-Policy\n[15:19:00Z] X-Content-Type-Options=nosniff ok' },
+        { id: 3, name: 'Privacy & Cookies', mode: 'Public', out: 'findings', label: '1 High', color: 'var(--sig-high)', dur: '1.2s', findings: '1 High', assets: '6 Set-Cookie headers', log: '[15:19:18Z] privacy_cookies: inspecting Set-Cookie\n[15:19:19Z] WARN sid_v2 missing HttpOnly/SameSite' },
+        { id: 4, name: 'Accessibility (axe-core)', mode: 'Public', out: 'findings', label: '1 Medium', color: 'var(--sig-medium)', dur: '2.4s', findings: '1 Med', assets: '12 rendered pages', log: '[15:19:14Z] axe-core: running WCAG 2.2 AA rules\n[15:19:16Z] WARN 1 contrast issue on /checkout' },
+        { id: 5, name: 'HTTP & TLS', mode: 'Public', out: 'passed', label: 'Passed', color: 'var(--sig-verified)', dur: '1.1s', findings: '0', assets: '1 origin · TLS 1.3', log: '[15:18:58Z] tls_probe: negotiated TLSv1.3\n[15:18:59Z] HSTS max-age=31536000 verified' },
+        { id: 6, name: 'Playwright UX', mode: 'Public', out: 'passed', label: 'Passed', color: 'var(--sig-verified)', dur: '4.9s', findings: '0', assets: '12 key routes', log: '[15:19:02Z] playwright: verified /checkout/* flows\n[15:19:07Z] zero uncaught console errors' },
+        { id: 7, name: 'Lighthouse Performance', mode: 'Public', out: 'passed', label: 'Passed', color: 'var(--sig-verified)', dur: '6.2s', findings: '0', assets: '5 templates', log: '[15:19:07Z] LCP=1.4s INP=48ms CLS=0.02\n[15:19:13Z] performance budget satisfied' },
+        { id: 8, name: 'OpenAPI Contracts', mode: 'Deep', out: 'gap', label: 'Skipped', color: 'var(--sig-untested)', dur: '—', findings: '—', assets: 'No spec linked', log: '[15:22:01Z] openapi_check: skipped (no OpenAPI spec linked to project)' }
+      ];
+      var activeOut = 'all', q = '', selId = 1;
+
+      function render() {
+        var rows = ENGINES.filter(function (e) {
+          if (activeOut !== 'all' && e.out !== activeOut) return false;
+          if (q && e.name.toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        document.getElementById('eng-tbody').innerHTML = rows.map(function (e) {
+          return '<tr class="eng-row' + (e.id === selId ? ' is-selected' : '') + '" data-id="' + e.id + '">' +
+            '<td style="font-weight: 500;">' + e.name + '</td>' +
+            '<td style="color: var(--ink-silver);">' + e.mode + '</td>' +
+            '<td style="color: ' + e.color + '; font-weight: 500;">' + e.label + '</td>' +
+            '<td class="mono" style="color: var(--ink-silver);">' + e.dur + '</td>' +
+            '<td class="mono">' + e.findings + '</td>' +
+          '</tr>';
+        }).join('');
+        var cur = ENGINES.find(function (e) { return e.id === selId; }) || ENGINES[0];
+        document.getElementById('insp-name').textContent = cur.name;
+        document.getElementById('insp-status').textContent = cur.label;
+        document.getElementById('insp-status').style.color = cur.color;
+        document.getElementById('insp-mode').textContent = cur.mode + ' Audit';
+        document.getElementById('insp-assets').textContent = cur.assets;
+        document.getElementById('insp-dur').textContent = cur.dur;
+        document.getElementById('insp-log').textContent = cur.log;
+
+        document.querySelectorAll('.eng-row').forEach(function (tr) {
+          tr.addEventListener('click', function () { selId = Number(tr.getAttribute('data-id')); render(); });
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          activeOut = btn.getAttribute('data-out');
+          render();
+        });
+      });
+      document.getElementById('eng-search').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); render(); });
+      document.getElementById('copy-log').addEventListener('click', function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('insp-log').textContent);
+        this.textContent = 'Copied';
+        var self = this;
+        setTimeout(function () { self.textContent = 'Copy'; }, 1200);
+      });
+
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+      render();
+    })();
+  </script>
+
+
+</body></html>

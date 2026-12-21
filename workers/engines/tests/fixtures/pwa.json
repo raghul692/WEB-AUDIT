@@ -1,0 +1,12 @@
+{
+  "engine": "pwa",
+  "target": "https://example.com",
+  "status": "not_applicable",
+  "data": {
+    "pwa_applicable": false,
+    "manifest_status": 404,
+    "service_worker_detected": false
+  },
+  "expected_rule_ids": [],
+  "expected_verification": "not_applicable"
+}

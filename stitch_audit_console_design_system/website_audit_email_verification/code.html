@@ -1,0 +1,443 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Email Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="45df5d4ab225f1fc===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-verified: #30A46C;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .split-shell { min-height: 100dvh; display: grid; grid-template-columns: 48fr 52fr; }
+    .auth-col {
+      padding: 28px 40px; display: flex; flex-direction: column; justify-content: space-between;
+      border-right: 1px solid var(--line-subtle);
+    }
+    .auth-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 5px;
+      background-color: var(--bg-elevated); border: 1px solid var(--line-interactive);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .back-link { font-size: 12.5px; color: var(--ink-silver); }
+    .back-link:hover { color: var(--ink-chalk); }
+
+    .auth-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 0; }
+    .verify-block { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 20px; }
+
+    .state-switcher {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+      padding: 3px; border-radius: 6px; background-color: var(--bg-well); border: 1px solid var(--line-subtle);
+    }
+    .state-pill-btn {
+      height: 26px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-slate); font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    }
+    .state-pill-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    .state-pane { display: flex; flex-direction: column; gap: 16px; }
+    .v-h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.025em; color: var(--ink-chalk); }
+    .v-sub { margin-top: 6px; font-size: 13.5px; color: var(--ink-silver); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px;
+      font-size: 11px; font-weight: 500; border: 1px solid transparent; width: fit-content;
+    }
+    .b-verified { color: var(--sig-verified); background: rgba(48, 164, 108, 0.1); border-color: rgba(48, 164, 108, 0.24); }
+    .b-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-running { color: #8CB4FF; background: rgba(75, 131, 242, 0.12); border-color: rgba(75, 131, 242, 0.28); }
+    .b-pending { color: var(--ink-silver); background: rgba(126, 130, 142, 0.1); border: 1px dashed rgba(160, 163, 173, 0.35); }
+
+    .shimmer-track { width: 100%; height: 3px; border-radius: 2px; background-color: var(--bg-interactive); overflow: hidden; }
+    .shimmer-bar { width: 55%; height: 100%; background-color: var(--accent-cobalt); }
+
+    .trace-list {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle);
+      border-radius: 8px; padding: 4px 14px; display: flex; flex-direction: column;
+    }
+    .trace-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0;
+      border-bottom: 1px solid var(--line-subtle); font-family: var(--font-mono); font-size: 12px; color: var(--ink-silver);
+    }
+    .trace-row:last-child { border-bottom: none; }
+
+    .meta-plate {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle);
+      border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 12px; }
+    .meta-key { color: var(--ink-slate); }
+    .meta-val { color: var(--ink-chalk); }
+
+    .expired-plate {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle);
+      border-left: 2px solid var(--sig-critical); border-radius: 8px; padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .field-input {
+      width: 100%; height: 36px; padding: 0 11px;
+      background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px;
+      color: var(--ink-chalk); font-family: var(--font-mono); font-size: 13px;
+    }
+
+    .btn-primary {
+      width: 100%; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; border-radius: 6px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .btn-primary:hover { background-color: #E2E3E8; }
+
+    .btn-secondary {
+      width: 100%; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; background-color: var(--bg-interactive); color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); border-radius: 6px; font-family: var(--font-sans);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+
+    .auth-footer { padding-top: 16px; border-top: 1px solid var(--line-subtle); font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    /* RIGHT CONTEXT RAIL */
+    .showcase-col {
+      background-color: var(--bg-rail); padding: 40px 48px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .showcase-center { flex: 1; display: flex; align-items: center; justify-content: center; }
+    .showcase-inner { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 24px; }
+    .specimen-card {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-interactive);
+      border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .specimen-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); }
+    .spec-kv-well {
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px;
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .spec-kv-row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+    .showcase-footer { display: flex; align-items: center; gap: 20px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    @media (max-width: 1024px) {
+      .split-shell { grid-template-columns: 1fr; }
+      .auth-col { border-right: none; padding: 24px 20px; }
+      .showcase-col { display: none; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-verified: #30A46C;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .split-shell { min-height: 1024px; display: grid; grid-template-columns: 48fr 52fr; }
+    .auth-col {
+      padding: 28px 40px; display: flex; flex-direction: column; justify-content: space-between;
+      border-right: 1px solid var(--line-subtle);
+    }
+    .auth-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 5px;
+      background-color: var(--bg-elevated); border: 1px solid var(--line-interactive);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .back-link { font-size: 12.5px; color: var(--ink-silver); }
+    .back-link:hover { color: var(--ink-chalk); }
+
+    .auth-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 0; }
+    .verify-block { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 20px; }
+
+    .state-switcher {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+      padding: 3px; border-radius: 6px; background-color: var(--bg-well); border: 1px solid var(--line-subtle);
+    }
+    .state-pill-btn {
+      height: 26px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-slate); font-family: var(--font-mono); font-size: 11px; cursor: pointer;
+    }
+    .state-pill-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    .state-pane { display: flex; flex-direction: column; gap: 16px; }
+    .v-h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.025em; color: var(--ink-chalk); }
+    .v-sub { margin-top: 6px; font-size: 13.5px; color: var(--ink-silver); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px;
+      font-size: 11px; font-weight: 500; border: 1px solid transparent; width: fit-content;
+    }
+    .b-verified { color: var(--sig-verified); background: rgba(48, 164, 108, 0.1); border-color: rgba(48, 164, 108, 0.24); }
+    .b-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-running { color: #8CB4FF; background: rgba(75, 131, 242, 0.12); border-color: rgba(75, 131, 242, 0.28); }
+    .b-pending { color: var(--ink-silver); background: rgba(126, 130, 142, 0.1); border: 1px dashed rgba(160, 163, 173, 0.35); }
+
+    .shimmer-track { width: 100%; height: 3px; border-radius: 2px; background-color: var(--bg-interactive); overflow: hidden; }
+    .shimmer-bar { width: 55%; height: 100%; background-color: var(--accent-cobalt); }
+
+    .trace-list {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle);
+      border-radius: 8px; padding: 4px 14px; display: flex; flex-direction: column;
+    }
+    .trace-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 0;
+      border-bottom: 1px solid var(--line-subtle); font-family: var(--font-mono); font-size: 12px; color: var(--ink-silver);
+    }
+    .trace-row:last-child { border-bottom: none; }
+
+    .meta-plate {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle);
+      border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 12px; }
+    .meta-key { color: var(--ink-slate); }
+    .meta-val { color: var(--ink-chalk); }
+
+    .expired-plate {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle);
+      border-left: 2px solid var(--sig-critical); border-radius: 8px; padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .field-input {
+      width: 100%; height: 36px; padding: 0 11px;
+      background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px;
+      color: var(--ink-chalk); font-family: var(--font-mono); font-size: 13px;
+    }
+
+    .btn-primary {
+      width: 100%; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; border-radius: 6px; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .btn-primary:hover { background-color: #E2E3E8; }
+
+    .btn-secondary {
+      width: 100%; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+      text-decoration: none; background-color: var(--bg-interactive); color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); border-radius: 6px; font-family: var(--font-sans);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+
+    .auth-footer { padding-top: 16px; border-top: 1px solid var(--line-subtle); font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    /* RIGHT CONTEXT RAIL */
+    .showcase-col {
+      background-color: var(--bg-rail); padding: 40px 48px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .showcase-center { flex: 1; display: flex; align-items: center; justify-content: center; }
+    .showcase-inner { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 24px; }
+    .specimen-card {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-interactive);
+      border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .specimen-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); }
+    .spec-kv-well {
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px;
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .spec-kv-row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+    .showcase-footer { display: flex; align-items: center; gap: 20px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    @media (max-width: 1024px) {
+      .split-shell { grid-template-columns: 1fr; }
+      .auth-col { border-right: none; padding: 24px 20px; }
+      .showcase-col { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="split-shell">
+    <section class="auth-col">
+      <header class="auth-header">
+        <a href="../website-audit-landing/WebsiteAuditLanding.html" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"></rect>
+              <path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </span>
+          <span>Website Audit</span>
+        </a>
+        <a href="../website-audit-signin/WebsiteAuditSignIn.html" class="back-link">← Sign in</a>
+      </header>
+
+      <div class="auth-center">
+        <div class="verify-block">
+          <div class="state-switcher" role="tablist" aria-label="Verification States">
+            <button type="button" class="state-pill-btn is-active" data-state="01">01 Checking</button>
+            <button type="button" class="state-pill-btn" data-state="02">02 Verified</button>
+            <button type="button" class="state-pill-btn" data-state="03">03 Pending</button>
+            <button type="button" class="state-pill-btn" data-state="04">04 Expired</button>
+          </div>
+
+          <!-- STATE 01: VERIFYING -->
+          <div class="state-pane" id="pane-01">
+            <span class="badge b-running">Verifying Token</span>
+            <div>
+              <h1 class="v-h1">Validating verification link</h1>
+              <p class="v-sub">Checking cryptographic signature and binding your verified email to your workspace.</p>
+            </div>
+            <div class="shimmer-track"><div class="shimmer-bar"></div></div>
+            <div class="trace-list">
+              <div class="trace-row"><span style="color:var(--sig-verified);">✓</span><span>Signature validated (HMAC-SHA256)</span></div>
+              <div class="trace-row"><span style="color:var(--accent-cobalt);">•</span><span>Binding email to usr_raghul_01...</span></div>
+            </div>
+          </div>
+
+          <!-- STATE 02: VERIFIED -->
+          <div class="state-pane" id="pane-02" hidden>
+            <span class="badge b-verified">Email Verified</span>
+            <div>
+              <h1 class="v-h1">raghul@veridian.dev verified</h1>
+              <p class="v-sub">Your primary work email is confirmed. Continue to workspace onboarding.</p>
+            </div>
+            <div class="meta-plate">
+              <div class="meta-row"><span class="meta-key">Workspace</span><span class="meta-val">Veridian Security</span></div>
+              <div class="meta-row"><span class="meta-key">Region</span><span class="meta-val">ap-south-1</span></div>
+              <div class="meta-row"><span class="meta-key">Status</span><span class="meta-val" style="color:var(--sig-verified);">Active</span></div>
+            </div>
+            <a href="../website-audit-onboarding/WebsiteAuditOnboarding.html" class="btn-primary">Continue to Onboarding →</a>
+          </div>
+
+          <!-- STATE 03: PENDING -->
+          <div class="state-pane" id="pane-03" hidden>
+            <span class="badge b-pending">Awaiting Confirmation</span>
+            <div>
+              <h1 class="v-h1">Verify your work email</h1>
+              <p class="v-sub">We sent a verification link to <span class="mono" style="color:var(--ink-chalk);">raghul@veridian.dev</span>. Open it within 24 hours to activate your workspace.</p>
+            </div>
+            <button type="button" class="btn-secondary" id="resend-verify-btn">Resend verification email</button>
+          </div>
+
+          <!-- STATE 04: EXPIRED -->
+          <div class="state-pane" id="pane-04" hidden>
+            <div class="expired-plate">
+              <span class="badge b-critical">Token Expired</span>
+              <h1 class="v-h1" style="font-size:19px;">Verification link expired</h1>
+              <p class="v-sub" style="margin-top:0;">Enter your work email below to receive a fresh verification link.</p>
+              <input type="email" class="field-input" value="raghul@veridian.dev">
+              <button type="button" class="btn-primary" id="send-fresh-btn">Send new verification link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="auth-footer">
+        Domain ownership &amp; email verification · Audit logged
+      </footer>
+    </section>
+
+    <aside class="showcase-col" aria-label="Verification protocol details">
+      <div class="showcase-center">
+        <div class="showcase-inner">
+          <div class="specimen-card">
+            <div class="specimen-head">
+              <span class="micro">VERIFICATION HANDSHAKE</span>
+              <span class="badge b-verified">Signed</span>
+            </div>
+            <div class="spec-kv-well">
+              <div class="spec-kv-row"><span style="color:var(--ink-slate);">token_lifetime</span><span>24 hours</span></div>
+              <div class="spec-kv-row"><span style="color:var(--ink-slate);">replay_guard</span><span>Single-use nonce</span></div>
+              <div class="spec-kv-row"><span style="color:var(--ink-slate);">domain_match</span><span>Verified corporate MX</span></div>
+              <div class="spec-kv-row"><span style="color:var(--ink-slate);">next_step</span><span>Workspace &amp; MFA setup</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="showcase-footer">
+        <a href="../website-audit-security-architecture/WebsiteAuditSecurityArchitecture.html">Security Architecture</a>
+        <a href="../website-audit-privacy/WebsiteAuditPrivacy.html">Privacy</a>
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var btns = document.querySelectorAll('.state-pill-btn');
+      var panes = {
+        '01': document.getElementById('pane-01'),
+        '02': document.getElementById('pane-02'),
+        '03': document.getElementById('pane-03'),
+        '04': document.getElementById('pane-04')
+      };
+
+      function showState(id) {
+        btns.forEach(function (b) { b.classList.toggle('is-active', b.dataset.state === id); });
+        Object.keys(panes).forEach(function (k) { panes[k].hidden = k !== id; });
+      }
+
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () { showState(b.dataset.state); });
+      });
+
+      document.getElementById('resend-verify-btn').addEventListener('click', function () {
+        this.textContent = 'Verification email resent';
+      });
+      document.getElementById('send-fresh-btn').addEventListener('click', function () {
+        showState('03');
+      });
+    })();
+  </script>
+
+
+</body></html>

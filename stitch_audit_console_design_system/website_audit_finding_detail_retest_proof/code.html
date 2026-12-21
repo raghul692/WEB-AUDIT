@@ -1,0 +1,551 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Finding Detail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="be4c412d5d858a08===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans);
+      font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar {
+      position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail);
+      border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 14px 12px; z-index: 50;
+    }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px;
+      border-radius: 6px; font-size: 13px; color: var(--ink-silver);
+    }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header {
+      position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 24px; }
+
+    .detail-head {
+      padding-bottom: 20px; border-bottom: 1px solid var(--line-subtle);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .badge-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .sev-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--sig-critical); }
+    .conf-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--sig-verified); }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.25; }
+    .page-sub { margin-top: 6px; font-size: 13px; color: var(--ink-silver); }
+    .head-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px;
+      border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D; border: none;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 10px;
+      border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive);
+      font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+    .select-ctrl {
+      height: 34px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive);
+      border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 13px;
+    }
+
+    /* Asymmetric 65/35 Investigation &amp; Proof Split */
+    .split-65-35 { display: grid; grid-template-columns: 65fr 35fr; gap: 24px; align-items: start; }
+    .col-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .section-block { padding-top: 18px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 12px; }
+    .section-block:first-child { padding-top: 0; border-top: none; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sec-title { font-size: 14.5px; font-weight: 500; letter-spacing: -0.015em; }
+
+    .tab-row { display: inline-flex; align-items: center; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; align-self: flex-start; }
+    .tab-btn { height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+
+    .code-well {
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 8px;
+      padding: 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.65; color: var(--ink-silver);
+      white-space: pre-wrap; word-break: break-word;
+    }
+
+    .check-list { display: flex; flex-direction: column; gap: 10px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--ink-chalk); cursor: pointer; }
+    .check-item input { margin-top: 3px; accent-color: var(--accent-cobalt); }
+
+    /* Right proof rail */
+    .rail-panel { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid var(--line-subtle); }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kv-k { color: var(--ink-slate); }
+    .kv-v { color: var(--ink-chalk); text-align: right; }
+
+    .timeline-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line-subtle); font-size: 12.5px; }
+    .timeline-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .comment-form { display: flex; gap: 8px; }
+    .comment-input {
+      flex: 1; height: 32px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive);
+      border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-65-35 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans);
+      font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar {
+      position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail);
+      border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 14px 12px; z-index: 50;
+    }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px;
+      border-radius: 6px; font-size: 13px; color: var(--ink-silver);
+    }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header {
+      position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 24px; }
+
+    .detail-head {
+      padding-bottom: 20px; border-bottom: 1px solid var(--line-subtle);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .badge-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .sev-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--sig-critical); }
+    .conf-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--sig-verified); }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.25; }
+    .page-sub { margin-top: 6px; font-size: 13px; color: var(--ink-silver); }
+    .head-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px;
+      border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D; border: none;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 10px;
+      border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive);
+      font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+    .select-ctrl {
+      height: 34px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive);
+      border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 13px;
+    }
+
+    /* Asymmetric 65/35 Investigation & Proof Split */
+    .split-65-35 { display: grid; grid-template-columns: 65fr 35fr; gap: 24px; align-items: start; }
+    .col-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .section-block { padding-top: 18px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 12px; }
+    .section-block:first-child { padding-top: 0; border-top: none; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sec-title { font-size: 14.5px; font-weight: 500; letter-spacing: -0.015em; }
+
+    .tab-row { display: inline-flex; align-items: center; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; align-self: flex-start; }
+    .tab-btn { height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+
+    .code-well {
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 8px;
+      padding: 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.65; color: var(--ink-silver);
+      white-space: pre-wrap; word-break: break-word;
+    }
+
+    .check-list { display: flex; flex-direction: column; gap: 10px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--ink-chalk); cursor: pointer; }
+    .check-item input { margin-top: 3px; accent-color: var(--accent-cobalt); }
+
+    /* Right proof rail */
+    .rail-panel { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid var(--line-subtle); }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kv-k { color: var(--ink-slate); }
+    .kv-v { color: var(--ink-chalk); text-align: right; }
+
+    .timeline-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line-subtle); font-size: 12.5px; }
+    .timeline-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .comment-form { display: flex; gap: 8px; }
+    .comment-input {
+      flex: 1; height: 32px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive);
+      border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-65-35 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span>Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link"><span>Scans</span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link is-active" aria-current="page"><span>Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Veridian Security</span><span style="color: var(--ink-slate);">/</span>
+            <a href="../website-audit-findings/WebsiteAuditFindings.html" class="bc-link">Findings</a><span style="color: var(--ink-slate);">/</span>
+            <span class="bc-current">Row-Level Security disabled</span>
+          </nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="detail-head">
+          <div>
+            <div class="badge-row">
+              <span class="sev-badge"><svg width="7" height="7" viewBox="0 0 8 8" fill="none"><path d="M4 0.5L7.5 4L4 7.5L0.5 4L4 0.5Z" fill="currentColor"></path></svg>Critical</span>
+              <span class="conf-badge"><svg width="7" height="7" viewBox="0 0 8 8" fill="none"><path d="M1.2 4.2L3 6L6.8 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>Confirmed</span>
+              <span style="font-size: 12px; color: var(--ink-slate);">High confidence</span>
+            </div>
+            <h1 class="page-h1">Row-Level Security disabled on public.payment_intents</h1>
+            <p class="page-sub">Veridian Checkout (Production) · <span class="mono">payments.veridian.dev</span></p>
+          </div>
+          <div class="head-controls">
+            <select id="workflow-select" class="select-ctrl" aria-label="Workflow state">
+              <option value="Needs triage">Needs triage</option>
+              <option value="Triaged" selected>Triaged</option>
+              <option value="In progress">In progress</option>
+              <option value="Risk accepted">Risk accepted</option>
+              <option value="False positive">False positive</option>
+            </select>
+            <button type="button" class="btn-secondary" id="override-sev-btn" style="height:34px;">Override severity</button>
+            <button type="button" class="btn-primary" id="retest-btn">Request retest</button>
+          </div>
+        </section>
+
+        <div class="split-65-35">
+          <div class="col-stack">
+            <section class="section-block">
+              <div class="sec-head">
+                <h2 class="sec-title">Sanitized evidence</h2>
+                <button type="button" class="btn-secondary" id="copy-ev-btn">Copy</button>
+              </div>
+              <div class="tab-row" role="tablist">
+                <button type="button" class="tab-btn is-active" data-tab="0">Catalog probe</button>
+                <button type="button" class="tab-btn" data-tab="1">Role grants</button>
+                <button type="button" class="tab-btn" data-tab="2">Redaction log</button>
+              </div>
+              <pre class="code-well" id="evidence-well"></pre>
+            </section>
+
+            <section class="section-block">
+              <h2 class="sec-title">Root cause &amp; verification</h2>
+              <p style="font-size: 13.5px; color: var(--ink-silver); line-height: 1.6;">
+                Read-only catalog inspection confirmed that Row-Level Security is disabled on <span class="mono" style="color: var(--ink-chalk);">public.payment_intents</span> while application roles hold SELECT and INSERT grants. Any authenticated query without an explicit tenant filter can read cross-tenant payment intent rows.
+              </p>
+              <div class="check-list">
+                <label class="check-item"><input type="checkbox" checked><span>Confirm table ownership and <span class="mono">tenant_id</span> column presence</span></label>
+                <label class="check-item"><input type="checkbox"><span>Enable Row-Level Security and attach tenant isolation policy</span></label>
+                <label class="check-item"><input type="checkbox"><span>Run retest to confirm isolation policy enforcement</span></label>
+              </div>
+            </section>
+
+            <section class="section-block">
+              <div class="sec-head">
+                <h2 class="sec-title">Remediation SQL</h2>
+                <button type="button" class="btn-secondary" id="copy-sql-btn">Copy SQL</button>
+              </div>
+              <pre class="code-well" id="sql-well">ALTER TABLE public.payment_intents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_intents FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON public.payment_intents
+  USING (tenant_id = current_setting(&#39;app.current_tenant_id&#39;)::uuid);</pre>
+            </section>
+          </div>
+
+          <aside class="col-stack">
+            <div class="rail-panel">
+              <h2 class="sec-title">Verification summary</h2>
+              <div>
+                <div class="kv-row"><span class="kv-k">Project</span><span class="kv-v">Veridian Checkout</span></div>
+                <div class="kv-row"><span class="kv-k">Target</span><span class="kv-v mono">payments.veridian.dev</span></div>
+                <div class="kv-row"><span class="kv-k">Affected table</span><span class="kv-v mono">public.payment_intents</span></div>
+                <div class="kv-row"><span class="kv-k">First detected</span><span class="kv-v">Dec 07, 2026</span></div>
+                <div class="kv-row"><span class="kv-k">Last verified</span><span class="kv-v">Dec 14, 2026</span></div>
+              </div>
+            </div>
+
+            <div class="rail-panel">
+              <h2 class="sec-title">Run history</h2>
+              <div>
+                <div class="timeline-item"><span>Dec 14 · Deep Audit</span><span class="sev-badge" style="color: var(--sig-critical);">Still open</span></div>
+                <div class="timeline-item"><span>Dec 07 · Deep Audit</span><span class="sev-badge" style="color: var(--sig-critical);">Detected</span></div>
+              </div>
+            </div>
+
+            <div class="rail-panel">
+              <h2 class="sec-title">Activity</h2>
+              <div id="activity-list" style="display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; color: var(--ink-silver);">
+                <div><strong style="color: var(--ink-chalk); font-weight: 500;">Raghul Raja</strong> moved status to Triaged · <span style="color: var(--ink-slate);">2h ago</span></div>
+              </div>
+              <form class="comment-form" id="comment-form">
+                <input type="text" id="comment-input" class="comment-input" placeholder="Add a triage note...">
+                <button type="submit" class="btn-secondary" style="height: 32px;">Post</button>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="disposition-modal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div role="dialog" aria-modal="true" style="width:100%;max-width:440px;background:var(--bg-elevated);border:1px solid var(--line-interactive);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;">
+      <h2 id="disp-title" style="font-size:16px;font-weight:500;">Record disposition rationale</h2>
+      <p id="disp-sub" style="font-size:12.5px;color:var(--ink-silver);">All status overrides and risk acceptances require a documented reason and are logged immutably.</p>
+      <div id="disp-sev-row" hidden>
+        <label style="display:block;font-size:12px;color:var(--ink-silver);margin-bottom:6px;">New severity (Original: Critical)</label>
+        <select id="disp-sev-select" class="select-ctrl" style="width:100%;"><option>High</option><option>Medium</option><option>Low</option></select>
+      </div>
+      <div id="disp-exp-row" hidden>
+        <label style="display:block;font-size:12px;color:var(--ink-silver);margin-bottom:6px;">Review / expiration date</label>
+        <input type="date" id="disp-exp-input" class="comment-input" style="width:100%;" value="2027-03-15">
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;color:var(--ink-silver);margin-bottom:6px;">Written rationale (required)</label>
+        <textarea id="disp-reason-input" rows="3" style="width:100%;background:var(--bg-well);border:1px solid var(--line-interactive);border-radius:6px;padding:8px 10px;color:var(--ink-chalk);font-family:var(--font-sans);font-size:12.5px;" placeholder="Explain why this disposition or override applies..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-secondary" id="disp-cancel-btn">Cancel</button>
+        <button type="button" class="btn-primary" id="disp-save-btn">Save &amp; log</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ARTIFACTS = [
+        "SELECT relname, relrowsecurity, relforcerowsecurity\nFROM pg_class\nWHERE relname = 'payment_intents';\n\n-- Result:\n-- relrowsecurity: false\n-- relforcerowsecurity: false",
+        "SELECT grantee, privilege_type\nFROM information_schema.role_table_grants\nWHERE table_name = 'payment_intents';\n\n-- app_reader: SELECT\n-- app_writer: SELECT, INSERT, UPDATE",
+        "Sanitizer pass complete.\nRedacted 2 connection credentials before artifact storage."
+      ];
+      var evWell = document.getElementById('evidence-well');
+      evWell.textContent = ARTIFACTS[0];
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          evWell.textContent = ARTIFACTS[Number(btn.getAttribute('data-tab'))];
+        });
+      });
+
+      document.getElementById('retest-btn').addEventListener('click', function () {
+        this.textContent = 'Retest queued';
+        var self = this;
+        setTimeout(function () { self.textContent = 'Request retest'; }, 1500);
+      });
+
+      document.getElementById('copy-ev-btn').addEventListener('click', function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(evWell.textContent);
+        this.textContent = 'Copied';
+        var self = this;
+        setTimeout(function () { self.textContent = 'Copy'; }, 1200);
+      });
+
+      document.getElementById('copy-sql-btn').addEventListener('click', function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('sql-well').textContent);
+        this.textContent = 'Copied';
+        var self = this;
+        setTimeout(function () { self.textContent = 'Copy SQL'; }, 1200);
+      });
+
+      document.getElementById('comment-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = document.getElementById('comment-input');
+        var val = inp.value.trim();
+        if (!val) return;
+        var div = document.createElement('div');
+        div.innerHTML = '<strong style="color: var(--ink-chalk); font-weight: 500;">Raghul Raja</strong> ' + val + ' · <span style="color: var(--ink-slate);">Just now</span>';
+        document.getElementById('activity-list').appendChild(div);
+        inp.value = '';
+      });
+
+      var dispModal = document.getElementById('disposition-modal');
+      var dispMode = '';
+      document.getElementById('workflow-select').addEventListener('change', function (e) {
+        if (e.target.value === 'Risk accepted' || e.target.value === 'False positive') {
+          dispMode = e.target.value;
+          document.getElementById('disp-title').textContent = 'Confirm: ' + dispMode;
+          document.getElementById('disp-sev-row').hidden = true;
+          document.getElementById('disp-exp-row').hidden = dispMode !== 'Risk accepted';
+          dispModal.hidden = false;
+        }
+      });
+      document.getElementById('override-sev-btn').addEventListener('click', function () {
+        dispMode = 'Severity Override';
+        document.getElementById('disp-title').textContent = 'Override severity (preserves original)';
+        document.getElementById('disp-sev-row').hidden = false;
+        document.getElementById('disp-exp-row').hidden = true;
+        dispModal.hidden = false;
+      });
+      document.getElementById('disp-cancel-btn').addEventListener('click', function () { dispModal.hidden = true; });
+      document.getElementById('disp-save-btn').addEventListener('click', function () {
+        var reason = document.getElementById('disp-reason-input').value.trim();
+        if (!reason) return;
+        var div = document.createElement('div');
+        div.innerHTML = '<strong style="color: var(--ink-chalk); font-weight: 500;">Raghul Raja</strong> recorded ' + dispMode + ' (' + reason + ') · <span style="color: var(--ink-slate);">Just now</span>';
+        document.getElementById('activity-list').appendChild(div);
+        document.getElementById('disp-reason-input').value = '';
+        dispModal.hidden = true;
+      });
+
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+    })();
+  </script>
+
+
+</body></html>

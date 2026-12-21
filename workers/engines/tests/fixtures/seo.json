@@ -1,0 +1,16 @@
+{
+  "engine": "seo",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "title": "",
+    "meta_description": "",
+    "h1_count": 0,
+    "headings": {"h1": 0, "h2": 1, "h3": 0},
+    "canonical": "",
+    "html_lang": "",
+    "sitemap_xml_status": 404
+  },
+  "expected_rule_ids": ["SEO-001", "SEO-002", "SEO-003", "SEO-004", "SEO-005", "SEO-008"],
+  "expected_verification": "confirmed"
+}

@@ -1,0 +1,14 @@
+{
+  "engine": "compatibility",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "matrix": {
+      "chromium": {"browser": "chromium", "status": "completed", "page_errors": ["TypeError"], "failed_requests": [], "overflow": false},
+      "firefox": {"browser": "firefox", "status": "not_tested", "reason": "Binary unavailable"},
+      "webkit": {"browser": "webkit", "status": "not_tested", "reason": "Binary unavailable"}
+    }
+  },
+  "expected_rule_ids": ["CMP-CHROMIUM", "CMP-FIREFOX", "CMP-WEBKIT"],
+  "expected_verification": "confirmed"
+}

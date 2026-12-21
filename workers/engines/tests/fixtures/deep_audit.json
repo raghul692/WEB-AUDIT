@@ -1,0 +1,10 @@
+{
+  "engine": "deep_audit",
+  "target": "https://example.com",
+  "status": "not_tested",
+  "data": {
+    "reason": "Deep audit skipped/not_tested: requires mode='deep' and verified integration credentials"
+  },
+  "expected_rule_ids": ["DEEP-000"],
+  "expected_verification": "not_tested"
+}

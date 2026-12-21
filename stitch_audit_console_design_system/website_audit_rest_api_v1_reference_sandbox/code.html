@@ -1,0 +1,492 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — REST API Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="6839ee6ea04d72ea===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-primary:hover { background-color: #E2E3E7; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    .split-36-64 { display: grid; grid-template-columns: 36fr 64fr; gap: 24px; align-items: start; }
+    .panel { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); overflow: hidden; }
+    .panel-head { padding: 12px 14px; border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 13px; font-weight: 500; }
+
+    .ep-row { width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid var(--line-subtle); padding: 11px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+    .ep-row:last-child { border-bottom: none; }
+    .ep-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .ep-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .ep-top { display: flex; align-items: center; gap: 8px; }
+    .verb-pill { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); color: var(--ink-chalk); }
+    .verb-post { color: #7BA8FF; border-color: rgba(75, 131, 242, 0.35); background-color: rgba(75, 131, 242, 0.12); }
+
+    .rfc-row { padding: 9px 14px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .rfc-row:last-child { border-bottom: none; }
+
+    .sandbox { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .req-bar { display: flex; align-items: center; gap: 8px; }
+    .method-select { height: 34px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+    .url-input { flex: 1; height: 34px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; min-width: 0; }
+
+    .code-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; overflow: hidden; }
+    .code-head { padding: 0 12px; height: 36px; background-color: var(--bg-elevated); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tab-row { display: flex; align-items: center; gap: 14px; height: 100%; }
+    .code-tab { height: 100%; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .code-tab:hover { color: var(--ink-chalk); }
+    .code-tab.is-active { color: var(--ink-chalk); border-bottom-color: var(--accent-cobalt); }
+    .code-pre { padding: 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--ink-silver); overflow-x: auto; white-space: pre; }
+    .body-textarea { width: 100%; min-height: 112px; padding: 12px 14px; background-color: var(--bg-well); border: none; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; line-height: 1.55; resize: vertical; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-36-64 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .req-bar { flex-wrap: wrap; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-primary:hover { background-color: #E2E3E7; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    .split-36-64 { display: grid; grid-template-columns: 36fr 64fr; gap: 24px; align-items: start; }
+    .panel { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); overflow: hidden; }
+    .panel-head { padding: 12px 14px; border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-size: 13px; font-weight: 500; }
+
+    .ep-row { width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid var(--line-subtle); padding: 11px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+    .ep-row:last-child { border-bottom: none; }
+    .ep-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .ep-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .ep-top { display: flex; align-items: center; gap: 8px; }
+    .verb-pill { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); color: var(--ink-chalk); }
+    .verb-post { color: #7BA8FF; border-color: rgba(75, 131, 242, 0.35); background-color: rgba(75, 131, 242, 0.12); }
+
+    .rfc-row { padding: 9px 14px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .rfc-row:last-child { border-bottom: none; }
+
+    .sandbox { border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .req-bar { display: flex; align-items: center; gap: 8px; }
+    .method-select { height: 34px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+    .url-input { flex: 1; height: 34px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; min-width: 0; }
+
+    .code-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; overflow: hidden; }
+    .code-head { padding: 0 12px; height: 36px; background-color: var(--bg-elevated); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tab-row { display: flex; align-items: center; gap: 14px; height: 100%; }
+    .code-tab { height: 100%; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; }
+    .code-tab:hover { color: var(--ink-chalk); }
+    .code-tab.is-active { color: var(--ink-chalk); border-bottom-color: var(--accent-cobalt); }
+    .code-pre { padding: 14px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--ink-silver); overflow-x: auto; white-space: pre; }
+    .body-textarea { width: 100%; min-height: 112px; padding: 12px 14px; background-color: var(--bg-well); border: none; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; line-height: 1.55; resize: vertical; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-36-64 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .req-bar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span>Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link"><span>Scans</span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link"><span>Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-integrations/WebsiteAuditIntegrations.html" class="nav-link">Integrations</a>
+        <a href="../website-audit-developer-api/WebsiteAuditDeveloperApi.html" class="nav-link is-active" aria-current="page">Developer &amp; API</a>
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Veridian Security</span><span style="color: var(--ink-slate);">/</span>
+            <a href="../website-audit-developer-api/WebsiteAuditDeveloperApi.html" class="bc-link">Developer &amp; API</a><span style="color: var(--ink-slate);">/</span>
+            <span class="bc-current">API Playground</span>
+          </nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="masthead">
+          <div>
+            <h1 class="page-h1">REST API playground</h1>
+            <p class="page-sub">Interactive v1 request builder, SDK snippets, and RFC 7807 response inspector.</p>
+          </div>
+          <a href="../website-audit-developer-api/WebsiteAuditDeveloperApi.html" class="btn-secondary">← Manage API keys</a>
+        </section>
+
+        <section class="split-36-64">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">Endpoint catalog</span>
+                <span class="micro">5 endpoints</span>
+              </div>
+              <div id="endpoint-list" role="listbox" aria-label="API endpoints"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">RFC 7807 error envelopes</span>
+                <span class="micro">Standard codes</span>
+              </div>
+              <div>
+                <div class="rfc-row"><span class="mono" style="color:var(--sig-critical);">401 Unauthorized</span><span style="color:var(--ink-silver);">Missing or revoked token</span></div>
+                <div class="rfc-row"><span class="mono" style="color:var(--sig-critical);">403 Forbidden</span><span style="color:var(--ink-silver);">Missing required scope</span></div>
+                <div class="rfc-row"><span class="mono" style="color:var(--sig-medium);">409 Conflict</span><span style="color:var(--ink-silver);">Idempotency or concurrency cap</span></div>
+                <div class="rfc-row"><span class="mono" style="color:var(--sig-critical);">422 SSRF Blocked</span><span style="color:var(--ink-silver);">Private CIDR or IMDS denied</span></div>
+                <div class="rfc-row"><span class="mono" style="color:var(--sig-medium);">429 Rate Limit</span><span style="color:var(--ink-silver);">Token bucket exhausted</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sandbox">
+            <div class="req-bar">
+              <select id="sb-method" class="method-select" aria-label="HTTP method">
+                <option value="POST">POST</option>
+                <option value="GET">GET</option>
+              </select>
+              <input type="text" id="sb-url-input" class="url-input" value="https://api.website-audit.dev/v1/targets/tgt_chk_01/scans" aria-label="Request URL">
+              <button type="button" class="btn-primary" id="run-sandbox-req-btn">Send request</button>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span class="mono" id="sb-scope" style="font-size:11.5px;color:var(--ink-silver);">Required scope: scans:write</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="micro">Simulate:</span>
+                <select id="sim-mode" class="method-select" style="height:26px;font-size:11px;font-weight:500;">
+                  <option value="ok">Success response</option>
+                  <option value="422">422 SSRF Blocked</option>
+                  <option value="429">429 Rate Limit</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Request Configuration -->
+            <div class="code-well">
+              <div class="code-head">
+                <div class="tab-row" role="tablist">
+                  <button type="button" class="code-tab is-active" data-reqtab="curl">cURL</button>
+                  <button type="button" class="code-tab" data-reqtab="ts">TypeScript</button>
+                  <button type="button" class="code-tab" data-reqtab="py">Python</button>
+                  <button type="button" class="code-tab" data-reqtab="headers">Headers</button>
+                  <button type="button" class="code-tab" data-reqtab="body">Body</button>
+                </div>
+                <button type="button" class="btn-secondary" id="copy-req-btn" style="height:24px;font-size:11px;padding:0 8px;">Copy</button>
+              </div>
+              <pre class="code-pre" id="req-code-pre"></pre>
+              <textarea class="body-textarea" id="req-body-editor" hidden aria-label="Request JSON body"></textarea>
+            </div>
+
+            <!-- Response Inspector -->
+            <div class="code-well" aria-live="polite">
+              <div class="code-head">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span class="mono" id="resp-status-badge" style="font-size:11.5px;font-weight:600;color:var(--sig-verified);">202 Accepted</span>
+                  <span class="mono" id="resp-meta-line" style="font-size:11px;color:var(--ink-slate);">64ms · x-request-id: req_sandbox_01</span>
+                </div>
+                <button type="button" class="btn-secondary" id="copy-resp-btn" style="height:24px;font-size:11px;padding:0 8px;">Copy JSON</button>
+              </div>
+              <pre class="code-pre" id="resp-code-pre"></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var ENDPOINTS = [
+        {
+          id: 'ep_create_scan', method: 'POST', path: '/targets/{target_id}/scans', fullUrl: 'https://api.website-audit.dev/v1/targets/tgt_chk_01/scans', scope: 'scans:write', statusText: '202 Accepted',
+          curl: 'curl -X POST "https://api.website-audit.dev/v1/targets/tgt_chk_01/scans" \\\n  -H "Authorization: Bearer wa_live_[REDACTED]" \\\n  -H "Idempotency-Key: idem_20261217_95d1" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"mode": "deep", "profile_id": "prof_chk_deep_01"}\'',
+          ts: 'const scan = await client.scans.create("tgt_chk_01", {\n  mode: "deep",\n  profileId: "prof_chk_deep_01",\n  idempotencyKey: "idem_20261217_95d1"\n});',
+          py: 'scan = client.scans.create(\n    target_id="tgt_chk_01",\n    mode="deep",\n    profile_id="prof_chk_deep_01",\n    idempotency_key="idem_20261217_95d1",\n)',
+          headers: 'Authorization: Bearer wa_live_[REDACTED]\nIdempotency-Key: idem_20261217_95d1\nContent-Type: application/json',
+          body: '{\n  "mode": "deep",\n  "profile_id": "prof_chk_deep_01"\n}',
+          response: { scan_id: 'run_95d1', status: 'queued', mode: 'deep', scope_snapshot_hash: 'sha256:9f84b2c1a0e7...4d21', engines_planned: 15, queued_at: '2026-12-17T07:03:40Z' }
+        },
+        {
+          id: 'ep_get_scan', method: 'GET', path: '/scans/{scan_id}', fullUrl: 'https://api.website-audit.dev/v1/scans/run_94f1', scope: 'scans:read', statusText: '200 OK',
+          curl: 'curl -X GET "https://api.website-audit.dev/v1/scans/run_94f1" \\\n  -H "Authorization: Bearer wa_live_[REDACTED]"',
+          ts: 'const scan = await client.scans.get("run_94f1");',
+          py: 'scan = client.scans.get("run_94f1")',
+          headers: 'Authorization: Bearer wa_live_[REDACTED]\nAccept: application/json',
+          body: '',
+          response: { scan_id: 'run_94f1', target_id: 'tgt_chk_01', status: 'completed', applicable_coverage_pct: 92.9, confirmed_counts: { critical: 1, high: 2, medium: 5, low: 6 }, completed_at: '2026-12-16T02:08:42Z' }
+        },
+        {
+          id: 'ep_list_findings', method: 'GET', path: '/projects/{project_id}/findings', fullUrl: 'https://api.website-audit.dev/v1/projects/proj_chk/findings?severity=critical,high', scope: 'findings:read', statusText: '200 OK',
+          curl: 'curl -X GET "https://api.website-audit.dev/v1/projects/proj_chk/findings?severity=critical,high" \\\n  -H "Authorization: Bearer wa_live_[REDACTED]"',
+          ts: 'const findings = await client.findings.list("proj_chk", { severity: ["critical", "high"] });',
+          py: 'findings = client.findings.list("proj_chk", severity=["critical", "high"])',
+          headers: 'Authorization: Bearer wa_live_[REDACTED]\nAccept: application/json',
+          body: '',
+          response: { project_id: 'proj_chk', total_confirmed: 3, items: [{ finding_id: 'fnd_0192', severity: 'critical', title: 'Missing Strict-Transport-Security on /checkout/confirm', evidence_sha256: 'sha256:4a1e88d0...9c32' }] }
+        },
+        {
+          id: 'ep_share_link', method: 'POST', path: '/reports/{report_id}/share-links', fullUrl: 'https://api.website-audit.dev/v1/reports/rep_2026_12/share-links', scope: 'reports:write', statusText: '201 Created',
+          curl: 'curl -X POST "https://api.website-audit.dev/v1/reports/rep_2026_12/share-links" \\\n  -H "Authorization: Bearer wa_live_[REDACTED]" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"ttl_hours": 72, "redact_secrets": true}\'',
+          ts: 'const link = await client.reports.createShareLink("rep_2026_12", { ttlHours: 72, redactSecrets: true });',
+          py: 'link = client.reports.create_share_link(report_id="rep_2026_12", ttl_hours=72, redact_secrets=True)',
+          headers: 'Authorization: Bearer wa_live_[REDACTED]\nContent-Type: application/json',
+          body: '{\n  "ttl_hours": 72,\n  "redact_secrets": true\n}',
+          response: { share_id: 'shr_882a', url: 'https://app.website-audit.dev/share/shr_882a', expires_at: '2026-12-20T07:03:40Z', secret_redaction: 'enforced' }
+        },
+        {
+          id: 'ep_compare_scans', method: 'GET', path: '/scans/compare', fullUrl: 'https://api.website-audit.dev/v1/scans/compare?base=run_92d0&head=run_94f1', scope: 'scans:read', statusText: '200 OK',
+          curl: 'curl -X GET "https://api.website-audit.dev/v1/scans/compare?base=run_92d0&head=run_94f1" \\\n  -H "Authorization: Bearer wa_live_[REDACTED]"',
+          ts: 'const diff = await client.scans.compare({ base: "run_92d0", head: "run_94f1" });',
+          py: 'diff = client.scans.compare(base="run_92d0", head="run_94f1")',
+          headers: 'Authorization: Bearer wa_live_[REDACTED]\nAccept: application/json',
+          body: '',
+          response: { base_scan_id: 'run_92d0', head_scan_id: 'run_94f1', scope_compatible: true, new_findings: 1, resolved_findings: 2, reopened_regressions: 0 }
+        }
+      ];
+
+      var selectedEpId = ENDPOINTS[0].id, activeTab = 'curl', execCounter = 1;
+
+      function renderCatalog() {
+        var list = document.getElementById('endpoint-list');
+        list.innerHTML = ENDPOINTS.map(function (ep) {
+          return '<button type="button" class="ep-row' + (ep.id === selectedEpId ? ' is-selected' : '') + '" data-id="' + ep.id + '">' +
+            '<div class="ep-top"><span class="verb-pill' + (ep.method === 'POST' ? ' verb-post' : '') + '">' + ep.method + '</span><span class="mono" style="font-size:12px;color:var(--ink-chalk);">' + ep.path + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--ink-slate);"><span>' + ep.scope + '</span><span style="color:var(--sig-verified);">' + ep.statusText + '</span></div>' +
+          '</button>';
+        }).join('');
+        list.querySelectorAll('.ep-row').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedEpId = btn.dataset.id;
+            renderCatalog();
+            renderSandbox(64);
+          });
+        });
+      }
+
+      function renderSandbox(latencyMs) {
+        var ep = ENDPOINTS.find(function (e) { return e.id === selectedEpId; }) || ENDPOINTS[0];
+        document.getElementById('sb-method').value = ep.method;
+        document.getElementById('sb-url-input').value = ep.fullUrl;
+        document.getElementById('sb-scope').textContent = 'Required scope: ' + ep.scope;
+
+        var pre = document.getElementById('req-code-pre');
+        var editor = document.getElementById('req-body-editor');
+        if (activeTab === 'body') {
+          pre.hidden = true;
+          editor.hidden = false;
+          editor.value = ep.body || '// No request body for GET requests';
+          editor.disabled = !ep.body;
+        } else {
+          pre.hidden = false;
+          editor.hidden = true;
+          pre.textContent = ep[activeTab] || ep.curl;
+        }
+
+        var sim = document.getElementById('sim-mode').value;
+        var badge = document.getElementById('resp-status-badge');
+        var respPre = document.getElementById('resp-code-pre');
+        if (sim === '422') {
+          badge.textContent = '422 Unprocessable Entity';
+          badge.style.color = 'var(--sig-critical)';
+          respPre.textContent = JSON.stringify({ type: 'https://api.website-audit.dev/errors/ssrf-blocked', title: 'SSRF Egress Blocked', status: 422, detail: 'Target resolved to RFC1918 or link-local metadata IP (169.254.169.254).' }, null, 2);
+        } else if (sim === '429') {
+          badge.textContent = '429 Too Many Requests';
+          badge.style.color = 'var(--sig-medium)';
+          respPre.textContent = JSON.stringify({ type: 'https://api.website-audit.dev/errors/rate-limited', title: 'Rate Limit Exceeded', status: 429, retry_after_seconds: 18 }, null, 2);
+        } else {
+          badge.textContent = ep.statusText;
+          badge.style.color = 'var(--sig-verified)';
+          respPre.textContent = JSON.stringify(ep.response, null, 2);
+        }
+        document.getElementById('resp-meta-line').textContent = latencyMs + 'ms · x-request-id: req_sandbox_0' + execCounter;
+      }
+
+      document.querySelectorAll('.code-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.code-tab').forEach(function (t) { t.classList.remove('is-active'); });
+          tab.classList.add('is-active');
+          activeTab = tab.dataset.reqtab;
+          renderSandbox(64);
+        });
+      });
+
+      document.getElementById('sim-mode').addEventListener('change', function () { renderSandbox(52); });
+      document.getElementById('run-sandbox-req-btn').addEventListener('click', function () {
+        execCounter += 1;
+        renderSandbox(42 + ((execCounter * 19) % 35));
+      });
+
+      document.getElementById('copy-req-btn').addEventListener('click', function () {
+        var btn = this;
+        var txt = activeTab === 'body' ? document.getElementById('req-body-editor').value : document.getElementById('req-code-pre').textContent;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+        btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+      });
+      document.getElementById('copy-resp-btn').addEventListener('click', function () {
+        var btn = this;
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('resp-code-pre').textContent).catch(function () {});
+        btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy JSON'; }, 1400);
+      });
+
+      var sidebar = document.getElementById('sidebar'), backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+
+      renderCatalog();
+      renderSandbox(64);
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,14 @@
+{
+  "engine": "privacy",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "cookie_names": ["_ga"],
+    "third_party_trackers": ["https://www.google-analytics.com/analytics.js"],
+    "consent_marker_detected": false,
+    "pii_or_token_urls_count": 1,
+    "referrer_policy": ""
+  },
+  "expected_rule_ids": ["PRV-001", "PRV-002"],
+  "expected_verification": "likely"
+}

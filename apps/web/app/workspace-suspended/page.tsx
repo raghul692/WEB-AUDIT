@@ -1,0 +1,71 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { ShieldAlert } from "lucide-react";
+import { PreviewBanner } from "@/components/preview-banner";
+import { BrandMark } from "@/components/ui/brand-mark";
+
+export default function WorkspaceSuspendedPage() {
+  return (
+    <div className="min-h-screen bg-canvas text-ink-primary flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-lg rounded-inner bg-sheet border border-subtle border-t-2 border-t-status-medium-fg p-7 space-y-5 shadow-grounded">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-sm font-semibold">
+            <BrandMark size={22} />
+            <span>Website Audit</span>
+          </div>
+          <span className="px-2 py-0.5 rounded-tag bg-status-medium-bg border border-status-medium-border text-xs font-medium text-status-medium-fg">
+            Workspace suspended
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-status-medium-fg">
+            <ShieldAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
+              Access to this workspace is paused
+            </h1>
+          </div>
+          <p className="text-sm text-ink-secondary leading-relaxed">
+            Scheduled and manual scan dispatches, guest share links, and API keys are temporarily halted pending billing resolution or acceptable-use policy review.
+          </p>
+        </div>
+
+        <PreviewBanner message="Preview mode · suspension status boundary illustrated locally; contact your workspace Owner or billing administrator for live status." />
+
+        <div className="rounded-control bg-code border border-subtle p-3.5 text-xs space-y-1.5">
+          <div className="flex justify-between gap-2">
+            <span className="text-ink-muted">Reference</span>
+            <span className="font-mono text-ink-primary">SUSP-POLICY-PREVIEW</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-ink-muted">Data preservation</span>
+            <span className="text-ink-secondary">Existing frozen PDFs remain intact</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <Link
+            href="/workspaces"
+            className="h-9 px-4 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center"
+          >
+            Switch workspace
+          </Link>
+          <Link
+            href="/dashboard/settings/deletion"
+            className="h-9 px-3.5 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center"
+          >
+            Deletion &amp; export status
+          </Link>
+          <Link
+            href="/trust/security"
+            className="h-9 px-3 text-xs text-accent hover:underline inline-flex items-center"
+          >
+            Review acceptable-use policy →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

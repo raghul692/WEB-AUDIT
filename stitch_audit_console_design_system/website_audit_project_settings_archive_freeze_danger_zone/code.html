@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Project settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="b91bc63a03f49709===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; z-index: 50; padding: 14px 10px; }
+    .ws-brand { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-name { font-size: 13px; font-weight: 500; color: var(--ink-chalk); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { height: 34px; padding: 0 10px; border-radius: 6px; border-left: 2px solid transparent; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink-silver); }
+    .nav-item:hover { background-color: rgba(255, 255, 255, 0.03); color: var(--ink-chalk); }
+    .nav-item.is-active { background-color: var(--bg-interactive); border-left-color: var(--accent-cobalt); color: var(--ink-chalk); font-weight: 500; }
+    .nav-item-left { display: flex; align-items: center; gap: 9px; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .focused-canvas { width: 100%; max-width: 720px; margin: 0 auto; padding: 32px 24px 96px; display: flex; flex-direction: column; gap: 28px; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 6px; font-size: 14px; color: var(--ink-silver); }
+
+    .form-section { padding-top: 24px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 16px; }
+    .sec-title { font-size: 15px; font-weight: 500; letter-spacing: -0.015em; }
+    .sec-desc { font-size: 13px; color: var(--ink-silver); margin-top: 2px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12.5px; font-weight: 500; color: var(--ink-chalk); }
+    .field-input, .field-select {
+      height: 34px; width: 100%; padding: 0 11px; background-color: var(--bg-well);
+      border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 13px;
+    }
+
+    .action-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 34px; padding: 0 14px; border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D; border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 34px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 34px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--sig-critical); border: 1px solid rgba(229, 72, 77, 0.35); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+
+    .sticky-bar { position: sticky; bottom: 0; background-color: rgba(11, 11, 13, 0.92); backdrop-filter: blur(12px); border-top: 1px solid var(--line-subtle); padding: 14px 0; margin-top: auto; }
+    .sticky-inner { max-width: 720px; padding: 0 24px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .focused-canvas { padding: 20px 16px 88px; }
+      .btn-primary, .btn-secondary, .btn-danger, .field-input, .field-select { min-height: 44px; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; z-index: 50; padding: 14px 10px; }
+    .ws-brand { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-name { font-size: 13px; font-weight: 500; color: var(--ink-chalk); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { height: 34px; padding: 0 10px; border-radius: 6px; border-left: 2px solid transparent; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink-silver); }
+    .nav-item:hover { background-color: rgba(255, 255, 255, 0.03); color: var(--ink-chalk); }
+    .nav-item.is-active { background-color: var(--bg-interactive); border-left-color: var(--accent-cobalt); color: var(--ink-chalk); font-weight: 500; }
+    .nav-item-left { display: flex; align-items: center; gap: 9px; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .focused-canvas { width: 100%; max-width: 720px; margin: 0 auto; padding: 32px 24px 96px; display: flex; flex-direction: column; gap: 28px; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 6px; font-size: 14px; color: var(--ink-silver); }
+
+    .form-section { padding-top: 24px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 16px; }
+    .sec-title { font-size: 15px; font-weight: 500; letter-spacing: -0.015em; }
+    .sec-desc { font-size: 13px; color: var(--ink-silver); margin-top: 2px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12.5px; font-weight: 500; color: var(--ink-chalk); }
+    .field-input, .field-select {
+      height: 34px; width: 100%; padding: 0 11px; background-color: var(--bg-well);
+      border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 13px;
+    }
+
+    .action-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 34px; padding: 0 14px; border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D; border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 34px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; height: 34px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--sig-critical); border: 1px solid rgba(229, 72, 77, 0.35); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; }
+
+    .sticky-bar { position: sticky; bottom: 0; background-color: rgba(11, 11, 13, 0.92); backdrop-filter: blur(12px); border-top: 1px solid var(--line-subtle); padding: 14px 0; margin-top: auto; }
+    .sticky-inner { max-width: 720px; padding: 0 24px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .focused-canvas { padding: 20px 16px 88px; }
+      .btn-primary, .btn-secondary, .btn-danger, .field-input, .field-select { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-brand">
+          <span class="ws-mark"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-name">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-item"><span class="nav-item-left"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.4"></rect><rect x="9" y="2.2" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.4"></rect><rect x="2.2" y="9" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.4"></rect><rect x="9" y="9" width="4.8" height="4.8" rx="1" stroke="currentColor" stroke-width="1.4"></rect></svg><span>Overview</span></span></a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-item is-active" aria-current="page"><span class="nav-item-left"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h11v8h-11z" stroke="currentColor" stroke-width="1.4"></path><path d="M2.5 4.5l1.5-2h3l1.2 2" stroke="currentColor" stroke-width="1.4"></path></svg><span>Projects</span></span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-item"><span class="nav-item-left"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h2.5l1.8-4 2.4 8 1.8-4h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Scans</span></span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings-v2/WebsiteAuditFindingsV2.html" class="nav-item"><span class="nav-item-left"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.4L13.8 13H2.2L8 2.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path><path d="M8 6.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg><span>Findings</span></span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-item"><span class="nav-item-left"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5h6.5l2.5 2.5v8.5h-9z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path><path d="M6 8.5h4M6 11h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg><span>Reports</span></span></a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-item"><span class="nav-item-left"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"></circle><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9L11 5M5 11l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg><span>Settings</span></span></a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 12.5px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb"><span>Veridian Security</span><span style="color: var(--ink-slate);">/</span><a href="../website-audit-projects/WebsiteAuditProjects.html">Projects</a><span style="color: var(--ink-slate);">/</span><span class="bc-current">Project settings</span></nav>
+        </div>
+      </header>
+
+      <main class="focused-canvas">
+        <div>
+          <h1 class="page-h1">Project settings</h1>
+          <p class="page-sub">Manage project identity, evidence retention, archive freeze, and deletion.</p>
+        </div>
+
+        <section class="form-section">
+          <div><h2 class="sec-title">General</h2></div>
+          <div class="field">
+            <label for="proj-name" class="field-label">Project name</label>
+            <input type="text" id="proj-name" class="field-input" value="Veridian Web App">
+          </div>
+          <div class="field">
+            <label for="proj-env" class="field-label">Environment</label>
+            <select id="proj-env" class="field-select">
+              <option value="prod" selected>Production</option>
+              <option value="staging">Staging</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div>
+            <h2 class="sec-title">Evidence &amp; retention</h2>
+            <p class="sec-desc">Control how long sanitized artifacts and frozen reports remain accessible.</p>
+          </div>
+          <div class="field">
+            <label for="ret-days" class="field-label">Artifact retention</label>
+            <select id="ret-days" class="field-select">
+              <option value="30">30 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="365">365 days</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div><h2 class="sec-title">Archive &amp; deletion</h2></div>
+          <div class="action-row">
+            <div>
+              <div style="font-size: 13px; font-weight: 500;">Archive project</div>
+              <div style="font-size: 12px; color: var(--ink-silver);">Pause all recurring scans while keeping existing reports read-only.</div>
+            </div>
+            <button type="button" class="btn-secondary">Archive project</button>
+          </div>
+          <div class="action-row">
+            <div>
+              <div style="font-size: 13px; font-weight: 500; color: var(--sig-critical);">Delete project</div>
+              <div style="font-size: 12px; color: var(--ink-silver);">Permanently remove all scan history, findings, and evidence artifacts.</div>
+            </div>
+            <button type="button" class="btn-danger">Delete project</button>
+          </div>
+        </section>
+      </main>
+
+      <div class="sticky-bar">
+        <div class="sticky-inner">
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="btn-secondary">Discard</a>
+          <button type="button" class="btn-primary" id="save-btn">Save settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var saveBtn = document.getElementById('save-btn');
+      saveBtn.addEventListener('click', function () {
+        saveBtn.textContent = 'Saved';
+        setTimeout(function () { saveBtn.textContent = 'Save settings'; }, 1200);
+      });
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+    })();
+  </script>
+
+
+</body></html>

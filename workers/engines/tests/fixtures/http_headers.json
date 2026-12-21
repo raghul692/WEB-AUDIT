@@ -1,0 +1,15 @@
+{
+  "engine": "http_headers",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "status_code": 200,
+    "final_url": "https://example.com/",
+    "security_headers": {"server": "nginx"},
+    "missing_rules": ["HDR-005", "HDR-001"],
+    "cors_wildcard_with_credentials": false,
+    "mixed_content_urls": []
+  },
+  "expected_rule_ids": ["HDR-005", "HDR-001"],
+  "expected_verification": "confirmed"
+}

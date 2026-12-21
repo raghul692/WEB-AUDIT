@@ -1,0 +1,692 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Developer &amp; API Keys</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="6c2fe1158657034a===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+    .masthead-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-primary:hover:not(:disabled) { background-color: #E2E3E7; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-secondary:hover:not(:disabled) { background-color: var(--bg-interactive); }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 11px; border-radius: 6px; background: rgba(229, 72, 77, 0.10); color: var(--sig-critical); border: 1px solid rgba(229, 72, 77, 0.28); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-danger:hover:not(:disabled) { background: rgba(229, 72, 77, 0.18); }
+    .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .section-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line-subtle); flex-wrap: wrap; }
+    .ctx-tabs { display: flex; align-items: center; gap: 20px; }
+    .ctx-tab { padding: 10px 0; background: transparent; border: none; border-bottom: 2px solid transparent; font-family: var(--font-sans); font-size: 13px; color: var(--ink-silver); cursor: pointer; white-space: nowrap; }
+    .ctx-tab:hover { color: var(--ink-chalk); }
+    .ctx-tab.is-active { color: var(--ink-chalk); font-weight: 500; border-bottom-color: var(--accent-cobalt); }
+    .api-base-pill { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 4px 10px; }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; background-color: var(--bg-rail); }
+    .data-table { width: 100%; min-width: 500px; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 10px 12px; font-size: 11px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); white-space: nowrap; }
+    .data-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .data-row:last-child { border-bottom: none; }
+    .data-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .data-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .data-row td { padding: 12px; font-size: 13px; vertical-align: middle; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .insp-head { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .insp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .insp-title { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; word-break: break-word; }
+    .insp-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-slate); word-break: break-word; }
+
+    .kv-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .kv-k { color: var(--ink-slate); flex-shrink: 0; }
+    .kv-v { color: var(--ink-chalk); text-align: right; word-break: break-word; }
+
+    .trace-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 8px 12px; font-family: var(--font-mono); font-size: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .trace-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line-subtle); }
+    .trace-row:last-child { padding-bottom: 0; border-bottom: none; }
+
+    .probe-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; }
+    .shimmer-track { height: 3px; width: 100%; border-radius: 99px; background-color: var(--bg-interactive); overflow: hidden; }
+    @keyframes linearShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+    .shimmer-bar { width: 35%; height: 100%; background-color: var(--accent-cobalt); border-radius: 99px; animation: linearShimmer 1.1s linear infinite; }
+
+    .insp-footer { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .modal-backdrop { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.72); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .dialog-card { width: 100%; max-width: 470px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .dialog-title { font-size: 16px; font-weight: 500; }
+    .dialog-body { font-size: 13px; color: var(--ink-silver); line-height: 1.5; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12px; font-weight: 500; color: var(--ink-silver); }
+    .text-input, .select-input { height: 34px; width: 100%; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; padding: 0 10px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; }
+    .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .scope-check { display: flex; align-items: center; gap: 8px; background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 8px 10px; font-family: var(--font-mono); font-size: 11.5px; cursor: pointer; }
+    .scope-check input { accent-color: var(--accent-cobalt); }
+    .warn-bar { background-color: rgba(217, 178, 54, 0.08); border: 1px solid rgba(217, 178, 54, 0.24); border-left: 2px solid var(--sig-medium); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--ink-silver); }
+    .secret-well { background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .attest-row { display: flex; align-items: flex-start; gap: 9px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--ink-silver); cursor: pointer; }
+    .attest-row input { margin-top: 2px; accent-color: var(--accent-cobalt); }
+    .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .scope-grid { grid-template-columns: 1fr; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+    .masthead-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-primary:hover:not(:disabled) { background-color: #E2E3E7; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-secondary:hover:not(:disabled) { background-color: var(--bg-interactive); }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 11px; border-radius: 6px; background: rgba(229, 72, 77, 0.10); color: var(--sig-critical); border: 1px solid rgba(229, 72, 77, 0.28); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-danger:hover:not(:disabled) { background: rgba(229, 72, 77, 0.18); }
+    .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .section-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line-subtle); flex-wrap: wrap; }
+    .ctx-tabs { display: flex; align-items: center; gap: 20px; }
+    .ctx-tab { padding: 10px 0; background: transparent; border: none; border-bottom: 2px solid transparent; font-family: var(--font-sans); font-size: 13px; color: var(--ink-silver); cursor: pointer; white-space: nowrap; }
+    .ctx-tab:hover { color: var(--ink-chalk); }
+    .ctx-tab.is-active { color: var(--ink-chalk); font-weight: 500; border-bottom-color: var(--accent-cobalt); }
+    .api-base-pill { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 4px 10px; }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; background-color: var(--bg-rail); }
+    .data-table { width: 100%; min-width: 500px; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 10px 12px; font-size: 11px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); white-space: nowrap; }
+    .data-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .data-row:last-child { border-bottom: none; }
+    .data-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .data-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .data-row td { padding: 12px; font-size: 13px; vertical-align: middle; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .insp-head { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .insp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .insp-title { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; word-break: break-word; }
+    .insp-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-slate); word-break: break-word; }
+
+    .kv-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .kv-k { color: var(--ink-slate); flex-shrink: 0; }
+    .kv-v { color: var(--ink-chalk); text-align: right; word-break: break-word; }
+
+    .trace-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 8px 12px; font-family: var(--font-mono); font-size: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .trace-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line-subtle); }
+    .trace-row:last-child { padding-bottom: 0; border-bottom: none; }
+
+    .probe-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; }
+    .shimmer-track { height: 3px; width: 100%; border-radius: 99px; background-color: var(--bg-interactive); overflow: hidden; }
+    @keyframes linearShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+    .shimmer-bar { width: 35%; height: 100%; background-color: var(--accent-cobalt); border-radius: 99px; animation: linearShimmer 1.1s linear infinite; }
+
+    .insp-footer { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .modal-backdrop { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.72); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .dialog-card { width: 100%; max-width: 470px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .dialog-title { font-size: 16px; font-weight: 500; }
+    .dialog-body { font-size: 13px; color: var(--ink-silver); line-height: 1.5; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12px; font-weight: 500; color: var(--ink-silver); }
+    .text-input, .select-input { height: 34px; width: 100%; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; padding: 0 10px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; }
+    .scope-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .scope-check { display: flex; align-items: center; gap: 8px; background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 8px 10px; font-family: var(--font-mono); font-size: 11.5px; cursor: pointer; }
+    .scope-check input { accent-color: var(--accent-cobalt); }
+    .warn-bar { background-color: rgba(217, 178, 54, 0.08); border: 1px solid rgba(217, 178, 54, 0.24); border-left: 2px solid var(--sig-medium); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--ink-silver); }
+    .secret-well { background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .attest-row { display: flex; align-items: flex-start; gap: 9px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--ink-silver); cursor: pointer; }
+    .attest-row input { margin-top: 2px; accent-color: var(--accent-cobalt); }
+    .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .scope-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span>Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link"><span>Scans</span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link"><span>Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-integrations/WebsiteAuditIntegrations.html" class="nav-link">Integrations</a>
+        <a href="#" class="nav-link is-active" aria-current="page">Developer &amp; API</a>
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Veridian Security</span><span style="color: var(--ink-slate);">/</span>
+            <span class="bc-current">Developer &amp; API</span>
+          </nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="masthead">
+          <div>
+            <h1 class="page-h1">Developer &amp; API keys</h1>
+            <p class="page-sub">Scoped automation credentials and HMAC-SHA256 signed webhook endpoints.</p>
+          </div>
+          <div class="masthead-actions">
+            <a href="../website-audit-api-playground/WebsiteAuditApiPlayground.html" class="btn-secondary">API Playground →</a>
+            <button type="button" class="btn-secondary" id="open-webhook-modal-btn">+ Register webhook</button>
+            <button type="button" class="btn-primary" id="open-apikey-modal-btn">+ Create API key</button>
+          </div>
+        </section>
+
+        <div class="section-bar">
+          <div class="ctx-tabs" role="tablist">
+            <button type="button" class="ctx-tab is-active" role="tab" aria-selected="true" id="sec-tab-keys">Scoped API keys (3)</button>
+            <button type="button" class="ctx-tab" role="tab" aria-selected="false" id="sec-tab-webhooks">Signed webhooks (2)</button>
+          </div>
+          <span class="api-base-pill">https://api.website-audit.dev/v1 · 60 req/min</span>
+        </div>
+
+        <!-- Pane 1: API Keys -->
+        <section class="split-58-42" id="pane-keys">
+          <div class="table-wrap">
+            <table class="data-table" aria-label="Workspace API keys">
+              <thead>
+                <tr>
+                  <th>Key &amp; prefix</th>
+                  <th>Scopes</th>
+                  <th>Last used / expiry</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="keys-table-body"></tbody>
+            </table>
+          </div>
+
+          <aside class="inspector" aria-label="API key inspector">
+            <div class="insp-head">
+              <div class="insp-top">
+                <span class="micro">API key inspector</span>
+                <span id="key-insp-pill" class="status-pill"></span>
+              </div>
+              <h2 class="insp-title" id="key-insp-name">CI Deploy Gate (GitHub Actions)</h2>
+              <div class="insp-sub" id="key-insp-sub">wa_live_8f2a... · key_92c1 · Created by Raghul Raja</div>
+            </div>
+
+            <div class="kv-well" id="key-insp-kv"></div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span class="micro">Recent API usage</span>
+              <div class="trace-well" id="key-insp-trace"></div>
+            </div>
+
+            <div class="insp-footer">
+              <button type="button" class="btn-secondary" id="copy-prefix-btn">Copy prefix</button>
+              <button type="button" class="btn-danger" id="revoke-key-btn">Revoke key</button>
+            </div>
+          </aside>
+        </section>
+
+        <!-- Pane 2: Signed Webhooks -->
+        <section class="split-58-42" id="pane-webhooks" hidden>
+          <div class="table-wrap">
+            <table class="data-table" aria-label="Signed webhook endpoints">
+              <thead>
+                <tr>
+                  <th>Endpoint URL</th>
+                  <th>Subscribed events</th>
+                  <th>7d delivery</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="webhooks-table-body"></tbody>
+            </table>
+          </div>
+
+          <aside class="inspector" aria-label="Webhook inspector">
+            <div class="insp-head">
+              <div class="insp-top">
+                <span class="micro">Webhook inspector</span>
+                <span id="wh-insp-pill" class="status-pill"></span>
+              </div>
+              <h2 class="insp-title mono" id="wh-insp-url" style="font-size:14px;">https://hooks.veridian.dev/audit-events</h2>
+            </div>
+
+            <div class="kv-well" id="wh-insp-kv"></div>
+            <div class="probe-well" id="webhook-probe-well" hidden></div>
+
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span class="micro">Recent deliveries</span>
+              <div class="trace-well" id="wh-insp-deliveries"></div>
+            </div>
+
+            <div class="insp-footer">
+              <button type="button" class="btn-secondary" id="send-test-webhook-btn">Send test event</button>
+              <button type="button" class="btn-danger" id="disable-webhook-btn">Pause endpoint</button>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create API Key Modal -->
+  <div class="modal-backdrop" id="apikey-modal-backdrop" hidden>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="apikey-dialog-title">
+      <h2 class="dialog-title" id="apikey-dialog-title">Create scoped API key</h2>
+      <div id="apikey-step-1" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="form-field">
+          <label for="new-key-label" class="field-label">Key label</label>
+          <input type="text" id="new-key-label" class="text-input" value="Production CI Scanner">
+        </div>
+        <div class="form-field">
+          <label for="new-key-ttl" class="field-label">Expiration TTL</label>
+          <select id="new-key-ttl" class="select-input">
+            <option value="30d">30 days</option>
+            <option value="90d" selected>90 days (Recommended)</option>
+            <option value="180d">180 days</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <span class="field-label">Least-privilege scopes</span>
+          <div class="scope-grid">
+            <label class="scope-check"><input type="checkbox" class="new-key-scope" value="scans:read" checked><span>scans:read</span></label>
+            <label class="scope-check"><input type="checkbox" class="new-key-scope" value="scans:write" checked><span>scans:write</span></label>
+            <label class="scope-check"><input type="checkbox" class="new-key-scope" value="findings:read"><span>findings:read</span></label>
+            <label class="scope-check"><input type="checkbox" class="new-key-scope" value="reports:read"><span>reports:read</span></label>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button type="button" class="btn-secondary" id="apikey-cancel-btn">Cancel</button>
+          <button type="button" class="btn-primary" id="apikey-generate-btn">Generate key</button>
+        </div>
+      </div>
+
+      <div id="apikey-step-2" style="display:flex;flex-direction:column;gap:14px;" hidden>
+        <div class="warn-bar">This secret key is shown ONCE and stored exclusively as a SHA-256 hash. It cannot be retrieved after you close this dialog.</div>
+        <div class="secret-well">
+          <span class="mono" id="reveal-secret-token" style="font-size:11.5px;word-break:break-all;">wa_live_94d2f8c1a7b0e3492f88c1a04d7e6b2a</span>
+          <button type="button" class="btn-secondary" id="copy-once-btn" style="height:28px;font-size:11.5px;">Copy</button>
+        </div>
+        <label class="attest-row">
+          <input type="checkbox" id="key-copied-attest">
+          <span>I have copied and stored this API key in a secret manager.</span>
+        </label>
+        <div class="dialog-footer">
+          <button type="button" class="btn-primary" id="apikey-done-btn" disabled>Done &amp; close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Webhook Modal -->
+  <div class="modal-backdrop" id="webhook-modal-backdrop" hidden>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="webhook-dialog-title">
+      <h2 class="dialog-title" id="webhook-dialog-title">Register signed webhook</h2>
+      <div class="form-field">
+        <label for="new-wh-url" class="field-label">Target HTTPS URL</label>
+        <input type="url" id="new-wh-url" class="text-input" value="https://notify.veridian.dev/wa-hooks">
+        <div id="ssrf-preflight-wrap" style="font-family:var(--font-mono);font-size:11px;margin-top:4px;"></div>
+      </div>
+      <div class="form-field">
+        <span class="field-label">Subscribed events</span>
+        <div class="scope-grid">
+          <label class="scope-check"><input type="checkbox" class="new-wh-ev" value="scan.completed" checked><span>scan.completed</span></label>
+          <label class="scope-check"><input type="checkbox" class="new-wh-ev" value="scan.warnings"><span>scan.warnings</span></label>
+          <label class="scope-check"><input type="checkbox" class="new-wh-ev" value="finding.critical" checked><span>finding.critical</span></label>
+          <label class="scope-check"><input type="checkbox" class="new-wh-ev" value="report.ready"><span>report.ready</span></label>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="wh-cancel-btn">Cancel</button>
+        <button type="button" class="btn-primary" id="wh-save-btn">Register endpoint</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revoke Key Modal -->
+  <div class="modal-backdrop" id="revoke-modal-backdrop" hidden>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="revoke-dialog-title">
+      <h2 class="dialog-title" id="revoke-dialog-title">Revoke API key immediately?</h2>
+      <p class="dialog-body">Any pipeline using <span class="mono" id="revoke-key-prefix" style="color:var(--ink-chalk);">wa_live_8f2a...</span> will immediately receive <span class="mono" style="color:var(--ink-chalk);">401 Unauthorized</span>. This cannot be undone.</p>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="revoke-cancel-btn">Keep active</button>
+        <button type="button" class="btn-danger" id="revoke-confirm-btn" style="height:32px;padding:0 13px;">Revoke key</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var API_KEYS = [
+        { id: 'key_92c1', name: 'CI Deploy Gate (GitHub Actions)', prefix: 'wa_live_8f2a...', scopes: 'scans:write · scans:read', scopesFull: 'scans:write, scans:read', lastUsed: '14m ago · Exp 74d', expiryUtc: '2027-02-27 00:00 UTC (74d left)', status: 'Active', traces: [{ time: '14m ago', code: '202', path: 'POST /targets/t_01/scans' }, { time: '18m ago', code: '200', path: 'GET /scans/run_94f1' }, { time: '3h ago', code: '200', path: 'GET /scans/run_94f1/events' }] },
+        { id: 'key_64b0', name: 'Weekly Executive Export Cron', prefix: 'wa_live_3c91...', scopes: 'reports:read · findings:read', scopesFull: 'reports:read, findings:read', lastUsed: '2d ago · Exp 6d', expiryUtc: '2026-12-21 00:00 UTC (6d left)', status: 'Expiring 6d', traces: [{ time: '2d ago', code: '200', path: 'GET /projects/p_01/reports' }, { time: '9d ago', code: '200', path: 'GET /reports/rep_41d8/download' }] },
+        { id: 'key_18f3', name: 'Legacy Staging Runner', prefix: 'wa_live_0e44...', scopes: 'scans:read', scopesFull: 'scans:read', lastUsed: '31d ago · Revoked', expiryUtc: 'Revoked 2026-11-14 08:12 UTC', status: 'Revoked', traces: [{ time: '31d ago', code: '401', path: 'GET /scans/run_77c0 (revoked)' }, { time: '32d ago', code: '200', path: 'GET /scans/run_77c0' }] }
+      ];
+
+      var WEBHOOKS = [
+        { id: 'wh_71a4', url: 'https://hooks.veridian.dev/audit-events', meta: 'wh_71a4 · DNS-pinned', events: 'scan.completed · finding.critical', delivery7d: '99.4% (142/143)', status: 'Active', kmsSecret: 'kms://veridian/prod/wh_71a4 ([REDACTED])', deliveries: [{ code: '200 OK', path: 'scan.completed (authorization: [REDACTED])', time: '3h ago' }, { code: '200 OK (Retry #1)', path: 'finding.critical_detected', time: '1d ago' }] },
+        { id: 'wh_38b9', url: 'https://ci.veridian.dev/wa-release-gate', meta: 'wh_38b9 · DNS-pinned', events: 'scan.completed · report.ready', delivery7d: '100% (42/42)', status: 'Active', kmsSecret: 'kms://veridian/prod/wh_38b9 ([REDACTED])', deliveries: [{ code: '200 OK', path: 'scan.completed (run_94f1)', time: '3h ago' }, { code: '200 OK', path: 'report.ready (rep_44c9)', time: '3h ago' }] }
+      ];
+
+      var selectedKeyId = API_KEYS[0].id, selectedWhId = WEBHOOKS[0].id;
+
+      function statusColor(status) {
+        if (status === 'Active') return 'var(--sig-verified)';
+        if (status.indexOf('Expiring') === 0) return 'var(--sig-medium)';
+        if (status === 'Paused') return 'var(--ink-slate)';
+        return 'var(--sig-critical)';
+      }
+
+      function renderKeys() {
+        document.getElementById('sec-tab-keys').textContent = 'Scoped API keys (' + API_KEYS.length + ')';
+        var tbody = document.getElementById('keys-table-body');
+        tbody.innerHTML = API_KEYS.map(function (r) {
+          return '<tr class="data-row' + (r.id === selectedKeyId ? ' is-selected' : '') + '" data-id="' + r.id + '">' +
+            '<td><div style="font-weight:500;color:var(--ink-chalk);">' + r.name + '</div><div class="mono" style="font-size:11px;color:var(--ink-slate);">' + r.prefix + '</div></td>' +
+            '<td class="mono" style="font-size:11.5px;color:var(--ink-silver);">' + r.scopes + '</td>' +
+            '<td class="mono" style="font-size:11.5px;color:var(--ink-silver);">' + r.lastUsed + '</td>' +
+            '<td><span class="status-pill"><span class="status-dot" style="background:' + statusColor(r.status) + '"></span><span style="color:' + statusColor(r.status) + '">' + r.status + '</span></span></td>' +
+          '</tr>';
+        }).join('');
+        tbody.querySelectorAll('.data-row').forEach(function (tr) {
+          tr.addEventListener('click', function () { selectedKeyId = tr.dataset.id; renderKeys(); });
+        });
+
+        var row = API_KEYS.find(function (k) { return k.id === selectedKeyId; }) || API_KEYS[0];
+        document.getElementById('key-insp-pill').innerHTML = '<span class="status-dot" style="background:' + statusColor(row.status) + '"></span><span style="color:' + statusColor(row.status) + '">' + row.status + '</span>';
+        document.getElementById('key-insp-name').textContent = row.name;
+        document.getElementById('key-insp-sub').textContent = row.prefix + ' · ' + row.id + ' · Created by Raghul Raja';
+        document.getElementById('key-insp-kv').innerHTML = [
+          ['storage_format', 'sha256_one_way_hash'],
+          ['allowed_scopes', row.scopesFull],
+          ['rate_limit', '60 requests / min · Burst 10'],
+          ['expiration_utc', row.expiryUtc]
+        ].map(function (p) { return '<div class="kv-row"><span class="kv-k">' + p[0] + '</span><span class="kv-v">' + p[1] + '</span></div>'; }).join('');
+        document.getElementById('key-insp-trace').innerHTML = row.traces.map(function (t) {
+          var col = t.code === '401' ? 'var(--sig-critical)' : 'var(--sig-verified)';
+          return '<div class="trace-row"><span><span style="color:' + col + ';margin-right:8px;">' + t.code + '</span><span style="color:var(--ink-silver);">' + t.path + '</span></span><span style="color:var(--ink-slate);">' + t.time + '</span></div>';
+        }).join('');
+        document.getElementById('revoke-key-btn').disabled = row.status === 'Revoked';
+      }
+
+      function renderWebhooks() {
+        document.getElementById('sec-tab-webhooks').textContent = 'Signed webhooks (' + WEBHOOKS.length + ')';
+        var tbody = document.getElementById('webhooks-table-body');
+        tbody.innerHTML = WEBHOOKS.map(function (r) {
+          return '<tr class="data-row' + (r.id === selectedWhId ? ' is-selected' : '') + '" data-id="' + r.id + '">' +
+            '<td><div class="mono" style="font-size:12px;font-weight:500;color:var(--ink-chalk);">' + r.url + '</div><div class="mono" style="font-size:11px;color:var(--ink-slate);">' + r.meta + '</div></td>' +
+            '<td class="mono" style="font-size:11.5px;color:var(--ink-silver);">' + r.events + '</td>' +
+            '<td class="mono" style="font-size:11.5px;color:var(--ink-silver);">' + r.delivery7d + '</td>' +
+            '<td><span class="status-pill"><span class="status-dot" style="background:' + statusColor(r.status) + '"></span><span style="color:' + statusColor(r.status) + '">' + r.status + '</span></span></td>' +
+          '</tr>';
+        }).join('');
+        tbody.querySelectorAll('.data-row').forEach(function (tr) {
+          tr.addEventListener('click', function () { selectedWhId = tr.dataset.id; document.getElementById('webhook-probe-well').hidden = true; renderWebhooks(); });
+        });
+
+        var row = WEBHOOKS.find(function (w) { return w.id === selectedWhId; }) || WEBHOOKS[0];
+        document.getElementById('wh-insp-pill').innerHTML = '<span class="status-dot" style="background:' + statusColor(row.status) + '"></span><span style="color:' + statusColor(row.status) + '">' + row.status + '</span>';
+        document.getElementById('wh-insp-url').textContent = row.url;
+        document.getElementById('wh-insp-kv').innerHTML = [
+          ['signing_header', 'X-WebsiteAudit-Signature: sha256=...'],
+          ['replay_guard', 'X-WebsiteAudit-Timestamp (5m window)'],
+          ['signing_secret', row.kmsSecret],
+          ['egress_policy', 'Public HTTPS only · RFC1918 blocked']
+        ].map(function (p) { return '<div class="kv-row"><span class="kv-k">' + p[0] + '</span><span class="kv-v">' + p[1] + '</span></div>'; }).join('');
+        document.getElementById('wh-insp-deliveries').innerHTML = row.deliveries.map(function (d) {
+          return '<div class="trace-row"><span><span style="color:var(--sig-verified);margin-right:8px;">' + d.code + '</span><span style="color:var(--ink-silver);">' + d.path + '</span></span><span style="color:var(--ink-slate);">' + d.time + '</span></div>';
+        }).join('');
+        document.getElementById('disable-webhook-btn').textContent = row.status === 'Paused' ? 'Resume endpoint' : 'Pause endpoint';
+      }
+
+      function switchPane(pane) {
+        var isKeys = pane === 'keys';
+        document.getElementById('sec-tab-keys').classList.toggle('is-active', isKeys);
+        document.getElementById('sec-tab-webhooks').classList.toggle('is-active', !isKeys);
+        document.getElementById('pane-keys').hidden = !isKeys;
+        document.getElementById('pane-webhooks').hidden = isKeys;
+      }
+      document.getElementById('sec-tab-keys').addEventListener('click', function () { switchPane('keys'); });
+      document.getElementById('sec-tab-webhooks').addEventListener('click', function () { switchPane('webhooks'); });
+
+      document.getElementById('copy-prefix-btn').addEventListener('click', function () {
+        var btn = this, row = API_KEYS.find(function (k) { return k.id === selectedKeyId; }) || API_KEYS[0];
+        if (navigator.clipboard) navigator.clipboard.writeText(row.prefix).catch(function () {});
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy prefix'; }, 1400);
+      });
+
+      document.getElementById('send-test-webhook-btn').addEventListener('click', function () {
+        var well = document.getElementById('webhook-probe-well');
+        well.hidden = false;
+        well.innerHTML = '<span class="micro">Delivering signed test payload...</span><div class="shimmer-track"><div class="shimmer-bar"></div></div>';
+        setTimeout(function () { well.innerHTML = '<span style="color:var(--sig-verified);">200 OK · Delivered in 86ms · HMAC verified</span>'; }, 650);
+      });
+
+      document.getElementById('disable-webhook-btn').addEventListener('click', function () {
+        var row = WEBHOOKS.find(function (w) { return w.id === selectedWhId; });
+        if (row) { row.status = row.status === 'Active' ? 'Paused' : 'Active'; renderWebhooks(); }
+      });
+
+      var apikeyBackdrop = document.getElementById('apikey-modal-backdrop'), step1 = document.getElementById('apikey-step-1'), step2 = document.getElementById('apikey-step-2'), copiedAttest = document.getElementById('key-copied-attest'), doneBtn = document.getElementById('apikey-done-btn'), pendingKey = null;
+      document.getElementById('open-apikey-modal-btn').addEventListener('click', function () { step1.hidden = false; step2.hidden = true; copiedAttest.checked = false; doneBtn.disabled = true; apikeyBackdrop.hidden = false; });
+      document.getElementById('apikey-cancel-btn').addEventListener('click', function () { apikeyBackdrop.hidden = true; });
+      document.getElementById('apikey-generate-btn').addEventListener('click', function () {
+        var label = document.getElementById('new-key-label').value.trim() || 'Production CI Scanner';
+        var ttl = document.getElementById('new-key-ttl').value;
+        var scopes = Array.from(document.querySelectorAll('.new-key-scope:checked')).map(function (c) { return c.value; });
+        if (!scopes.length) scopes.push('scans:read');
+        var randHex = Math.random().toString(16).slice(2, 6);
+        document.getElementById('reveal-secret-token').textContent = 'wa_live_' + randHex + 'f8c1a7b0e3492f88c1a04d7e6b2a';
+        pendingKey = { id: 'key_' + randHex, name: label, prefix: 'wa_live_' + randHex + '...', scopes: scopes.join(' · '), scopesFull: scopes.join(', '), lastUsed: 'Just now · Exp ' + ttl, expiryUtc: 'Expires in ' + ttl, status: 'Active', traces: [{ time: 'Just now', code: '201', path: 'POST /workspace/api-keys (created)' }] };
+        step1.hidden = true; step2.hidden = false;
+      });
+      document.getElementById('copy-once-btn').addEventListener('click', function () {
+        var btn = this;
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('reveal-secret-token').textContent).catch(function () {});
+        btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
+      });
+      copiedAttest.addEventListener('change', function () { doneBtn.disabled = !copiedAttest.checked; });
+      doneBtn.addEventListener('click', function () {
+        if (pendingKey) { API_KEYS.unshift(pendingKey); selectedKeyId = pendingKey.id; pendingKey = null; switchPane('keys'); renderKeys(); }
+        apikeyBackdrop.hidden = true;
+      });
+
+      var whBackdrop = document.getElementById('webhook-modal-backdrop'), whInput = document.getElementById('new-wh-url'), whSave = document.getElementById('wh-save-btn'), ssrfWrap = document.getElementById('ssrf-preflight-wrap');
+      function checkSsrf(val) {
+        var v = (val || '').trim().toLowerCase();
+        var bad = !v || v.indexOf('https://') !== 0 || /localhost|127\.|10\.|192\.168\.|169\.254\.169\.254|\[::1\]/.test(v);
+        ssrfWrap.innerHTML = bad ? '<span style="color:var(--sig-critical);">SSRF Blocked: Public HTTPS required (RFC1918/loopback denied)</span>' : '<span style="color:var(--sig-verified);">SSRF Preflight Passed · Public HTTPS</span>';
+        whSave.disabled = bad;
+      }
+      whInput.addEventListener('input', function (e) { checkSsrf(e.target.value); });
+      document.getElementById('open-webhook-modal-btn').addEventListener('click', function () { checkSsrf(whInput.value); whBackdrop.hidden = false; });
+      document.getElementById('wh-cancel-btn').addEventListener('click', function () { whBackdrop.hidden = true; });
+      whSave.addEventListener('click', function () {
+        var id = 'wh_' + Math.random().toString(16).slice(2, 6);
+        var evs = Array.from(document.querySelectorAll('.new-wh-ev:checked')).map(function (c) { return c.value; });
+        if (!evs.length) evs.push('scan.completed');
+        WEBHOOKS.unshift({ id: id, url: whInput.value.trim(), meta: id + ' · DNS-pinned', events: evs.join(' · '), delivery7d: '100% (0/0)', status: 'Active', kmsSecret: 'kms://veridian/prod/' + id + ' ([REDACTED])', deliveries: [{ code: '200 OK', path: 'webhook.registered (HMAC handshake)', time: 'Just now' }] });
+        selectedWhId = id; switchPane('webhooks'); renderWebhooks(); whBackdrop.hidden = true;
+      });
+
+      var revokeBackdrop = document.getElementById('revoke-modal-backdrop');
+      document.getElementById('revoke-key-btn').addEventListener('click', function () {
+        var row = API_KEYS.find(function (k) { return k.id === selectedKeyId; }) || API_KEYS[0];
+        document.getElementById('revoke-key-prefix').textContent = row.prefix;
+        revokeBackdrop.hidden = false;
+      });
+      document.getElementById('revoke-cancel-btn').addEventListener('click', function () { revokeBackdrop.hidden = true; });
+      document.getElementById('revoke-confirm-btn').addEventListener('click', function () {
+        var row = API_KEYS.find(function (k) { return k.id === selectedKeyId; });
+        if (row) { row.status = 'Revoked'; row.lastUsed = 'Just now · Revoked'; row.expiryUtc = 'Revoked just now by Raghul Raja'; }
+        renderKeys(); revokeBackdrop.hidden = true;
+      });
+
+      var sidebar = document.getElementById('sidebar'), backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+
+      renderKeys();
+      renderWebhooks();
+    })();
+  </script>
+
+
+</body></html>

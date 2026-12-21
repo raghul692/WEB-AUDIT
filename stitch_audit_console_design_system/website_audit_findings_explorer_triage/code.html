@@ -1,0 +1,589 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Findings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="818be4d05dde1a59===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --sig-untested: #7E828E;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar {
+      position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail);
+      border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 14px 12px; z-index: 50;
+    }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px;
+      border-radius: 6px; font-size: 13px; color: var(--ink-silver);
+      transition: background-color 140ms var(--ease-spring), color 140ms var(--ease-spring);
+    }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-left { display: flex; align-items: center; gap: 9px; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header {
+      position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-silver); }
+    .head-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px;
+      border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D; border: none;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 12px;
+      border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    /* Filter strip */
+    .filter-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 14px; border-bottom: 1px solid var(--line-subtle);
+    }
+    .filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-wrap { position: relative; width: 250px; }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ink-slate); pointer-events: none; }
+    .search-input {
+      width: 100%; height: 32px; padding: 0 10px 0 30px; background-color: var(--bg-well);
+      border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 13px;
+    }
+    .tab-row { display: inline-flex; align-items: center; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; }
+    .tab-btn {
+      height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--ink-chalk); }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+
+    .sev-select {
+      height: 32px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive);
+      border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px;
+    }
+
+    /* Hairline triage table */
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; }
+    .triage-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; }
+    .triage-table th {
+      padding: 10px 14px; font-size: 11.5px; font-weight: 500; color: var(--ink-slate);
+      border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-rail); white-space: nowrap;
+    }
+    .triage-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; transition: background-color 120ms var(--ease-spring); }
+    .triage-row:last-child { border-bottom: none; }
+    .triage-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .triage-row.is-selected { background-color: var(--bg-interactive); }
+    .triage-row td { padding: 12px 14px; vertical-align: middle; font-size: 13px; }
+
+    .sev-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .sev-critical { color: var(--sig-critical); }
+    .sev-high { color: var(--sig-high); }
+    .sev-medium { color: var(--sig-medium); }
+    .sev-low { color: var(--ink-silver); }
+
+    .issue-title { font-weight: 500; color: var(--ink-chalk); }
+    .issue-route { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-slate); margin-top: 2px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px;
+      font-size: 11.5px; border: 1px solid var(--line-subtle); color: var(--ink-silver); background-color: var(--bg-rail); white-space: nowrap;
+    }
+    .status-pill.is-resolved { color: var(--sig-verified); border-color: rgba(48, 164, 108, 0.25); }
+
+    /* Slide-over drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.65); z-index: 80; display: flex; justify-content: flex-end; }
+    .drawer {
+      width: 100%; max-width: 480px; height: 100dvh; background-color: var(--bg-elevated);
+      border-left: 1px solid var(--line-interactive); display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .drawer-body { padding: 20px; display: flex; flex-direction: column; gap: 18px; flex: 1; }
+    .drawer-foot { padding: 14px 20px; border-top: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .code-well {
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px;
+      padding: 12px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink-silver);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 6px; background: transparent; border: 1px solid var(--line-interactive);
+      color: var(--ink-silver); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn:hover { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .search-wrap { width: 100%; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --sig-untested: #7E828E;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar {
+      position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail);
+      border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 14px 12px; z-index: 50;
+    }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px;
+      border-radius: 6px; font-size: 13px; color: var(--ink-silver);
+      transition: background-color 140ms var(--ease-spring), color 140ms var(--ease-spring);
+    }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-left { display: flex; align-items: center; gap: 9px; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header {
+      position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13.5px; color: var(--ink-silver); }
+    .head-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px;
+      border-radius: 6px; background-color: #F4F4F6; color: #0B0B0D; border: none;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary:hover { background-color: #FFFFFF; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 12px;
+      border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .btn-secondary:hover { background-color: var(--bg-interactive); }
+
+    /* Filter strip */
+    .filter-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 14px; border-bottom: 1px solid var(--line-subtle);
+    }
+    .filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-wrap { position: relative; width: 250px; }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--ink-slate); pointer-events: none; }
+    .search-input {
+      width: 100%; height: 32px; padding: 0 10px 0 30px; background-color: var(--bg-well);
+      border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 13px;
+    }
+    .tab-row { display: inline-flex; align-items: center; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; }
+    .tab-btn {
+      height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--ink-chalk); }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+
+    .sev-select {
+      height: 32px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive);
+      border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px;
+    }
+
+    /* Hairline triage table */
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; }
+    .triage-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; }
+    .triage-table th {
+      padding: 10px 14px; font-size: 11.5px; font-weight: 500; color: var(--ink-slate);
+      border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-rail); white-space: nowrap;
+    }
+    .triage-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; transition: background-color 120ms var(--ease-spring); }
+    .triage-row:last-child { border-bottom: none; }
+    .triage-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .triage-row.is-selected { background-color: var(--bg-interactive); }
+    .triage-row td { padding: 12px 14px; vertical-align: middle; font-size: 13px; }
+
+    .sev-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .sev-critical { color: var(--sig-critical); }
+    .sev-high { color: var(--sig-high); }
+    .sev-medium { color: var(--sig-medium); }
+    .sev-low { color: var(--ink-silver); }
+
+    .issue-title { font-weight: 500; color: var(--ink-chalk); }
+    .issue-route { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-slate); margin-top: 2px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px;
+      font-size: 11.5px; border: 1px solid var(--line-subtle); color: var(--ink-silver); background-color: var(--bg-rail); white-space: nowrap;
+    }
+    .status-pill.is-resolved { color: var(--sig-verified); border-color: rgba(48, 164, 108, 0.25); }
+
+    /* Slide-over drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.65); z-index: 80; display: flex; justify-content: flex-end; }
+    .drawer {
+      width: 100%; max-width: 480px; height: 1024px; background-color: var(--bg-elevated);
+      border-left: 1px solid var(--line-interactive); display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--line-subtle); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .drawer-body { padding: 20px; display: flex; flex-direction: column; gap: 18px; flex: 1; }
+    .drawer-foot { padding: 14px 20px; border-top: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .code-well {
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px;
+      padding: 12px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink-silver);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .icon-btn {
+      width: 30px; height: 30px; border-radius: 6px; background: transparent; border: 1px solid var(--line-interactive);
+      color: var(--ink-silver); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn:hover { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .search-wrap { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link"><span class="nav-left">Overview</span></a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span class="nav-left">Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link"><span class="nav-left">Scans</span><span class="nav-count">1</span></a>
+          <a href="#" class="nav-link is-active" aria-current="page"><span class="nav-left">Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link"><span class="nav-left">Reports</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link"><span class="nav-left">Settings</span></a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb"><span>Veridian Security</span><span style="color: var(--ink-slate);">/</span><span class="bc-current">Findings</span></nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <div class="page-head">
+          <div>
+            <h1 class="page-h1">Findings</h1>
+            <p class="page-sub">14 open issues across 3 verified domains. Select any row to inspect sanitized evidence.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn-secondary" id="export-btn">Export CSV</button>
+            <button type="button" class="btn-primary" id="retest-btn">Retest open issues</button>
+          </div>
+        </div>
+
+        <div class="filter-strip">
+          <div class="filter-left">
+            <div class="search-wrap">
+              <svg class="search-icon" width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.3"></circle><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+              <input type="search" id="search-input" class="search-input" placeholder="Search issues or routes..." aria-label="Search findings">
+            </div>
+            <div class="tab-row" role="tablist">
+              <button type="button" class="tab-btn is-active" data-state="all">All (8)</button>
+              <button type="button" class="tab-btn" data-state="open">Needs triage (4)</button>
+              <button type="button" class="tab-btn" data-state="progress">In progress (2)</button>
+              <button type="button" class="tab-btn" data-state="resolved">Resolved (2)</button>
+            </div>
+          </div>
+          <select id="sev-filter" class="sev-select" aria-label="Filter by severity">
+            <option value="all">All severities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="triage-table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Issue &amp; affected route</th>
+                <th>Project</th>
+                <th>Confidence</th>
+                <th>Workflow</th>
+                <th>Last seen</th>
+              </tr>
+            </thead>
+            <tbody id="findings-tbody"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-over Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <div>
+          <div id="drawer-sev" class="sev-badge sev-critical" style="margin-bottom: 6px;"></div>
+          <h2 id="drawer-title" style="font-size: 16px; font-weight: 500; letter-spacing: -0.015em;"></h2>
+          <div id="drawer-route" class="mono" style="font-size: 12px; color: var(--ink-slate); margin-top: 4px;"></div>
+        </div>
+        <button type="button" class="icon-btn" id="close-drawer" aria-label="Close drawer">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div>
+          <div style="font-size: 12px; font-weight: 500; color: var(--ink-slate); margin-bottom: 6px;">Summary</div>
+          <p id="drawer-summary" style="font-size: 13px; color: var(--ink-silver); line-height: 1.55;"></p>
+        </div>
+        <div>
+          <div style="font-size: 12px; font-weight: 500; color: var(--ink-slate); margin-bottom: 6px;">Sanitized evidence</div>
+          <pre id="drawer-evidence" class="code-well"></pre>
+        </div>
+        <div>
+          <div style="font-size: 12px; font-weight: 500; color: var(--ink-slate); margin-bottom: 6px;">Workflow status</div>
+          <select id="drawer-status-select" class="sev-select" style="width: 100%; height: 34px;">
+            <option value="Needs triage">Needs triage</option>
+            <option value="In progress">In progress</option>
+            <option value="Risk accepted">Risk accepted</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+      </div>
+      <div class="drawer-foot">
+        <a href="../website-audit-finding-detail/WebsiteAuditFindingDetail.html" class="btn-secondary">Open full detail</a>
+        <button type="button" class="btn-primary" id="drawer-retest-btn">Request retest</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      var FINDINGS = [
+        { id: 1, sev: 'critical', sevLabel: 'Critical', title: 'Row-Level Security disabled on payment_intents', route: 'payments.veridian.dev · public.payment_intents', project: 'Veridian Checkout', conf: 'Confirmed', state: 'open', status: 'Needs triage', seen: '2h ago', summary: 'Read-only catalog inspection confirmed that Row-Level Security is disabled on public.payment_intents while application roles hold SELECT grants.', evidence: 'SELECT relname, relrowsecurity FROM pg_class\nWHERE relname = \'payment_intents\';\n-- relrowsecurity: false (exposed across tenants)' },
+        { id: 2, sev: 'high', sevLabel: 'High', title: 'Missing Content-Security-Policy header on checkout', route: 'payments.veridian.dev/checkout', project: 'Veridian Checkout', conf: 'Confirmed', state: 'open', status: 'Needs triage', seen: '2h ago', summary: 'The checkout document response omits a Content-Security-Policy header, leaving inline script execution unrestricted.', evidence: 'HTTP/2 200 OK\nstrict-transport-security: max-age=31536000\ncontent-security-policy: <missing>' },
+        { id: 3, sev: 'high', sevLabel: 'High', title: 'Session cookie missing HttpOnly and SameSite flags', route: 'app.veridiansec.io/api/session', project: 'Veridian Web App', conf: 'Confirmed', state: 'progress', status: 'In progress', seen: '5h ago', summary: 'Authentication cookie sid_v2 is issued without HttpOnly or SameSite=Lax attributes.', evidence: 'Set-Cookie: sid_v2=[REDACTED]; Path=/; Secure' },
+        { id: 4, sev: 'high', sevLabel: 'High', title: 'Cross-origin resource sharing allows wildcard origin', route: 'api.veridiansec.io/v1/exports', project: 'Core Public API', conf: 'Confirmed', state: 'open', status: 'Needs triage', seen: '1d ago', summary: 'Endpoint reflects arbitrary Origin headers with credentials enabled.', evidence: 'Access-Control-Allow-Origin: https://untrusted.example\nAccess-Control-Allow-Credentials: true' },
+        { id: 5, sev: 'medium', sevLabel: 'Medium', title: 'TLS 1.1 cipher suite still accepted on edge listener', route: 'cdn.veridiansec.io:443', project: 'Static Asset CDN', conf: 'Confirmed', state: 'progress', status: 'In progress', seen: '1d ago', summary: 'Legacy TLS 1.1 handshake completed during passive cipher negotiation check.', evidence: 'TLSv1.1 / ECDHE-RSA-AES128-SHA accepted' },
+        { id: 6, sev: 'medium', sevLabel: 'Medium', title: 'Source map files publicly reachable in production bundle', route: 'app.veridiansec.io/assets/app.js.map', project: 'Veridian Web App', conf: 'Confirmed', state: 'open', status: 'Needs triage', seen: '2d ago', summary: 'Unauthenticated GET request returned 200 OK for compiled JavaScript source map.', evidence: 'GET /assets/app.js.map -> 200 OK (1.4 MB)' },
+        { id: 7, sev: 'medium', sevLabel: 'Medium', title: 'Missing Referrer-Policy on outbound redirect links', route: 'app.veridiansec.io/settings/team', project: 'Veridian Web App', conf: 'Confirmed', state: 'resolved', status: 'Resolved', seen: '4d ago', summary: 'Resolved after adding strict-origin-when-cross-origin response header.', evidence: 'Referrer-Policy: strict-origin-when-cross-origin' },
+        { id: 8, sev: 'medium', sevLabel: 'Medium', title: 'Autocomplete enabled on MFA recovery code input', route: 'app.veridiansec.io/mfa/verify', project: 'Veridian Web App', conf: 'Confirmed', state: 'resolved', status: 'Resolved', seen: '6d ago', summary: 'Verified fixed in latest production deployment.', evidence: '<input name="totp" autocomplete="one-time-code" />' }
+      ];
+
+      var activeState = 'all';
+      var activeSev = 'all';
+      var searchQ = '';
+      var selectedId = null;
+
+      function sevIcon(sev) {
+        if (sev === 'critical') return '<svg width="7" height="7" viewBox="0 0 8 8" fill="none"><path d="M4 0.5L7.5 4L4 7.5L0.5 4L4 0.5Z" fill="currentColor"/></svg>';
+        if (sev === 'high') return '<svg width="7" height="7" viewBox="0 0 8 8" fill="none"><path d="M4 0.8L7.4 6.8H0.6L4 0.8Z" fill="currentColor"/></svg>';
+        return '<svg width="7" height="7" viewBox="0 0 8 8" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/></svg>';
+      }
+
+      function render() {
+        var tbody = document.getElementById('findings-tbody');
+        var rows = FINDINGS.filter(function (f) {
+          if (activeState !== 'all' && f.state !== activeState) return false;
+          if (activeSev !== 'all' && f.sev !== activeSev) return false;
+          if (searchQ && (f.title + ' ' + f.route + ' ' + f.project).toLowerCase().indexOf(searchQ) === -1) return false;
+          return true;
+        });
+        tbody.innerHTML = rows.map(function (f) {
+          var selCls = f.id === selectedId ? ' is-selected' : '';
+          var stCls = f.status === 'Resolved' ? ' is-resolved' : '';
+          return '<tr class="triage-row' + selCls + '" data-id="' + f.id + '">' +
+            '<td><span class="sev-badge sev-' + f.sev + '">' + sevIcon(f.sev) + '<span>' + f.sevLabel + '</span></span></td>' +
+            '<td><div class="issue-title">' + f.title + '</div><div class="issue-route">' + f.route + '</div></td>' +
+            '<td style="color: var(--ink-silver);">' + f.project + '</td>' +
+            '<td class="mono" style="font-size: 12px; color: var(--ink-silver);">' + f.conf + '</td>' +
+            '<td><span class="status-pill' + stCls + '">' + f.status + '</span></td>' +
+            '<td class="mono" style="font-size: 12px; color: var(--ink-slate);">' + f.seen + '</td>' +
+          '</tr>';
+        }).join('');
+
+        tbody.querySelectorAll('.triage-row').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            openDrawer(Number(tr.getAttribute('data-id')));
+          });
+        });
+      }
+
+      function openDrawer(id) {
+        var f = FINDINGS.find(function (x) { return x.id === id; });
+        if (!f) return;
+        selectedId = id;
+        render();
+        document.getElementById('drawer-sev').className = 'sev-badge sev-' + f.sev;
+        document.getElementById('drawer-sev').innerHTML = sevIcon(f.sev) + '<span>' + f.sevLabel + '</span>';
+        document.getElementById('drawer-title').textContent = f.title;
+        document.getElementById('drawer-route').textContent = f.route;
+        document.getElementById('drawer-summary').textContent = f.summary;
+        document.getElementById('drawer-evidence').textContent = f.evidence;
+        document.getElementById('drawer-status-select').value = f.status;
+        document.getElementById('drawer-backdrop').hidden = false;
+      }
+
+      document.getElementById('close-drawer').addEventListener('click', function () {
+        document.getElementById('drawer-backdrop').hidden = true;
+      });
+      document.getElementById('drawer-backdrop').addEventListener('click', function (e) {
+        if (e.target.id === 'drawer-backdrop') document.getElementById('drawer-backdrop').hidden = true;
+      });
+      document.getElementById('drawer-status-select').addEventListener('change', function (e) {
+        var f = FINDINGS.find(function (x) { return x.id === selectedId; });
+        if (f) { f.status = e.target.value; render(); }
+      });
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          activeState = btn.getAttribute('data-state');
+          render();
+        });
+      });
+      document.getElementById('sev-filter').addEventListener('change', function (e) { activeSev = e.target.value; render(); });
+      document.getElementById('search-input').addEventListener('input', function (e) { searchQ = e.target.value.trim().toLowerCase(); render(); });
+
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+      render();
+    })();
+  </script>
+
+
+</body></html>

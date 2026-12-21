@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Audit — Public Guest Shared Report Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .guest-topbar {
+      position: sticky; top: 0; z-index: 40; height: 56px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .view-switcher {
+      display: inline-flex; padding: 3px; border-radius: 6px;
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); gap: 2px;
+    }
+    .view-tab {
+      height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-silver); font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .view-tab[aria-selected="true"] { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    .btn-primary {
+      height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; font-size: 12.5px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+    }
+
+    .gate-wrap { max-width: 440px; margin: 72px auto; padding: 0 16px; }
+    .gate-card {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px;
+      padding: 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .input-recessed {
+      width: 100%; height: 36px; padding: 0 11px; background-color: var(--bg-well);
+      border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 13px;
+    }
+
+    .report-canvas { max-width: 1120px; margin: 0 auto; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+    .plate { background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px; }
+    .provenance-card { padding: 20px 24px; display: flex; flex-direction: column; gap: 8px; }
+    .provenance-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .report-h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+
+    .grid-38-62 { display: grid; grid-template-columns: 38fr 62fr; gap: 20px; }
+    .posture-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .metric-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
+    .metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 600; }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .cat-cell { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+
+    .table-header-bar { padding: 15px 20px; border-bottom: 1px solid var(--line-subtle); display: flex; justify-content: space-between; align-items: center; }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 9px 16px; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); }
+    .data-table td { padding: 12px 16px; border-bottom: 1px solid var(--line-subtle); font-size: 13px; }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+
+    .appendix-card { padding: 18px 22px; border-left: 2px solid var(--sig-medium); display: flex; flex-direction: column; gap: 8px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px;
+      font-size: 11px; font-weight: 500; border: 1px solid transparent; width: fit-content;
+    }
+    .badge-verified { color: var(--sig-verified); background: rgba(48, 164, 108, 0.1); border-color: rgba(48, 164, 108, 0.24); }
+    .badge-medium { color: var(--sig-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .badge-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .badge-high { color: var(--sig-high); background: rgba(229, 144, 53, 0.1); border-color: rgba(229, 144, 53, 0.24); }
+    .badge-dashed { color: var(--ink-silver); background: rgba(126, 130, 142, 0.1); border: 1px dashed rgba(160, 163, 173, 0.35); }
+
+    .guest-footer { padding: 18px 24px; border-top: 1px solid var(--line-subtle); text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+
+    @media (max-width: 900px) {
+      .grid-38-62 { grid-template-columns: 1fr; }
+      .cat-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="guest-topbar">
+    <div class="brand-left">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"/>
+          <path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span style="font-size:14px;font-weight:500;">Website Audit</span>
+      <span class="badge badge-dashed">Isolated Guest Snapshot &middot; Read-Only</span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="view-switcher" role="tablist">
+        <button type="button" class="view-tab" role="tab" aria-selected="true" id="tab-unlocked" data-mode="unlocked">Unlocked Report View</button>
+        <button type="button" class="view-tab" role="tab" aria-selected="false" id="tab-gate" data-mode="gate">Passphrase Gate Preview</button>
+      </div>
+      <button type="button" class="btn-primary" id="download-pdf-btn">Download Verified PDF</button>
+    </div>
+  </header>
+
+  <section class="gate-wrap" id="passphrase-gate" hidden>
+    <div class="gate-card">
+      <span class="micro">Passphrase-Protected Guest Snapshot</span>
+      <h1 style="font-size:19px;font-weight:600;">Unlock Frozen Report</h1>
+      <p style="font-size:13px;color:var(--ink-silver);">Enter the workspace passphrase shared with this link to inspect <span class="mono" style="color:var(--ink-chalk);">rep_44c9_payments_v1.pdf</span>.</p>
+      <input type="password" id="gate-passphrase-input" class="input-recessed" value="veridian2026" />
+      <p style="font-size:12px;color:var(--sig-critical);" id="gate-error-msg" hidden>Invalid passphrase. Use veridian2026.</p>
+      <button type="button" class="btn-primary" id="unlock-report-btn" style="width:100%;">Unlock Frozen Report</button>
+    </div>
+  </section>
+
+  <main class="report-canvas" id="guest-report-canvas">
+    <section class="plate provenance-card">
+      <div class="provenance-top">
+        <h1 class="report-h1">Veridian Checkout &mdash; Security &amp; Quality Audit Report</h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-verified">SHA-256 Verified</span>
+          <span class="badge badge-medium">Expires in 14h 22m &middot; 2/5 Downloads</span>
+        </div>
+      </div>
+      <p class="mono" style="font-size:12px;color:var(--ink-silver);">
+        Artifact: rep_44c9_payments_v1.pdf &middot; Source Run: run_94f1 &middot; Target: payments.veridian.dev &middot; Shared by Veridian Security
+      </p>
+    </section>
+
+    <section class="grid-38-62">
+      <div class="plate posture-card">
+        <h2 style="font-size:14.5px;font-weight:600;">Independent Posture</h2>
+        <div class="metric-well">
+          <span class="micro">Weighted Risk Score</span>
+          <span class="metric-val">68.4 / 100</span>
+          <span class="mono" style="font-size:11px;color:var(--ink-slate);">Formula v1.0.0 &middot; Observed findings only</span>
+        </div>
+        <div class="metric-well">
+          <span class="micro">Audit Coverage</span>
+          <span class="metric-val">92.9%</span>
+          <span class="mono" style="font-size:11px;color:var(--ink-slate);">13 / 14 applicable engines</span>
+        </div>
+      </div>
+
+      <div class="plate posture-card">
+        <h2 style="font-size:14.5px;font-weight:600;">Category Breakdown</h2>
+        <div class="cat-grid">
+          <div class="cat-cell"><span>Access Control / RLS</span><span class="badge badge-critical">1 Critical</span></div>
+          <div class="cat-cell"><span>HTTP Security Headers</span><span class="badge badge-high">2 High</span></div>
+          <div class="cat-cell"><span>Authentication &amp; MFA</span><span class="badge badge-verified">Clean</span></div>
+          <div class="cat-cell"><span>TLS &amp; Transport</span><span class="badge badge-verified">Clean</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="plate" style="overflow:hidden;">
+      <div class="table-header-bar">
+        <h2 style="font-size:14.5px;font-weight:600;">Snapshot Findings</h2>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-slate);">Sanitized for external sharing</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Rule</th><th>Finding</th><th>Severity</th><th>State</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">DB-RLS-001</td><td>RLS disabled on public.payment_intents</td><td><span class="badge badge-critical">Critical</span></td><td><span class="badge badge-verified">Confirmed</span></td></tr>
+          <tr><td class="mono">HTTP-CORS-004</td><td>Permissive wildcard origin with credentials</td><td><span class="badge badge-high">High</span></td><td><span class="badge badge-verified">Confirmed</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="plate appendix-card">
+      <span class="micro">Appendix D &middot; Scope &amp; Limitations</span>
+      <p style="font-size:12.5px;color:var(--ink-silver);">External guest view is read-only and watermarked. Internal workspace notes and unredacted tokens are excluded.</p>
+    </section>
+  </main>
+
+  <footer class="guest-footer">
+    Veridian Security &middot; Watermarked Guest Snapshot &middot; rep_44c9_payments_v1.pdf
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var tabUnlocked = document.getElementById('tab-unlocked');
+      var tabGate = document.getElementById('tab-gate');
+      var gate = document.getElementById('passphrase-gate');
+      var canvas = document.getElementById('guest-report-canvas');
+
+      function setMode(mode) {
+        tabUnlocked.setAttribute('aria-selected', String(mode === 'unlocked'));
+        tabGate.setAttribute('aria-selected', String(mode === 'gate'));
+        gate.hidden = mode !== 'gate';
+        canvas.hidden = mode !== 'unlocked';
+      }
+
+      tabUnlocked.addEventListener('click', function () { setMode('unlocked'); });
+      tabGate.addEventListener('click', function () { setMode('gate'); });
+      document.getElementById('unlock-report-btn').addEventListener('click', function () {
+        var val = document.getElementById('gate-passphrase-input').value;
+        if (val === 'veridian2026') {
+          document.getElementById('gate-error-msg').hidden = true;
+          setMode('unlocked');
+        } else {
+          document.getElementById('gate-error-msg').hidden = false;
+        }
+      });
+      document.getElementById('download-pdf-btn').addEventListener('click', function () {
+        this.textContent = 'PDF Ready';
+      });
+    })();
+  </script>
+</body>
+</html>

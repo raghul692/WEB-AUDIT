@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Audit — Trust Center &amp; Legal Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-verified: #30A46C;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+
+    /* TOP NAV */
+    .top-nav {
+      position: sticky; top: 0; z-index: 40; height: 56px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+    }
+    .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; }
+    .brand-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 13px; color: var(--ink-silver); }
+    .nav-links a:hover, .nav-links a.is-active { color: var(--ink-chalk); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn-primary {
+      height: 34px; padding: 0 14px; border-radius: 6px; background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-secondary {
+      height: 34px; padding: 0 13px; border-radius: 6px; background-color: var(--bg-interactive); color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+
+    .trust-hero { padding: 48px 0 28px; border-bottom: 1px solid var(--line-subtle); }
+    .hero-h1 { font-size: clamp(1.85rem, 2.8vw, 2.35rem); font-weight: 600; letter-spacing: -0.03em; margin-top: 8px; }
+    .hero-sub { margin-top: 10px; font-size: 15px; color: var(--ink-silver); max-width: 60ch; }
+
+    .controls-strip {
+      margin-top: 28px; background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden;
+    }
+    .control-cell { padding: 16px 20px; border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .control-cell:last-child { border-right: none; }
+
+    /* LEGAL HUB 28/72 */
+    .legal-hub {
+      margin-top: 28px; background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px;
+      display: grid; grid-template-columns: 28fr 72fr; overflow: hidden;
+    }
+    .legal-sidebar { background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); padding: 16px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    .doc-tabs { display: flex; flex-direction: column; gap: 4px; }
+    .doc-tab {
+      width: 100%; text-align: left; background: transparent; border: none; border-radius: 5px;
+      padding: 9px 12px; color: var(--ink-silver); font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    }
+    .doc-tab.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    .legal-reader { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; }
+    .reader-head { padding-bottom: 16px; border-bottom: 1px solid var(--line-subtle); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .reader-prose { max-width: 65ch; display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; color: var(--ink-silver); line-height: 1.65; }
+
+    .ttl-table { width: 100%; border-collapse: collapse; background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; overflow: hidden; }
+    .ttl-table th { padding: 10px 14px; text-align: left; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); }
+    .ttl-table td { padding: 10px 14px; border-bottom: 1px solid var(--line-subtle); font-size: 13px; color: var(--ink-silver); }
+    .ttl-table tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px;
+      font-size: 11px; font-weight: 500; border: 1px solid transparent; width: fit-content;
+    }
+    .b-verified { color: var(--sig-verified); background: rgba(48, 164, 108, 0.1); border-color: rgba(48, 164, 108, 0.24); }
+
+    .footer { margin-top: 64px; padding: 32px 0; border-top: 1px solid var(--line-subtle); }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-slate); }
+    .footer-links { display: flex; align-items: center; gap: 20px; }
+
+    @media (max-width: 960px) {
+      .controls-strip { grid-template-columns: repeat(2, 1fr); }
+      .legal-hub { grid-template-columns: 1fr; }
+      .legal-sidebar { border-right: none; border-bottom: 1px solid var(--line-subtle); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a href="../website-audit-landing/WebsiteAuditLanding.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"/>
+            <path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Website Audit</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../website-audit-demo/WebsiteAuditDemo.html">Demo</a>
+        <a href="../website-audit-pricing/WebsiteAuditPricing.html">Pricing</a>
+        <a href="../website-audit-trust/WebsiteAuditTrust.html" class="is-active">Trust Center</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="../website-audit-signin/WebsiteAuditSignIn.html" class="btn-secondary">Sign in</a>
+        <a href="../website-audit-signup/WebsiteAuditSignUp.html" class="btn-primary">Start Free Audit</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="trust-hero">
+      <span class="micro">TRUST CENTER &amp; COMPLIANCE</span>
+      <h1 class="hero-h1">Security, Privacy &amp; Responsible Auditing</h1>
+      <p class="hero-sub">Ephemeral isolated scan sandboxes, cryptographic secret redaction, and transparent data retention commitments.</p>
+    </section>
+
+    <section class="controls-strip" aria-label="Core security controls">
+      <div class="control-cell">
+        <span class="micro">ENCRYPTION</span>
+        <span style="font-size:14px;font-weight:600;">TLS 1.3 &amp; AES-256</span>
+        <span style="font-size:12px;color:var(--ink-silver);">Envelope KMS per tenant</span>
+      </div>
+      <div class="control-cell">
+        <span class="micro">SANDBOXING</span>
+        <span style="font-size:14px;font-weight:600;">Ephemeral Micro-VMs</span>
+        <span style="font-size:12px;color:var(--ink-silver);">Destroyed after each run</span>
+      </div>
+      <div class="control-cell">
+        <span class="micro">REDACTION</span>
+        <span style="font-size:14px;font-weight:600;">Zero Raw Secrets</span>
+        <span style="font-size:12px;color:var(--ink-silver);">Tokens masked pre-storage</span>
+      </div>
+      <div class="control-cell">
+        <span class="micro">AUTHORIZATION</span>
+        <span style="font-size:14px;font-weight:600;">DNS / HTTP Proof</span>
+        <span style="font-size:12px;color:var(--ink-silver);">Mandatory for deep scans</span>
+      </div>
+    </section>
+
+    <section class="legal-hub" aria-label="Versioned Legal & Data Lifecycle Hub">
+      <aside class="legal-sidebar">
+        <div>
+          <div class="micro" style="padding:0 10px 8px;">GOVERNANCE DOCUMENTS</div>
+          <div class="doc-tabs" role="tablist">
+            <button type="button" class="doc-tab is-active" data-doc="privacy"><span>Privacy Policy</span><span class="mono" style="font-size:10.5px;">v2.4</span></button>
+            <button type="button" class="doc-tab" data-doc="terms"><span>Terms &amp; Responsible Use</span><span class="mono" style="font-size:10.5px;">v2.1</span></button>
+            <button type="button" class="doc-tab" data-doc="dpa"><span>Data Processing Addendum</span><span class="mono" style="font-size:10.5px;">v1.8</span></button>
+          </div>
+        </div>
+        <div style="padding:12px;border-top:1px solid var(--line-subtle);">
+          <a href="../website-audit-security-architecture/WebsiteAuditSecurityArchitecture.html" class="btn-secondary" style="width:100%;">Security Architecture &rarr;</a>
+        </div>
+      </aside>
+
+      <div class="legal-reader">
+        <div class="reader-head">
+          <div>
+            <h2 style="font-size:18px;font-weight:600;" id="doc-title">Privacy Policy &amp; Data Lifecycle</h2>
+            <div class="mono" style="font-size:11.5px;color:var(--ink-slate);margin-top:3px;" id="doc-meta">Effective 2026-11-01 &middot; SHA-256 verified</div>
+          </div>
+          <span class="badge b-verified">Current Version</span>
+        </div>
+
+        <div class="reader-prose" id="doc-body">
+          <p>Website Audit processes only the minimum telemetry required to verify domain ownership, execute authorized security checks, and render sanitized remediation evidence.</p>
+          <p>All bearer tokens, session cookies, and private credentials encountered during authenticated scans are masked in memory before any artifact is written to persistent storage.</p>
+        </div>
+
+        <table class="ttl-table">
+          <thead>
+            <tr><th>Artifact Class</th><th>Retention TTL</th><th>Deletion Method</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Ephemeral Worker Containers</td><td class="mono">0s post-run</td><td>Immediate teardown</td></tr>
+            <tr><td>Sanitized Finding Evidence</td><td class="mono">365 days</td><td>Cryptographic erasure</td></tr>
+            <tr><td>Guest Shared Reports</td><td class="mono">Custom (max 30d)</td><td>Auto-revoked link</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Website Audit</span>
+      <div class="footer-links">
+        <a href="../website-audit-security-architecture/WebsiteAuditSecurityArchitecture.html">Security Architecture</a>
+        <a href="../website-audit-privacy/WebsiteAuditPrivacy.html">Privacy</a>
+        <a href="../website-audit-terms/WebsiteAuditTerms.html">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var docs = {
+        privacy: {
+          title: 'Privacy Policy & Data Lifecycle',
+          meta: 'Effective 2026-11-01 · Version 2.4',
+          p1: 'Website Audit processes only the minimum telemetry required to verify domain ownership, execute authorized security checks, and render sanitized remediation evidence.',
+          p2: 'All bearer tokens, session cookies, and private credentials encountered during authenticated scans are masked in memory before any artifact is written to persistent storage.'
+        },
+        terms: {
+          title: 'Terms of Service & Responsible-Use Policy',
+          meta: 'Effective 2026-10-15 · Version 2.1',
+          p1: 'Deep authenticated scanning is strictly limited to domains and infrastructure for which your organization holds verifiable administrative control.',
+          p2: 'Automated rate-limiting and non-destructive payload constraints are enforced at the worker boundary to protect target availability.'
+        },
+        dpa: {
+          title: 'Data Processing Addendum (GDPR / DPDP)',
+          meta: 'Effective 2026-09-01 · Version 1.8',
+          p1: 'Customer workspace data remains pinned to your selected storage region (ap-south-1, us-east-1, or eu-central-1) with zero cross-region replication.',
+          p2: 'Subprocessors are limited to infrastructure and KMS providers listed in our Security Architecture registry.'
+        }
+      };
+
+      document.querySelectorAll('.doc-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.doc-tab').forEach(function (t) { t.classList.remove('is-active'); });
+          tab.classList.add('is-active');
+          var d = docs[tab.dataset.doc];
+          document.getElementById('doc-title').textContent = d.title;
+          document.getElementById('doc-meta').textContent = d.meta;
+          document.getElementById('doc-body').innerHTML = '<p>' + d.p1 + '</p><p>' + d.p2 + '</p>';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

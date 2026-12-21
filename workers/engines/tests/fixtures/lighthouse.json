@@ -1,0 +1,16 @@
+{
+  "engine": "lighthouse",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "measurement_mode": "http_lab_probe",
+    "field_data_separate": true,
+    "ttfb_ms": 2100.5,
+    "html_bytes": 45000,
+    "render_blocking_scripts": ["/app.js"],
+    "images_missing_dimensions": ["/hero.png"],
+    "cache_control": ""
+  },
+  "expected_rule_ids": ["PERF-001", "PERF-002", "PERF-003", "PERF-004"],
+  "expected_verification": "confirmed"
+}

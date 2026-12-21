@@ -1,0 +1,15 @@
+{
+  "engine": "dns_tls",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "scheme": "https",
+    "host": "example.com",
+    "dns_records": {"A": ["93.184.216.34"], "AAAA": [], "CAA": []},
+    "tls_info": {"protocol": "TLSv1.1", "days_remaining": 10, "not_after": "Dec 17 00:00:00 2026 GMT"},
+    "tls_error": null,
+    "http_redirects_to_https": true
+  },
+  "expected_rule_ids": ["TLS-004", "TLS-002", "DNS-002"],
+  "expected_verification": "confirmed"
+}

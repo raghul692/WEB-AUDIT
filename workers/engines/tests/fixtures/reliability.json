@@ -1,0 +1,13 @@
+{
+  "engine": "reliability",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "checked_links_count": 3,
+    "broken_links": [{"url": "https://example.com/missing", "status_code": 404}],
+    "redirect_loops": ["https://example.com/loop"],
+    "custom_404_ok": false
+  },
+  "expected_rule_ids": ["REL-001", "REL-002", "REL-003"],
+  "expected_verification": "confirmed"
+}

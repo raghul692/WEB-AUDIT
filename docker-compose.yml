@@ -1,0 +1,338 @@
+x-shared-control-env: &shared_control_env
+  APP_NAME: website-audit
+  APP_ENV: ${APP_ENV:-development}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-website_audit}:${POSTGRES_PASSWORD:-website_audit}@postgres:5432/${POSTGRES_DB:-website_audit}
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/0
+  DISTRIBUTED_ENGINE_WORKERS: "true"
+  SECRET_KEY: ${SECRET_KEY:-dev-only-insecure-secret-key-min-32-chars-replace-in-prod}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:-dev-only-fernet-seed-replace-with-shared-env-in-prod-32b}
+  STORAGE_PROVIDER: s3
+  OBJECT_STORAGE_ENDPOINT: http://minio:9000
+  OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-website-audit-evidence}
+  OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-minioadmin}
+  OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-minioadmin}
+  LOCAL_ARTIFACT_DIR: /tmp/website-audit-artifacts
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_FROM: ${SMTP_FROM:-noreply@localhost}
+  SCAN_PUBLIC_ENABLED: "true"
+  SCAN_DEEP_ENABLED: ${SCAN_DEEP_ENABLED:-false}
+  ACTIVE_SECURITY_TESTS_ENABLED: ${ACTIVE_SECURITY_TESTS_ENABLED:-false}
+  AI_ENABLED: ${AI_ENABLED:-false}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: website-audit-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-website_audit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-website_audit}
+      POSTGRES_DB: ${POSTGRES_DB:-website_audit}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-website_audit} -d ${POSTGRES_DB:-website_audit}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: website-audit-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - app_net
+      - worker_net
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: chainguard/minio:latest
+    container_name: website-audit-minio
+    environment:
+      MINIO_ROOT_USER: ${OBJECT_STORAGE_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${OBJECT_STORAGE_SECRET_KEY:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: website-audit-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  egress-proxy:
+    build:
+      context: ./infra/egress-proxy
+      dockerfile: Dockerfile
+    container_name: website-audit-egress-proxy
+    networks:
+      - worker_net
+      - egress_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cpus: 0.5
+    mem_limit: 256m
+    restart: unless-stopped
+
+  fixture-target:
+    image: python:3.11-slim
+    container_name: website-audit-fixture-target
+    command: ["python", "/fixtures/server.py"]
+    environment:
+      FIXTURE_HOST: "0.0.0.0"
+      FIXTURE_PORT: "8088"
+    volumes:
+      - ./tests/fixtures/target_site:/fixtures:ro
+    networks:
+      - egress_net
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    profiles:
+      - test
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.api
+    container_name: website-audit-api
+    ports:
+      - "8000:8000"
+    environment:
+      <<: *shared_control_env
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      REFRESH_TOKEN_EXPIRE_DAYS: "7"
+      BCRYPT_ROUNDS: "12"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CSRF_ENABLED: "true"
+      CORS_ORIGINS: '["http://localhost:3000"]'
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    cpus: 1.0
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.api
+    container_name: website-audit-orchestrator
+    command: ["/workspace/infra/start-orchestrator.sh"]
+    environment:
+      <<: *shared_control_env
+      ORCHESTRATOR_QUEUES: orchestrator,reports,webhooks,maintenance
+      ORCHESTRATOR_CONCURRENCY: "2"
+    networks:
+      - app_net
+      - worker_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    cpus: 1.0
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  beat:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.api
+    container_name: website-audit-beat
+    command: ["celery", "-A", "services.orchestrator.app.dispatcher", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+    environment:
+      <<: *shared_control_env
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    cpus: 0.25
+    mem_limit: 256m
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Isolated public worker: explicitly receives NO DATABASE_URL, NO ENCRYPTION_KEY, NO S3_SECRET_KEY.
+  worker-public:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.worker
+    container_name: website-audit-worker-public
+    command: ["celery", "-A", "services.orchestrator.app.dispatcher", "worker", "-Q", "engines_public", "--loglevel=info", "--concurrency=2", "--max-tasks-per-child=50"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      EGRESS_PROXY_URL: http://egress-proxy:8888
+      HTTP_PROXY: http://egress-proxy:8888
+      HTTPS_PROXY: http://egress-proxy:8888
+      NO_PROXY: redis
+      SCAN_DEEP_ENABLED: "false"
+      ACTIVE_SECURITY_TESTS_ENABLED: "false"
+    networks:
+      - worker_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=512m
+    shm_size: "1gb"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    cpus: 1.5
+    mem_limit: 1536m
+    depends_on:
+      redis:
+        condition: service_healthy
+      egress-proxy:
+        condition: service_started
+    restart: unless-stopped
+
+  # Isolated deep worker (disabled unless `--profile deep` and SCAN_DEEP_ENABLED=true).
+  # Explicitly receives NO DATABASE_URL, NO ENCRYPTION_KEY, NO S3_SECRET_KEY.
+  worker-deep:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.worker
+      args:
+        INSTALL_DEEP_SCANNERS: "true"
+    container_name: website-audit-worker-deep
+    command: ["celery", "-A", "services.orchestrator.app.dispatcher", "worker", "-Q", "engines_deep", "--loglevel=info", "--concurrency=1", "--max-tasks-per-child=10"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      EGRESS_PROXY_URL: http://egress-proxy:8888
+      HTTP_PROXY: http://egress-proxy:8888
+      HTTPS_PROXY: http://egress-proxy:8888
+      NO_PROXY: redis
+      SCAN_DEEP_ENABLED: ${SCAN_DEEP_ENABLED:-false}
+    networks:
+      - worker_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=512m
+    shm_size: "1gb"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    cpus: 1.5
+    mem_limit: 2048m
+    profiles:
+      - deep
+    depends_on:
+      redis:
+        condition: service_healthy
+      egress-proxy:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/Dockerfile.web
+    container_name: website-audit-web
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      INTERNAL_API_URL: http://api:8000
+    networks:
+      - app_net
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  app_net:
+    driver: bridge
+  worker_net:
+    driver: bridge
+    internal: true
+  egress_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

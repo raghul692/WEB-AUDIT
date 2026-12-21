@@ -1,0 +1,14 @@
+{
+  "engine": "content_trust",
+  "target": "https://example.com",
+  "status": "completed",
+  "data": {
+    "placeholders_found": ["Lorem ipsum"],
+    "stale_copyright_years": [2021],
+    "broken_anchors": ["#missing-section"],
+    "has_privacy_link": false,
+    "has_terms_link": false
+  },
+  "expected_rule_ids": ["CNT-001", "CNT-002", "CNT-003", "CNT-004"],
+  "expected_verification": "confirmed"
+}

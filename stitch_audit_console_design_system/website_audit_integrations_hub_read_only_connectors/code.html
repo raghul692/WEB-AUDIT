@@ -1,0 +1,622 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — Integrations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="81b58c430aaee4c6===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 100dvh; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+    .masthead-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-primary:hover:not(:disabled) { background-color: #E2E3E7; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-secondary:hover:not(:disabled) { background-color: var(--bg-interactive); }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 11px; border-radius: 6px; background: rgba(229, 72, 77, 0.10); color: var(--sig-critical); border: 1px solid rgba(229, 72, 77, 0.28); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-danger:hover:not(:disabled) { background: rgba(229, 72, 77, 0.18); }
+    .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .summary-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); font-size: 12.5px; color: var(--ink-silver); flex-wrap: wrap; }
+    .summary-items { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .summary-item strong { color: var(--ink-chalk); font-weight: 500; }
+
+    .filter-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-input { height: 32px; width: 240px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 13px; }
+    .search-input::placeholder { color: var(--ink-slate); }
+    .tab-row { display: inline-flex; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; flex-wrap: wrap; }
+    .tab-btn { height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; }
+    .tab-btn:hover { color: var(--ink-chalk); }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .select-input { height: 32px; padding: 0 28px 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; appearance: none; background-image: url(&#34;data:image/svg+xml,%3Csvg xmlns=&#39;http://www.w3.org/2000/svg&#39; width=&#39;12&#39; height=&#39;12&#39; viewBox=&#39;0 0 12 12&#39; fill=&#39;none&#39;%3E%3Cpath d=&#39;M3 4.5L6 7.5L9 4.5&#39; stroke=&#39;%236E727D&#39; stroke-width=&#39;1.3&#39; stroke-linecap=&#39;round&#39; stroke-linejoin=&#39;round&#39;/%3E%3C/svg%3E&#34;); background-repeat: no-repeat; background-position: right 9px center; cursor: pointer; }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; background-color: var(--bg-rail); }
+    .data-table { width: 100%; min-width: 520px; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 10px 12px; font-size: 11px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); white-space: nowrap; }
+    .conn-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .conn-row:last-child { border-bottom: none; }
+    .conn-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .conn-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .conn-row td { padding: 12px; font-size: 13px; vertical-align: middle; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .insp-head { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .insp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .insp-title { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; }
+    .insp-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-slate); word-break: break-word; }
+
+    .kv-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .kv-k { color: var(--ink-slate); flex-shrink: 0; }
+    .kv-v { color: var(--ink-chalk); text-align: right; word-break: break-word; }
+
+    .probe-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .shimmer-track { height: 3px; width: 100%; border-radius: 99px; background-color: var(--bg-interactive); overflow: hidden; }
+    @keyframes linearShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+    .shimmer-bar { width: 35%; height: 100%; background-color: var(--accent-cobalt); border-radius: 99px; animation: linearShimmer 1.1s linear infinite; }
+
+    .note-box { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-left: 2px solid var(--sig-verified); border-radius: 6px; padding: 10px 12px; font-size: 12.5px; color: var(--ink-silver); line-height: 1.45; }
+    .note-box.is-warn { border-left-color: var(--sig-medium); }
+    .note-box.is-neutral { border-left-color: var(--ink-slate); }
+
+    .insp-footer { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .modal-backdrop { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.72); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .dialog-card { width: 100%; max-width: 460px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .dialog-title { font-size: 16px; font-weight: 500; }
+    .dialog-body { font-size: 13px; color: var(--ink-silver); line-height: 1.5; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12px; font-weight: 500; color: var(--ink-silver); }
+    .text-input { height: 34px; width: 100%; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; padding: 0 10px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; }
+    .attest-row { display: flex; align-items: flex-start; gap: 9px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--ink-silver); cursor: pointer; }
+    .attest-row input { margin-top: 2px; accent-color: var(--accent-cobalt); }
+    .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .search-input { width: 100%; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+      --accent-cobalt: #4B83F2;
+      --sig-critical: #E5484D;
+      --sig-high: #E59035;
+      --sig-medium: #D9B236;
+      --sig-verified: #30A46C;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background-color: var(--bg-canvas); color: var(--ink-chalk); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 2px #0B0B0D, 0 0 0 4px #4B83F2; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .app-shell { min-height: 1024px; display: grid; grid-template-columns: 228px 1fr; }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background-color: rgba(11, 11, 13, 0.72); z-index: 45; }
+    .sidebar { position: sticky; top: 0; height: 1024px; background-color: var(--bg-rail); border-right: 1px solid var(--line-subtle); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; z-index: 50; }
+    .ws-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; border-bottom: 1px solid var(--line-subtle); margin-bottom: 12px; }
+    .ws-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ws-title { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-link { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--ink-silver); }
+    .nav-link:hover { background-color: rgba(255, 255, 255, 0.035); color: var(--ink-chalk); }
+    .nav-link.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .nav-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-slate); }
+    .sidebar-bottom { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .principal-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-top: 4px; }
+    .avatar { width: 24px; height: 24px; border-radius: 50%; background-color: var(--bg-interactive); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+
+    .main-area { min-width: 0; display: flex; flex-direction: column; }
+    .top-header { position: sticky; top: 0; z-index: 40; height: 52px; padding: 0 28px; background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger-btn { display: none; width: 34px; height: 34px; background: transparent; border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); align-items: center; justify-content: center; cursor: pointer; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-slate); }
+    .bc-link:hover { color: var(--ink-chalk); }
+    .bc-current { color: var(--ink-chalk); font-weight: 500; }
+
+    .canvas-body { width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+    .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .page-h1 { font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.2; }
+    .page-sub { margin-top: 4px; font-size: 13px; color: var(--ink-silver); }
+    .masthead-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 13px; border-radius: 6px; background-color: var(--ink-chalk); color: #0B0B0D; border: 1px solid var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-primary:hover:not(:disabled) { background-color: #E2E3E7; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px; background: transparent; color: var(--ink-chalk); border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .btn-secondary:hover:not(:disabled) { background-color: var(--bg-interactive); }
+    .btn-danger { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 11px; border-radius: 6px; background: rgba(229, 72, 77, 0.10); color: var(--sig-critical); border: 1px solid rgba(229, 72, 77, 0.28); font-family: var(--font-sans); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn-danger:hover:not(:disabled) { background: rgba(229, 72, 77, 0.18); }
+    .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .summary-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); font-size: 12.5px; color: var(--ink-silver); flex-wrap: wrap; }
+    .summary-items { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .summary-item strong { color: var(--ink-chalk); font-weight: 500; }
+
+    .filter-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-input { height: 32px; width: 240px; padding: 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 13px; }
+    .search-input::placeholder { color: var(--ink-slate); }
+    .tab-row { display: inline-flex; gap: 2px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 2px; flex-wrap: wrap; }
+    .tab-btn { height: 26px; padding: 0 10px; border: none; border-radius: 4px; background: transparent; color: var(--ink-silver); font-family: var(--font-sans); font-size: 12px; cursor: pointer; }
+    .tab-btn:hover { color: var(--ink-chalk); }
+    .tab-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); font-weight: 500; }
+    .select-input { height: 32px; padding: 0 28px 0 10px; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; color: var(--ink-chalk); font-family: var(--font-sans); font-size: 12.5px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%236E727D' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; cursor: pointer; }
+
+    .split-58-42 { display: grid; grid-template-columns: 58fr 42fr; gap: 24px; align-items: start; }
+    .table-wrap { border: 1px solid var(--line-subtle); border-radius: 8px; overflow-x: auto; background-color: var(--bg-rail); }
+    .data-table { width: 100%; min-width: 520px; border-collapse: collapse; text-align: left; }
+    .data-table th { padding: 10px 12px; font-size: 11px; font-weight: 500; color: var(--ink-slate); border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-elevated); white-space: nowrap; }
+    .conn-row { border-bottom: 1px solid var(--line-subtle); cursor: pointer; }
+    .conn-row:last-child { border-bottom: none; }
+    .conn-row:hover { background-color: rgba(255, 255, 255, 0.025); }
+    .conn-row.is-selected { background-color: var(--bg-interactive); box-shadow: inset 2px 0 0 var(--accent-cobalt); }
+    .conn-row td { padding: 12px; font-size: 13px; vertical-align: middle; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    .inspector { position: sticky; top: 72px; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-rail); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .insp-head { padding-bottom: 12px; border-bottom: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 6px; }
+    .insp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .insp-title { font-size: 16px; font-weight: 500; letter-spacing: -0.015em; }
+    .insp-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-slate); word-break: break-word; }
+
+    .kv-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11.5px; }
+    .kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .kv-k { color: var(--ink-slate); flex-shrink: 0; }
+    .kv-v { color: var(--ink-chalk); text-align: right; word-break: break-word; }
+
+    .probe-well { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .shimmer-track { height: 3px; width: 100%; border-radius: 99px; background-color: var(--bg-interactive); overflow: hidden; }
+    @keyframes linearShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+    .shimmer-bar { width: 35%; height: 100%; background-color: var(--accent-cobalt); border-radius: 99px; animation: linearShimmer 1.1s linear infinite; }
+
+    .note-box { background-color: var(--bg-well); border: 1px solid var(--line-subtle); border-left: 2px solid var(--sig-verified); border-radius: 6px; padding: 10px 12px; font-size: 12.5px; color: var(--ink-silver); line-height: 1.45; }
+    .note-box.is-warn { border-left-color: var(--sig-medium); }
+    .note-box.is-neutral { border-left-color: var(--ink-slate); }
+
+    .insp-footer { padding-top: 12px; border-top: 1px solid var(--line-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .modal-backdrop { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.72); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .dialog-card { width: 100%; max-width: 460px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .dialog-title { font-size: 16px; font-weight: 500; }
+    .dialog-body { font-size: 13px; color: var(--ink-silver); line-height: 1.5; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12px; font-weight: 500; color: var(--ink-silver); }
+    .text-input { height: 34px; width: 100%; background-color: var(--bg-well); border: 1px solid var(--line-interactive); border-radius: 6px; padding: 0 10px; color: var(--ink-chalk); font-family: var(--font-mono); font-size: 12px; }
+    .attest-row { display: flex; align-items: flex-start; gap: 9px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: var(--ink-silver); cursor: pointer; }
+    .attest-row input { margin-top: 2px; accent-color: var(--accent-cobalt); }
+    .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; top: 0; left: 0; width: 228px; transform: translateX(-100%); transition: transform 220ms var(--ease-spring); }
+      .sidebar.is-open { transform: translateX(0); }
+      .sidebar-backdrop.is-open { display: block; }
+      .hamburger-btn { display: inline-flex; }
+      .split-58-42 { grid-template-columns: 1fr; }
+      .inspector { position: static; }
+    }
+    @media (max-width: 767px) {
+      .top-header { padding: 0 16px; }
+      .canvas-body { padding: 20px 16px 40px; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <div>
+        <div class="ws-head">
+          <span class="ws-mark"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2.5" stroke="#4B83F2" stroke-width="1.5"></rect><path d="M5.5 8.2L7.2 9.9L10.8 6.3" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+          <span class="ws-title">Veridian Security</span>
+        </div>
+        <nav class="nav-list">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="nav-link">Overview</a>
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="nav-link"><span>Projects</span><span class="nav-count">3</span></a>
+          <a href="../website-audit-scans/WebsiteAuditScans.html" class="nav-link"><span>Scans</span><span class="nav-count">1</span></a>
+          <a href="../website-audit-findings/WebsiteAuditFindings.html" class="nav-link"><span>Findings</span><span class="nav-count">14</span></a>
+          <a href="../website-audit-reports/WebsiteAuditReports.html" class="nav-link">Reports</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <a href="#" class="nav-link is-active" aria-current="page">Integrations</a>
+        <a href="../website-audit-developer-api/WebsiteAuditDeveloperApi.html" class="nav-link">Developer &amp; API</a>
+        <a href="../website-audit-settings/WebsiteAuditSettings.html" class="nav-link">Settings</a>
+        <div class="principal-row"><span class="avatar">RR</span><span style="font-size: 13px; color: var(--ink-silver);">Raghul Raja</span></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open navigation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg></button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Veridian Security</span><span style="color: var(--ink-slate);">/</span>
+            <span class="bc-current">Integrations</span>
+          </nav>
+        </div>
+      </header>
+
+      <main class="canvas-body">
+        <section class="masthead">
+          <div>
+            <h1 class="page-h1">Integrations</h1>
+            <p class="page-sub">Least-privilege source, database catalog, and contract connectors for deep-mode audits.</p>
+          </div>
+          <div class="masthead-actions">
+            <a href="../website-audit-trust/WebsiteAuditTrust.html" class="btn-secondary">Security &amp; KMS policy</a>
+            <button type="button" class="btn-primary" id="open-connect-modal-btn">+ Connect source</button>
+          </div>
+        </section>
+
+        <div class="summary-bar">
+          <div class="summary-items">
+            <span class="summary-item"><strong id="active-sources-count">3 / 5</strong> active sources</span>
+            <span class="summary-item"><strong>0</strong> write privileges</span>
+            <span class="summary-item">Custody: <strong>KMS opaque</strong></span>
+            <span class="summary-item">Coverage gap: <strong>OpenAPI unlinked on Veridian Checkout</strong></span>
+          </div>
+        </div>
+
+        <div class="filter-strip">
+          <div class="filter-left">
+            <input type="search" id="conn-search-input" class="search-input" placeholder="Filter connector, repo, or project..." aria-label="Filter connectors">
+            <div class="tab-row" role="tablist" aria-label="Connector categories">
+              <button type="button" class="tab-btn is-active" data-type="all" id="tab-all">All (5)</button>
+              <button type="button" class="tab-btn" data-type="git" id="tab-git">Git SAST (1)</button>
+              <button type="button" class="tab-btn" data-type="db" id="tab-db">DB Catalog (1)</button>
+              <button type="button" class="tab-btn" data-type="openapi" id="tab-openapi">OpenAPI (2)</button>
+              <button type="button" class="tab-btn" data-type="auth" id="tab-auth">Test Auth (1)</button>
+            </div>
+          </div>
+          <select id="proj-filter" class="select-input" aria-label="Filter by project">
+            <option value="all">All projects</option>
+            <option value="Veridian Checkout">Veridian Checkout</option>
+            <option value="Veridian Core API">Veridian Core API</option>
+          </select>
+        </div>
+
+        <section class="split-58-42">
+          <div class="table-wrap">
+            <table class="data-table" aria-label="Connector registry">
+              <thead>
+                <tr>
+                  <th>Connector &amp; binding</th>
+                  <th>Project</th>
+                  <th>Least-privilege scope</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="conn-table-body"></tbody>
+            </table>
+          </div>
+
+          <aside class="inspector" aria-label="Connector inspector">
+            <div class="insp-head">
+              <div class="insp-top">
+                <span class="micro">Connector inspector</span>
+                <span id="insp-status-pill" class="status-pill"></span>
+              </div>
+              <h2 class="insp-title" id="insp-name">PostgreSQL Catalog &amp; RLS</h2>
+              <div class="insp-sub" id="insp-sub">prod-checkout-ro · Veridian Checkout · conn_88a2</div>
+            </div>
+
+            <div class="kv-well" id="insp-kms-well"></div>
+            <div class="probe-well" id="health-probe-well" hidden></div>
+            <div class="note-box" id="insp-entitlement"></div>
+
+            <div class="insp-footer">
+              <button type="button" class="btn-secondary" id="test-conn-btn">Test connection</button>
+              <button type="button" class="btn-danger" id="open-revoke-conn-btn">Disconnect &amp; purge</button>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Connect Source Modal -->
+  <div class="modal-backdrop" id="connect-modal-backdrop" hidden>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="connect-dialog-title">
+      <h2 class="dialog-title" id="connect-dialog-title">Connect read-only source</h2>
+      <div class="form-field">
+        <label for="conn-type-select" class="field-label">Connector type</label>
+        <select id="conn-type-select" class="select-input" style="width:100%;">
+          <option value="git">GitHub Repository (Commit-Pinned SAST)</option>
+          <option value="db">PostgreSQL Catalog (Read-Only RLS)</option>
+          <option value="openapi">OpenAPI 3.1 Specification</option>
+          <option value="auth">API Test Identity &amp; Seeded Object IDs</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="conn-proj-select" class="field-label">Target project</label>
+        <select id="conn-proj-select" class="select-input" style="width:100%;">
+          <option value="Veridian Checkout">Veridian Checkout</option>
+          <option value="Veridian Core API">Veridian Core API</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="conn-endpoint-input" class="field-label">Endpoint or repository identifier</label>
+        <input type="text" id="conn-endpoint-input" class="text-input" value="veridian/billing-service">
+      </div>
+      <div class="form-field" id="db-schema-field" hidden>
+        <label for="db-schemas-input" class="field-label">Permitted read-only schemas (allowlist)</label>
+        <input type="text" id="db-schemas-input" class="text-input" value="public, billing (pg_catalog metadata only)">
+      </div>
+      <div class="form-field" id="auth-seeded-field" hidden>
+        <label for="auth-seeded-input" class="field-label">Test role &amp; seeded synthetic object IDs (BOLA/IDOR)</label>
+        <input type="text" id="auth-seeded-input" class="text-input" value="role=viewer · seeded_ids=ord_test_01,ord_test_02">
+      </div>
+      <label class="attest-row">
+        <input type="checkbox" id="conn-attest-cb">
+        <span>I confirm this credential grants strictly read-only metadata/source access with zero production write privileges and will be stored as an opaque KMS reference.</span>
+      </label>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="connect-cancel-btn">Cancel</button>
+        <button type="button" class="btn-primary" id="connect-save-btn" disabled>Save &amp; verify</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disconnect Modal -->
+  <div class="modal-backdrop" id="revoke-modal-backdrop" hidden>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="revoke-dialog-title">
+      <h2 class="dialog-title" id="revoke-dialog-title">Disconnect &amp; purge KMS secret?</h2>
+      <p class="dialog-body">The opaque KMS credential reference will be permanently destroyed. Historical frozen reports remain intact, and future scans will mark dependent deep engines as <span class="mono" style="color:var(--ink-chalk);">not_tested</span>.</p>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" id="revoke-cancel-btn">Keep connected</button>
+        <button type="button" class="btn-danger" id="revoke-confirm-btn" style="height:32px;padding:0 13px;">Purge credential</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var CONNECTORS = [
+        { id: 'conn_41c0', type: 'git', name: 'GitHub Repository', binding: 'veridian/checkout · @a81c4f2', project: 'Veridian Checkout', scope: 'contents:read · commit-pinned', status: 'Connected', kmsRef: 'kms://veridian/prod/conn_41c0 ([REDACTED])', privScope: 'contents:read, metadata:read (no write)', mutationGuard: 'Ephemeral shallow clone · 0 push/PR perms', transport: 'TLS 1.3 · GitHub App installation token', lastCheck: '2026-12-15 13:55 UTC (exit 0 · 118ms)', entitlement: 'Unlocks Static SAST & Dependency SCA engines in Deep Mode. Revoking immediately marks future SAST checks as not_tested.', probeMsg: 'Verified: Read-only commit-pinned clone confirmed (contents:read only, 0 write scopes).' },
+        { id: 'conn_88a2', type: 'db', name: 'PostgreSQL Catalog & RLS', binding: 'prod-checkout-ro · SSL verify-full', project: 'Veridian Checkout', scope: 'pg_catalog & information_schema', status: 'Connected', kmsRef: 'kms://veridian/prod/conn_88a2 ([REDACTED])', privScope: 'SELECT pg_catalog, information_schema only', mutationGuard: 'Zero DML/DDL · 0 customer rows read', transport: 'SSL verify-full · DNS-pinned egress', lastCheck: '2026-12-15 14:10 UTC (exit 0 · 42ms)', entitlement: 'Unlocks DB Catalog & RLS Review engine in Deep Mode. Revoking immediately marks future DB checks as not_tested.', probeMsg: 'Verified: Read-only catalog access confirmed (0 write grants, SSL verify-full).' },
+        { id: 'conn_62e9', type: 'openapi', name: 'OpenAPI 3.1 Contract', binding: 'openapi.v3.1.yaml · SHA-256 pinned', project: 'Veridian Core API', scope: 'Schema & authz drift rules', status: 'Connected', kmsRef: 'kms://veridian/prod/conn_62e9 ([REDACTED])', privScope: 'Artifact read-only · SHA-256 verified', mutationGuard: 'Static contract parser · 0 live mutations', transport: 'Signed artifact store (TLS 1.3)', lastCheck: '2026-12-15 14:02 UTC (exit 0 · 19ms)', entitlement: 'Unlocks OpenAPI Contract & Schema Drift engine in Deep Mode for Veridian Core API.', probeMsg: 'Verified: OpenAPI 3.1 spec checksum validated (48 endpoints indexed).' },
+        { id: 'conn_19b4', type: 'openapi', name: 'OpenAPI 3.1 Contract', binding: 'payments.veridian.dev · No spec', project: 'Veridian Checkout', scope: 'Required for API engine', status: 'Unlinked', kmsRef: 'Unassigned (No spec uploaded)', privScope: 'Pending schema upload', mutationGuard: 'N/A', transport: 'N/A', lastCheck: 'Never verified', entitlement: 'OpenAPI Contract Drift engine is currently marked not_tested for Veridian Checkout until a spec is linked.', probeMsg: 'Unlinked: Upload or link an OpenAPI 3.1 specification to enable contract verification.' },
+        { id: 'conn_07d1', type: 'auth', name: 'Seeded Test Identity', binding: 'checkout-staging-ro · RBAC viewer', project: 'Veridian Checkout', scope: 'Low-priv auth test profile', status: 'Disabled', kmsRef: 'kms://veridian/staging/conn_07d1 ([REDACTED])', privScope: 'Synthetic viewer role (staging only)', mutationGuard: 'GET/HEAD only · Prod egress blocked', transport: 'Session cookie jar (ephemeral)', lastCheck: '2026-12-11 09:20 UTC (disabled by owner)', entitlement: 'Optional connector for authenticated route discovery in staging. Disabled connectors leave Public Mode unaffected.', probeMsg: 'Disabled: Enable this test identity in Scan Setup to run authenticated staging probes.' }
+      ];
+
+      var selectedId = 'conn_88a2', activeType = 'all', activeProject = 'all', searchQuery = '';
+
+      function statusColor(status) {
+        if (status === 'Connected') return 'var(--sig-verified)';
+        if (status === 'Unlinked') return 'var(--sig-medium)';
+        if (status === 'Revoked') return 'var(--sig-critical)';
+        return 'var(--ink-slate)';
+      }
+
+      function renderStatusPill(el, status) {
+        el.innerHTML = '<span class="status-dot" style="background:' + statusColor(status) + '"></span><span style="color:' + statusColor(status) + '">' + status + '</span>';
+      }
+
+      function getFilteredNonTab() {
+        var q = searchQuery.trim().toLowerCase();
+        return CONNECTORS.filter(function (c) {
+          var okProj = activeProject === 'all' || c.project === activeProject;
+          var okQ = !q || (c.name + ' ' + c.binding + ' ' + c.project + ' ' + c.id).toLowerCase().indexOf(q) !== -1;
+          return okProj && okQ;
+        });
+      }
+
+      function renderTable() {
+        var base = getFilteredNonTab();
+        document.getElementById('tab-all').textContent = 'All (' + base.length + ')';
+        document.getElementById('tab-git').textContent = 'Git SAST (' + base.filter(function (c) { return c.type === 'git'; }).length + ')';
+        document.getElementById('tab-db').textContent = 'DB Catalog (' + base.filter(function (c) { return c.type === 'db'; }).length + ')';
+        document.getElementById('tab-openapi').textContent = 'OpenAPI (' + base.filter(function (c) { return c.type === 'openapi'; }).length + ')';
+        document.getElementById('tab-auth').textContent = 'Test Auth (' + base.filter(function (c) { return c.type === 'auth'; }).length + ')';
+        document.getElementById('active-sources-count').textContent = CONNECTORS.filter(function (c) { return c.status === 'Connected'; }).length + ' / ' + CONNECTORS.length;
+
+        var rows = base.filter(function (c) { return activeType === 'all' || c.type === activeType; });
+        var tbody = document.getElementById('conn-table-body');
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="padding:36px 20px;text-align:center;color:var(--ink-silver);">No connectors match your filters.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map(function (r) {
+          return '<tr class="conn-row' + (r.id === selectedId ? ' is-selected' : '') + '" data-id="' + r.id + '">' +
+            '<td><div style="font-weight:500;color:var(--ink-chalk);">' + r.name + '</div><div class="mono" style="font-size:11px;color:var(--ink-slate);">' + r.binding + '</div></td>' +
+            '<td style="color:var(--ink-silver);">' + r.project + '</td>' +
+            '<td class="mono" style="font-size:11.5px;color:var(--ink-silver);">' + r.scope + '</td>' +
+            '<td><span class="status-pill"><span class="status-dot" style="background:' + statusColor(r.status) + '"></span><span style="color:' + statusColor(r.status) + '">' + r.status + '</span></span></td>' +
+          '</tr>';
+        }).join('');
+        tbody.querySelectorAll('.conn-row').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            selectedId = tr.dataset.id;
+            document.getElementById('health-probe-well').hidden = true;
+            renderTable();
+            renderInspector();
+          });
+        });
+      }
+
+      function renderInspector() {
+        var row = CONNECTORS.find(function (c) { return c.id === selectedId; }) || CONNECTORS[0];
+        renderStatusPill(document.getElementById('insp-status-pill'), row.status);
+        document.getElementById('insp-name').textContent = row.name;
+        document.getElementById('insp-sub').textContent = row.binding + ' · ' + row.project + ' · ' + row.id;
+
+        var pairs = [
+          ['kms_secret_ref', row.kmsRef],
+          ['privilege_scope', row.privScope],
+          ['mutation_guard', row.mutationGuard],
+          ['transport_policy', row.transport],
+          ['last_health_check', row.lastCheck]
+        ];
+        document.getElementById('insp-kms-well').innerHTML = pairs.map(function (p) {
+          return '<div class="kv-row"><span class="kv-k">' + p[0] + '</span><span class="kv-v">' + p[1] + '</span></div>';
+        }).join('');
+
+        var entBox = document.getElementById('insp-entitlement');
+        entBox.className = 'note-box' + (row.status === 'Unlinked' ? ' is-warn' : (row.status === 'Disabled' || row.status === 'Revoked' ? ' is-neutral' : ''));
+        entBox.textContent = row.entitlement;
+
+        var revokeBtn = document.getElementById('open-revoke-conn-btn');
+        revokeBtn.disabled = row.status === 'Revoked' || row.status === 'Unlinked';
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeType = btn.dataset.type;
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          renderTable();
+        });
+      });
+      document.getElementById('conn-search-input').addEventListener('input', function (e) { searchQuery = e.target.value; renderTable(); });
+      document.getElementById('proj-filter').addEventListener('change', function (e) { activeProject = e.target.value; renderTable(); });
+
+      document.getElementById('test-conn-btn').addEventListener('click', function () {
+        var row = CONNECTORS.find(function (c) { return c.id === selectedId; }) || CONNECTORS[0];
+        var well = document.getElementById('health-probe-well');
+        well.hidden = false;
+        well.innerHTML = '<span class="micro">Running read-only probe...</span><div class="shimmer-track"><div class="shimmer-bar"></div></div>';
+        setTimeout(function () {
+          var col = row.status === 'Connected' ? 'var(--sig-verified)' : (row.status === 'Disabled' ? 'var(--ink-silver)' : 'var(--sig-medium)');
+          well.innerHTML = '<span style="color:' + col + '">' + row.probeMsg + '</span>';
+        }, 650);
+      });
+
+      var connectBackdrop = document.getElementById('connect-modal-backdrop');
+      var attestCb = document.getElementById('conn-attest-cb');
+      var saveConnBtn = document.getElementById('connect-save-btn');
+      var typeSel = document.getElementById('conn-type-select');
+      typeSel.addEventListener('change', function () {
+        document.getElementById('db-schema-field').hidden = typeSel.value !== 'db';
+        document.getElementById('auth-seeded-field').hidden = typeSel.value !== 'auth';
+      });
+      attestCb.addEventListener('change', function () { saveConnBtn.disabled = !attestCb.checked; });
+      document.getElementById('open-connect-modal-btn').addEventListener('click', function () { attestCb.checked = false; saveConnBtn.disabled = true; connectBackdrop.hidden = false; });
+      document.getElementById('connect-cancel-btn').addEventListener('click', function () { connectBackdrop.hidden = true; });
+      saveConnBtn.addEventListener('click', function () {
+        var typeVal = typeSel.value;
+        var projVal = document.getElementById('conn-proj-select').value;
+        var endVal = document.getElementById('conn-endpoint-input').value.trim() || 'veridian/billing-service';
+        var newId = 'conn_' + Math.random().toString(16).slice(2, 6);
+        var nameMap = { git: 'GitHub Repository', db: 'PostgreSQL Catalog & RLS', openapi: 'OpenAPI 3.1 Contract', auth: 'Seeded Test Identity' };
+        var scopeMap = { git: 'contents:read · commit-pinned', db: document.getElementById('db-schemas-input').value, openapi: 'Schema & authz drift rules', auth: document.getElementById('auth-seeded-input').value };
+        CONNECTORS.unshift({ id: newId, type: typeVal, name: nameMap[typeVal], binding: endVal + ' · read-only', project: projVal, scope: scopeMap[typeVal], status: 'Connected', kmsRef: 'kms://veridian/prod/' + newId + ' ([REDACTED])', privScope: 'Least-privilege read-only', mutationGuard: 'Zero DML/DDL · 0 mutations', transport: 'TLS 1.3 · DNS-pinned egress', lastCheck: 'Just now (exit 0 · 34ms)', entitlement: 'Unlocks corresponding Deep Mode engine for ' + projVal + '.', probeMsg: 'Verified: Read-only access confirmed (0 write grants).' });
+        selectedId = newId;
+        renderTable();
+        renderInspector();
+        connectBackdrop.hidden = true;
+      });
+
+      var revokeBackdrop = document.getElementById('revoke-modal-backdrop');
+      document.getElementById('open-revoke-conn-btn').addEventListener('click', function () { revokeBackdrop.hidden = false; });
+      document.getElementById('revoke-cancel-btn').addEventListener('click', function () { revokeBackdrop.hidden = true; });
+      document.getElementById('revoke-confirm-btn').addEventListener('click', function () {
+        var row = CONNECTORS.find(function (c) { return c.id === selectedId; });
+        if (row) { row.status = 'Revoked'; row.kmsRef = 'PURGED (KMS key destroyed)'; row.lastCheck = 'Revoked just now by Raghul Raja'; }
+        renderTable();
+        renderInspector();
+        revokeBackdrop.hidden = true;
+      });
+
+      var sidebar = document.getElementById('sidebar'), backdrop = document.getElementById('sidebar-backdrop');
+      document.getElementById('hamburger-btn').addEventListener('click', function () { sidebar.classList.add('is-open'); backdrop.classList.add('is-open'); });
+      backdrop.addEventListener('click', function () { sidebar.classList.remove('is-open'); backdrop.classList.remove('is-open'); });
+
+      renderTable();
+      renderInspector();
+    })();
+  </script>
+
+
+</body></html>

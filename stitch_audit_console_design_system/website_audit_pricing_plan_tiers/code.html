@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Audit — Pricing &amp; Plan Tiers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-verified: #30A46C;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas); color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .micro { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate); }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+
+    /* TOP NAV */
+    .top-nav {
+      position: sticky; top: 0; z-index: 40; height: 56px;
+      background-color: rgba(11, 11, 13, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+    }
+    .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; }
+    .brand-mark { width: 22px; height: 22px; border-radius: 5px; background-color: var(--bg-elevated); border: 1px solid var(--line-interactive); display: inline-flex; align-items: center; justify-content: center; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 13px; color: var(--ink-silver); }
+    .nav-links a:hover, .nav-links a.is-active { color: var(--ink-chalk); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn-primary {
+      height: 34px; padding: 0 14px; border-radius: 6px; background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary:hover { background-color: #FFFFFF; }
+
+    .btn-secondary {
+      height: 34px; padding: 0 13px; border-radius: 6px; background-color: var(--bg-interactive); color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-secondary:hover { background-color: #25262C; }
+
+    /* HERO */
+    .pricing-hero {
+      padding: 56px 0 36px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    }
+    .hero-h1 { font-size: clamp(2rem, 3vw, 2.5rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.12; margin-top: 8px; }
+    .hero-sub { margin-top: 12px; font-size: 15px; color: var(--ink-silver); max-width: 56ch; }
+
+    .cycle-switch {
+      display: inline-flex; padding: 3px; border-radius: 6px;
+      background-color: var(--bg-well); border: 1px solid var(--line-subtle); gap: 2px;
+    }
+    .cycle-btn {
+      height: 28px; padding: 0 12px; border: none; border-radius: 4px; background: transparent;
+      color: var(--ink-silver); font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .cycle-btn.is-active { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+    .save-tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--sig-verified); }
+
+    /* TIER GRID */
+    .tier-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    }
+    .tier-card {
+      background-color: var(--bg-elevated); border: 1px solid var(--line-subtle); border-radius: 8px;
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .tier-card.is-featured { border-color: var(--accent-cobalt); }
+    .tier-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tier-name { font-size: 16px; font-weight: 600; color: var(--ink-chalk); }
+    .tier-badge {
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-cobalt);
+      background: rgba(75, 131, 242, 0.12); border: 1px solid rgba(75, 131, 242, 0.25); border-radius: 4px; padding: 2px 7px;
+    }
+    .tier-price-row { display: flex; align-items: baseline; gap: 6px; margin-top: 12px; }
+    .tier-amount { font-family: var(--font-mono); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+    .tier-period { font-family: var(--font-mono); font-size: 12px; color: var(--ink-slate); }
+    .tier-desc { font-size: 13px; color: var(--ink-silver); margin-top: 8px; }
+
+    .inclusion-list { list-style: none; display: flex; flex-direction: column; gap: 9px; padding-top: 16px; border-top: 1px solid var(--line-subtle); }
+    .inclusion-item { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: var(--ink-silver); }
+
+    /* ENTERPRISE BAND */
+    .enterprise-band {
+      margin-top: 16px; background-color: var(--bg-rail); border: 1px solid var(--line-subtle); border-radius: 8px;
+      padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+
+    /* CAPABILITY MATRIX */
+    .section-block { padding: 64px 0 0; }
+    .sec-h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 18px; }
+    .matrix-scroll { overflow-x: auto; border: 1px solid var(--line-subtle); border-radius: 8px; background-color: var(--bg-elevated); }
+    .spec-table { width: 100%; min-width: 680px; border-collapse: collapse; }
+    .spec-table th {
+      padding: 12px 16px; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--ink-chalk);
+      border-bottom: 1px solid var(--line-subtle); background-color: var(--bg-rail);
+    }
+    .group-row td {
+      padding: 9px 16px; background-color: var(--bg-well); border-bottom: 1px solid var(--line-subtle);
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-slate);
+    }
+    .spec-row td { padding: 12px 16px; border-bottom: 1px solid var(--line-subtle); font-size: 13px; color: var(--ink-silver); }
+    .spec-row td:first-child { color: var(--ink-chalk); }
+    .spec-row:last-child td { border-bottom: none; }
+
+    /* FAQ 40/60 */
+    .faq-grid { display: grid; grid-template-columns: 40fr 60fr; gap: 48px; align-items: start; }
+    .faq-list { border-top: 1px solid var(--line-subtle); }
+    .faq-item { border-bottom: 1px solid var(--line-subtle); }
+    .faq-trigger {
+      width: 100%; padding: 18px 0; background: transparent; border: none; color: var(--ink-chalk);
+      font-family: var(--font-sans); font-size: 14.5px; font-weight: 500; text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer;
+    }
+    .faq-body { padding-bottom: 18px; font-size: 13.5px; color: var(--ink-silver); line-height: 1.6; }
+
+    /* FOOTER */
+    .footer { margin-top: 72px; padding: 36px 0; border-top: 1px solid var(--line-subtle); }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-slate); }
+    .footer-links { display: flex; align-items: center; gap: 20px; }
+    .footer-links a:hover { color: var(--ink-chalk); }
+
+    @media (max-width: 960px) {
+      .tier-grid { grid-template-columns: 1fr; }
+      .faq-grid { grid-template-columns: 1fr; gap: 24px; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a href="../website-audit-landing/WebsiteAuditLanding.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"/>
+            <path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Website Audit</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../website-audit-demo/WebsiteAuditDemo.html">Demo</a>
+        <a href="../website-audit-pricing/WebsiteAuditPricing.html" class="is-active">Pricing</a>
+        <a href="../website-audit-trust/WebsiteAuditTrust.html">Trust Center</a>
+        <a href="../website-audit-security-architecture/WebsiteAuditSecurityArchitecture.html">Security</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="../website-audit-signin/WebsiteAuditSignIn.html" class="btn-secondary">Sign in</a>
+        <a href="../website-audit-signup/WebsiteAuditSignUp.html" class="btn-primary">Start Free Audit</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pricing-hero">
+      <div>
+        <span class="micro">TRANSPARENT CAPACITY &amp; WORKER SLOTS</span>
+        <h1 class="hero-h1">Predictable pricing for security teams</h1>
+        <p class="hero-sub">Every plan includes deterministic retesting, sanitized evidence wells, and full audit logging. Scale by worker concurrency and monthly scan ceiling.</p>
+      </div>
+      <div class="cycle-switch" role="tablist" aria-label="Billing Cycle">
+        <button type="button" class="cycle-btn is-active" data-cycle="monthly">Monthly</button>
+        <button type="button" class="cycle-btn" data-cycle="annual">Annual <span class="save-tag">Save 15%</span></button>
+      </div>
+    </section>
+
+    <section class="tier-grid" aria-label="Plan tiers">
+      <div class="tier-card">
+        <div>
+          <div class="tier-head"><h2 class="tier-name">Free / Sandbox</h2></div>
+          <div class="tier-price-row"><span class="tier-amount" data-price="free">&#8377;0</span><span class="tier-period">/ month</span></div>
+          <p class="tier-desc">Evaluate passive surface checks on a single public target.</p>
+          <ul class="inclusion-list">
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>10 monthly scans &middot; 1 worker slot</span></li>
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>1 monitored project &middot; Public Mode</span></li>
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>7-day evidence retention</span></li>
+          </ul>
+        </div>
+        <a href="../website-audit-signup/WebsiteAuditSignUp.html" class="btn-secondary" style="width:100%;">Start in Sandbox</a>
+      </div>
+
+      <div class="tier-card is-featured">
+        <div>
+          <div class="tier-head">
+            <h2 class="tier-name">Pro Workspace</h2>
+            <span class="tier-badge">Most Popular</span>
+          </div>
+          <div class="tier-price-row"><span class="tier-amount" data-price="pro">&#8377;14,900</span><span class="tier-period">/ month</span></div>
+          <p class="tier-desc">Deep authenticated audits, CI/CD gates, and frozen PDF reports.</p>
+          <ul class="inclusion-list">
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>150 monthly scans &middot; 2 parallel workers</span></li>
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>10 projects &middot; Deep Audit + Auth Mode</span></li>
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>365-day tamper-evident audit log</span></li>
+          </ul>
+        </div>
+        <a href="../website-audit-signup/WebsiteAuditSignUp.html" class="btn-primary" style="width:100%;">Start Pro Trial &rarr;</a>
+      </div>
+
+      <div class="tier-card">
+        <div>
+          <div class="tier-head"><h2 class="tier-name">Team &amp; Agency</h2></div>
+          <div class="tier-price-row"><span class="tier-amount" data-price="team">&#8377;39,900</span><span class="tier-period">/ month</span></div>
+          <p class="tier-desc">Multi-tenant client isolation, custom share TTLs, and 5 parallel workers.</p>
+          <ul class="inclusion-list">
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>600 monthly scans &middot; 5 parallel workers</span></li>
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>40 projects &middot; Client isolation</span></li>
+            <li class="inclusion-item"><span style="color:var(--sig-verified);">&#10003;</span><span>Passphrase-gated guest reports</span></li>
+          </ul>
+        </div>
+        <a href="../website-audit-upgrade-plan/WebsiteAuditUpgradePlan.html" class="btn-secondary" style="width:100%;">Upgrade to Team</a>
+      </div>
+    </section>
+
+    <section class="enterprise-band">
+      <div>
+        <div style="font-size:15px;font-weight:600;">Enterprise Dedicated</div>
+        <div style="font-size:13px;color:var(--ink-silver);">Dedicated isolated worker pools, SAML/SSO enforcement, BYOK KMS, and custom SLA.</div>
+      </div>
+      <a href="../website-audit-trust/WebsiteAuditTrust.html" class="btn-secondary">Contact Security Procurement</a>
+    </section>
+
+    <section class="section-block">
+      <h2 class="sec-h2">Technical Capability &amp; Quota Matrix</h2>
+      <div class="matrix-scroll">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Free / Sandbox</th>
+              <th>Pro Workspace</th>
+              <th>Team &amp; Agency</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="4">Execution &amp; Concurrency</td></tr>
+            <tr class="spec-row"><td>Monthly Scan Runs</td><td class="mono">10</td><td class="mono">150</td><td class="mono">600</td></tr>
+            <tr class="spec-row"><td>Parallel Worker Slots</td><td class="mono">1</td><td class="mono">2</td><td class="mono">5</td></tr>
+            <tr class="spec-row"><td>Deep Authenticated Mode</td><td>—</td><td>Included</td><td>Included</td></tr>
+            <tr class="group-row"><td colspan="4">Governance &amp; Proof</td></tr>
+            <tr class="spec-row"><td>Compatible Retest Verification</td><td>Included</td><td>Included</td><td>Included</td></tr>
+            <tr class="spec-row"><td>CI/CD Release Gates</td><td>—</td><td>Included</td><td>Included</td></tr>
+            <tr class="spec-row"><td>Audit Log Retention</td><td class="mono">7 days</td><td class="mono">365 days</td><td class="mono">365 days</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="faq-grid">
+        <div>
+          <span class="micro">ENGINEERING FAQ</span>
+          <h2 class="sec-h2" style="margin-top:8px;">Questions on metering &amp; safety</h2>
+          <p style="font-size:13.5px;color:var(--ink-silver);">How scan runs, compatible retests, and domain verification limits work.</p>
+        </div>
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="true">
+              <span>Do compatible retests count against monthly scan quota?</span>
+              <span class="mono">+</span>
+            </button>
+            <div class="faq-body">No. Targeted single-finding verification retests run on a dedicated fast lane and do not consume your monthly full-scan allocation.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span>Can we enforce non-destructive read-only scanning?</span>
+              <span class="mono">+</span>
+            </button>
+            <div class="faq-body" hidden>Yes. All 15 engines operate in strict non-destructive mode by default, respecting scope exclusions and rate-limit ceilings.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Website Audit</span>
+      <div class="footer-links">
+        <a href="../website-audit-trust/WebsiteAuditTrust.html">Trust Center</a>
+        <a href="../website-audit-security-architecture/WebsiteAuditSecurityArchitecture.html">Security</a>
+        <a href="../website-audit-privacy/WebsiteAuditPrivacy.html">Privacy</a>
+        <a href="../website-audit-terms/WebsiteAuditTerms.html">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var prices = {
+        monthly: { free: '\u20B90', pro: '\u20B914,900', team: '\u20B939,900' },
+        annual: { free: '\u20B90', pro: '\u20B912,665', team: '\u20B933,915' }
+      };
+      document.querySelectorAll('.cycle-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.cycle-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          var c = btn.dataset.cycle;
+          Object.keys(prices[c]).forEach(function (k) {
+            document.querySelector('[data-price="' + k + '"]').textContent = prices[c][k];
+          });
+        });
+      });
+      document.querySelectorAll('.faq-trigger').forEach(function (trig) {
+        trig.addEventListener('click', function () {
+          var body = trig.nextElementSibling;
+          var exp = trig.getAttribute('aria-expanded') === 'true';
+          trig.setAttribute('aria-expanded', String(!exp));
+          body.hidden = exp;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1440, initial-scale=1.0" />
+  <title>Website Audit — Obsidian Specular Design System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --l0-canvas: #09090B;
+      --l1-base: #101012;
+      --l2-elevated: #17171A;
+      --l3-interactive: #202024;
+
+      --hairline: rgba(255, 255, 255, 0.07);
+      --hairline-strong: rgba(255, 255, 255, 0.12);
+      --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --specular-subtle: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --shadow-grounded: 0 14px 34px -10px rgba(0, 0, 0, 0.72);
+
+      --ink-chalk: #FAFAFA;
+      --ink-silver: #A1A1AA;
+      --ink-ash: #63636E;
+
+      --accent-blue: #3B82F6;
+
+      --stat-critical: #FB7185;
+      --stat-high: #FB923C;
+      --stat-medium: #FBBF24;
+      --stat-low: #60A5FA;
+      --stat-info: #A1A1AA;
+      --stat-verified: #34D399;
+      --stat-nottested: #71717A;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --r-outer: 12px;
+      --r-inner: 8px;
+      --r-control: 6px;
+      --r-tag: 4px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1440px;
+      background-color: var(--l0-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .micro {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-ash);
+    }
+
+    .artboard {
+      width: 1440px;
+      padding: 56px;
+      background-color: var(--l0-canvas);
+      background-image: radial-gradient(ellipse 900px 320px at 50% 0%, rgba(255, 255, 255, 0.025) 0%, rgba(9, 9, 11, 0) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    /* 1. MINIMAL ARCHITECTURAL MASTHEAD */
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .masthead-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--r-inner);
+      background-color: var(--l2-elevated);
+      border: 1px solid var(--hairline-strong);
+      box-shadow: var(--specular-top), 0 6px 16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--ink-chalk);
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-ash);
+      margin-top: 2px;
+    }
+
+    .masthead-stamps {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .stamp {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--ink-silver);
+    }
+
+    /* Section Header */
+    .section-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink-chalk);
+    }
+
+    /* 2. HERO VISUAL SHOWCASE (58/42 Split) */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 58fr 42fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .machined-panel {
+      background-color: var(--l1-base);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-outer);
+      padding: 20px;
+      box-shadow: var(--specular-top), var(--shadow-grounded);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    /* Stepped Architectural Plates */
+    .plates-stage {
+      position: relative;
+      height: 256px;
+      background-color: var(--l0-canvas);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-inner);
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .plate {
+      position: absolute;
+      border-radius: var(--r-inner);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 32px -6px rgba(0, 0, 0, 0.8);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .plate-l0 {
+      inset: 14px 16px 14px 16px;
+      background-color: #09090B;
+      box-shadow: none;
+      border: 1px dashed rgba(255, 255, 255, 0.09);
+    }
+
+    .plate-l1 {
+      top: 46px;
+      left: 36px;
+      right: 28px;
+      bottom: 20px;
+      background-color: #101012;
+    }
+
+    .plate-l2 {
+      top: 86px;
+      left: 60px;
+      right: 40px;
+      bottom: 26px;
+      background-color: #17171A;
+    }
+
+    .plate-l3 {
+      top: 126px;
+      left: 84px;
+      right: 52px;
+      bottom: 32px;
+      background-color: #202024;
+      border-color: rgba(255, 255, 255, 0.11);
+      align-items: center;
+    }
+
+    .plate-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+    }
+
+    .plate-hex {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-silver);
+    }
+
+    .swatch-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .mini-swatch {
+      background-color: var(--l2-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-inner);
+      box-shadow: var(--specular-subtle);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    /* Living Component Specimen */
+    .specimen-card {
+      background-color: var(--l1-base);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-outer);
+      padding: 12px;
+      box-shadow: var(--specular-top), var(--shadow-grounded);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .specimen-inner {
+      background-color: var(--l2-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-inner);
+      box-shadow: var(--specular-subtle);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .specimen-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metrics-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-box {
+      background-color: var(--l1-base);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-control);
+      padding: 10px 12px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+      margin-top: 2px;
+    }
+
+    .finding-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background-color: var(--l3-interactive);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-control);
+      box-shadow: var(--specular-subtle);
+    }
+
+    .code-well {
+      background-color: var(--l0-canvas);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-control);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-silver);
+    }
+
+    .specimen-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    /* Buttons */
+    .btn-chalk {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--r-control);
+      background: linear-gradient(180deg, #FFFFFF 0%, #E8E8EC 100%);
+      color: #09090B;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: default;
+    }
+
+    .btn-machined {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--r-control);
+      background-color: var(--l2-elevated);
+      color: var(--ink-chalk);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.45);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: default;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: var(--r-tag);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.25;
+      border: 1px solid transparent;
+    }
+
+    .b-critical { color: #FB7185; background: rgba(251, 113, 133, 0.10); border-color: rgba(251, 113, 133, 0.24); }
+    .b-high { color: #FB923C; background: rgba(251, 146, 60, 0.10); border-color: rgba(251, 146, 60, 0.24); }
+    .b-medium { color: #FBBF24; background: rgba(251, 191, 36, 0.10); border-color: rgba(251, 191, 36, 0.24); }
+    .b-low { color: #60A5FA; background: rgba(96, 165, 250, 0.10); border-color: rgba(96, 165, 250, 0.24); }
+    .b-info { color: #A1A1AA; background: rgba(161, 161, 170, 0.10); border-color: rgba(161, 161, 170, 0.24); }
+    .b-verified { color: #34D399; background: rgba(52, 211, 153, 0.10); border-color: rgba(52, 211, 153, 0.24); }
+    .b-nottested { color: #A1A1AA; background: rgba(113, 113, 122, 0.10); border: 1px dashed rgba(113, 113, 122, 0.36); }
+    .b-neutral { color: #A1A1AA; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.10); }
+
+    /* 3. TYPOGRAPHY & FOUR ORTHOGONAL TAXONOMIES (45/55 Split) */
+    .split-45-55 {
+      display: grid;
+      grid-template-columns: 45fr 55fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .type-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 142px;
+      align-items: baseline;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .type-row:last-child {
+      border-bottom: none;
+    }
+
+    .type-meta {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-ash);
+      text-align: right;
+    }
+
+    .tax-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tax-row {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .tax-row:first-child {
+      padding-top: 4px;
+    }
+
+    .tax-row:last-child {
+      border-bottom: none;
+    }
+
+    .tax-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-chalk);
+    }
+
+    .tax-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-ash);
+    }
+
+    .badge-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    /* 4. TACTILE 9-STATE COMPONENT STUDIO */
+    .studio-rail {
+      background-color: var(--l1-base);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-outer);
+      box-shadow: var(--specular-top), var(--shadow-grounded);
+      overflow: hidden;
+    }
+
+    .rail-band {
+      padding: 20px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rail-band:last-child {
+      border-bottom: none;
+    }
+
+    .rail-6col {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+
+    .rail-4col {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .rail-3col {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1.05fr;
+      gap: 14px;
+    }
+
+    .state-slot {
+      background-color: var(--l2-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-inner);
+      box-shadow: var(--specular-subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-chalk.is-hover {
+      background: linear-gradient(180deg, #FFFFFF 0%, #D4D4D8 100%);
+    }
+    .btn-machined.is-hover {
+      background-color: var(--l3-interactive);
+    }
+
+    .btn-chalk.is-pressed,
+    .btn-machined.is-pressed {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-chalk.is-focus,
+    .btn-machined.is-focus {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .btn-chalk.is-disabled,
+    .btn-machined.is-disabled {
+      opacity: 0.4;
+    }
+
+    /* Recessed Form Inputs */
+    .well-input {
+      height: 34px;
+      padding: 0 10px;
+      background-color: var(--l0-canvas);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--r-control);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-chalk);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .well-input.is-focus {
+      border-color: var(--accent-blue);
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .well-input.is-valid {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    .well-input.is-error {
+      border-color: rgba(251, 113, 133, 0.65);
+      background-color: rgba(251, 113, 133, 0.05);
+    }
+
+    /* Skeleton & Async */
+    .skel-box {
+      background-color: var(--l0-canvas);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-control);
+      overflow: hidden;
+    }
+
+    .skel-r {
+      display: grid;
+      grid-template-columns: 84px 58px 1fr 62px;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .skel-r:last-child {
+      border-bottom: none;
+    }
+
+    .skel-bar {
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #17171A 0%, #222227 50%, #17171A 100%);
+    }
+
+    .empty-well {
+      flex: 1;
+      background-color: var(--l0-canvas);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-control);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .error-bar {
+      flex: 1;
+      background-color: rgba(251, 113, 133, 0.06);
+      border: 1px solid rgba(251, 113, 133, 0.22);
+      border-left: 2px solid #FB7185;
+      border-radius: var(--r-control);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="artboard">
+    <!-- 1. MINIMAL ARCHITECTURAL MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="2" stroke="#FAFAFA" stroke-width="1.3"/>
+            <path d="M5 8H11M8 5V11" stroke="#3B82F6" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Website Audit</h1>
+          <p class="brand-sub">Design System &amp; Optical Tokens · v1.1</p>
+        </div>
+      </div>
+      <div class="masthead-stamps">
+        <span class="stamp">OKLCH NEUTRAL</span>
+        <span class="stamp">GEIST + MONO</span>
+        <span class="stamp">SPECULAR DEPTH</span>
+      </div>
+    </header>
+
+    <!-- 2. HERO VISUAL SHOWCASE — SURFACE DEPTH & LIVE SPECIMEN -->
+    <section class="section-wrap">
+      <div class="section-head">
+        <h2 class="section-title">Machined Surface &amp; Living Specimen</h2>
+        <span class="micro">Achromatic Obsidian · 1px Top Specular Light Catch</span>
+      </div>
+
+      <div class="hero-grid">
+        <!-- Left 58%: Machined Surface & Elevation Architecture -->
+        <div class="machined-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="micro" style="color: var(--ink-silver);">Machined Surface &amp; Elevation Architecture</span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-ash);">inset 0 1px 0 rgba(255,255,255,0.07)</span>
+          </div>
+
+          <div class="plates-stage">
+            <div class="plate plate-l0">
+              <span class="plate-tag">L0 · Deep Canvas</span>
+              <span class="plate-hex">#09090B</span>
+            </div>
+            <div class="plate plate-l1">
+              <span class="plate-tag">L1 · Base Surface</span>
+              <span class="plate-hex">#101012</span>
+            </div>
+            <div class="plate plate-l2">
+              <span class="plate-tag">L2 · Elevated Surface</span>
+              <span class="plate-hex">#17171A</span>
+            </div>
+            <div class="plate plate-l3">
+              <span class="plate-tag">L3 · Interactive Surface (Top Specular + Grounded Shadow)</span>
+              <span class="plate-hex">#202024</span>
+            </div>
+          </div>
+
+          <div class="swatch-strip">
+            <div class="mini-swatch">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mini-dot" style="background: #FAFAFA;"></span>
+                <span style="font-size: 12px; font-weight: 500;">Chalk</span>
+              </div>
+              <span class="mono" style="font-size: 11px; color: var(--ink-silver);">#FAFAFA</span>
+            </div>
+            <div class="mini-swatch">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mini-dot" style="background: #A1A1AA;"></span>
+                <span style="font-size: 12px; font-weight: 500;">Silver</span>
+              </div>
+              <span class="mono" style="font-size: 11px; color: var(--ink-silver);">#A1A1AA</span>
+            </div>
+            <div class="mini-swatch">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mini-dot" style="background: #63636E;"></span>
+                <span style="font-size: 12px; font-weight: 500;">Ash</span>
+              </div>
+              <span class="mono" style="font-size: 11px; color: var(--ink-silver);">#63636E</span>
+            </div>
+            <div class="mini-swatch">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mini-dot" style="background: #3B82F6;"></span>
+                <span style="font-size: 12px; font-weight: 500;">Focus</span>
+              </div>
+              <span class="mono" style="font-size: 11px; color: var(--ink-silver);">#3B82F6</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 42%: Living Component Specimen -->
+        <div class="specimen-card">
+          <div class="specimen-inner">
+            <div class="specimen-header">
+              <div>
+                <div class="micro">Target Origin</div>
+                <div class="mono" style="font-size: 14px; font-weight: 500; color: var(--ink-chalk); margin-top: 2px;">payments.veridian.dev</div>
+              </div>
+              <span class="badge b-verified">
+                <svg width="6" height="6" viewBox="0 0 8 8"><path d="M1.2 4.2L3 6L6.8 2" stroke="#34D399" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+                Confirmed
+              </span>
+            </div>
+
+            <div class="metrics-pair">
+              <div class="metric-box">
+                <div class="micro">Risk Score</div>
+                <div class="metric-val">72.4</div>
+              </div>
+              <div class="metric-box">
+                <div class="micro">Coverage</div>
+                <div class="metric-val">94.8% <span style="font-size: 12px; color: var(--ink-silver);">(14/15)</span></div>
+              </div>
+            </div>
+
+            <div class="finding-row">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mono" style="font-size: 12px; font-weight: 500; color: var(--accent-blue);">SEC-CSP-002</span>
+                <span style="font-size: 12px; color: var(--ink-chalk);">Missing Content-Security-Policy</span>
+              </div>
+              <span class="badge b-high">
+                <svg width="6" height="6" viewBox="0 0 6 6"><polygon points="3,0.5 6,5.5 0,5.5" fill="#FB923C"/></svg>
+                High
+              </span>
+            </div>
+
+            <div class="code-well">
+              <div><span style="color: var(--ink-ash);">1</span> &nbsp;HTTP/2 200 OK</div>
+              <div><span style="color: var(--ink-ash);">2</span> &nbsp;x-frame-options: SAMEORIGIN</div>
+              <div><span style="color: var(--ink-ash);">3</span> &nbsp;Authorization: <span style="color: #FBBF24;">[REDACTED]</span></div>
+            </div>
+
+            <div class="specimen-footer">
+              <span class="badge b-nottested">
+                <svg width="6" height="6" viewBox="0 0 6 6"><line x1="0.5" y1="3" x2="5.5" y2="3" stroke="#71717A" stroke-width="1.4" stroke-dasharray="1.5 1.5"/></svg>
+                DB RLS: Not Tested
+              </span>
+              <button type="button" class="btn-chalk">Request Retest</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TYPOGRAPHY & FOUR ORTHOGONAL TAXONOMIES (45/55 Split) -->
+    <section class="section-wrap">
+      <div class="section-head">
+        <h2 class="section-title">Typography &amp; Four Orthogonal Taxonomies</h2>
+        <span class="micro">Geist 500/600 Discipline · Independent Status Axes</span>
+      </div>
+
+      <div class="split-45-55">
+        <!-- Left 45%: Refined Geist Type Scale -->
+        <div>
+          <div class="type-row">
+            <span class="micro">Display</span>
+            <span style="font-size: 34px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1;">Audit Console</span>
+            <span class="type-meta">34px · 500 · -0.03em</span>
+          </div>
+          <div class="type-row">
+            <span class="micro">Section</span>
+            <span style="font-size: 20px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25;">Surface Posture</span>
+            <span class="type-meta">20px · 500 · -0.02em</span>
+          </div>
+          <div class="type-row">
+            <span class="micro">UI Label</span>
+            <span style="font-size: 14px; font-weight: 500; color: var(--ink-chalk);">Header Verification Rule</span>
+            <span class="type-meta">14px · 500 · 0em</span>
+          </div>
+          <div class="type-row">
+            <span class="micro">Body</span>
+            <span style="font-size: 14px; font-weight: 400; color: var(--ink-silver);">Edge telemetry captured across 14 regions.</span>
+            <span class="type-meta">14px · 400 · 0em</span>
+          </div>
+          <div class="type-row">
+            <span class="micro">Micro</span>
+            <span class="micro" style="color: var(--ink-silver);">EVIDENCE ARTIFACT · SANITIZED</span>
+            <span class="type-meta">11px · 500 · +0.06em</span>
+          </div>
+          <div class="type-row">
+            <span class="micro">Telemetry</span>
+            <span class="mono" style="font-size: 12.5px; color: var(--ink-chalk);">SEC-CSP-002 · 94.8% · 142ms</span>
+            <span class="type-meta">12.5px · tabular</span>
+          </div>
+        </div>
+
+        <!-- Right 55%: Clean Borderless Hairline Rows -->
+        <div class="tax-list">
+          <div class="tax-row">
+            <div>
+              <div class="tax-label">Severity</div>
+              <div class="tax-sub">Impact magnitude</div>
+            </div>
+            <div class="badge-wrap">
+              <span class="badge b-critical"><svg width="6" height="6" viewBox="0 0 6 6"><polygon points="3,0 6,3 3,6 0,3" fill="#FB7185"/></svg>Critical</span>
+              <span class="badge b-high"><svg width="6" height="6" viewBox="0 0 6 6"><polygon points="3,0.5 6,5.5 0,5.5" fill="#FB923C"/></svg>High</span>
+              <span class="badge b-medium"><svg width="6" height="6" viewBox="0 0 6 6"><rect x="0.5" y="0.5" width="5" height="5" fill="#FBBF24"/></svg>Medium</span>
+              <span class="badge b-low"><svg width="6" height="6" viewBox="0 0 6 6"><circle cx="3" cy="3" r="2.7" fill="#60A5FA"/></svg>Low</span>
+              <span class="badge b-info"><svg width="6" height="6" viewBox="0 0 6 6"><circle cx="3" cy="3" r="2.2" stroke="#A1A1AA" stroke-width="1.2" fill="none"/></svg>Informational</span>
+            </div>
+          </div>
+
+          <div class="tax-row">
+            <div>
+              <div class="tax-label">Verification</div>
+              <div class="tax-sub">Evidence state</div>
+            </div>
+            <div class="badge-wrap">
+              <span class="badge b-verified"><svg width="6" height="6" viewBox="0 0 8 8"><path d="M1.2 4.2L3 6L6.8 2" stroke="#34D399" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>Confirmed</span>
+              <span class="badge b-low"><svg width="6" height="6" viewBox="0 0 6 6"><circle cx="3" cy="3" r="2.4" fill="#60A5FA"/></svg>Likely</span>
+              <span class="badge b-medium"><svg width="6" height="6" viewBox="0 0 6 6"><circle cx="3" cy="3" r="2.2" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="1.5 1.5" fill="none"/></svg>Potential</span>
+              <span class="badge b-info"><svg width="6" height="6" viewBox="0 0 6 6"><path d="M1 1L5 5M5 1L1 5" stroke="#A1A1AA" stroke-width="1.2" stroke-linecap="round"/></svg>Not Reproducible</span>
+              <span class="badge b-nottested"><svg width="6" height="6" viewBox="0 0 6 6"><line x1="0.5" y1="3" x2="5.5" y2="3" stroke="#71717A" stroke-width="1.4" stroke-dasharray="1.5 1.5"/></svg>Not Tested</span>
+              <span class="badge b-neutral">Not Applicable</span>
+            </div>
+          </div>
+
+          <div class="tax-row">
+            <div>
+              <div class="tax-label">Confidence</div>
+              <div class="tax-sub">Signal certainty</div>
+            </div>
+            <div class="badge-wrap">
+              <span class="badge b-neutral">
+                <svg width="11" height="10" viewBox="0 0 11 10" fill="none">
+                  <rect x="0.5" y="6" width="2" height="3.5" fill="#FAFAFA"/>
+                  <rect x="4.5" y="3.5" width="2" height="6" fill="#FAFAFA"/>
+                  <rect x="8.5" y="0.5" width="2" height="9" fill="#FAFAFA"/>
+                </svg>
+                High
+              </span>
+              <span class="badge b-neutral">
+                <svg width="11" height="10" viewBox="0 0 11 10" fill="none">
+                  <rect x="0.5" y="6" width="2" height="3.5" fill="#FAFAFA"/>
+                  <rect x="4.5" y="3.5" width="2" height="6" fill="#FAFAFA"/>
+                  <rect x="8.5" y="0.5" width="2" height="9" fill="#3F3F46"/>
+                </svg>
+                Medium
+              </span>
+              <span class="badge b-neutral">
+                <svg width="11" height="10" viewBox="0 0 11 10" fill="none">
+                  <rect x="0.5" y="6" width="2" height="3.5" fill="#FAFAFA"/>
+                  <rect x="4.5" y="3.5" width="2" height="6" fill="#3F3F46"/>
+                  <rect x="8.5" y="0.5" width="2" height="9" fill="#3F3F46"/>
+                </svg>
+                Low
+              </span>
+            </div>
+          </div>
+
+          <div class="tax-row">
+            <div>
+              <div class="tax-label">Workflow</div>
+              <div class="tax-sub">Remediation lifecycle</div>
+            </div>
+            <div class="badge-wrap">
+              <span class="badge b-low">New</span>
+              <span class="badge b-info">Triaged</span>
+              <span class="badge" style="color: #60A5FA; background: rgba(59,130,246,0.10); border-color: rgba(59,130,246,0.28);">In Progress</span>
+              <span class="badge b-high">Fixed Pending Retest</span>
+              <span class="badge b-verified">Resolved</span>
+              <span class="badge b-medium">Risk Accepted</span>
+              <span class="badge b-neutral">False Positive</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TACTILE 9-STATE COMPONENT STUDIO -->
+    <section class="section-wrap">
+      <div class="section-head">
+        <h2 class="section-title">Tactile 9-State Component Studio</h2>
+        <span class="micro">L1 #101012 Rails · Concentric 12px → 8px → 6px</span>
+      </div>
+
+      <div class="studio-rail">
+        <!-- Rail 1: Tactile Buttons -->
+        <div class="rail-band">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="micro" style="color: var(--ink-silver);">Rail 1 · Tactile Buttons (Chalk White Primary + Machined Dark Secondary)</span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-ash);">Focus Ring: 2px #3B82F6 · Offset #09090B</span>
+          </div>
+          <div class="rail-6col">
+            <div class="state-slot">
+              <span class="micro">Default</span>
+              <button type="button" class="btn-chalk">Run Audit</button>
+              <button type="button" class="btn-machined">Inspect</button>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Hover</span>
+              <button type="button" class="btn-chalk is-hover">Run Audit</button>
+              <button type="button" class="btn-machined is-hover">Inspect</button>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Pressed (1px)</span>
+              <button type="button" class="btn-chalk is-pressed">Run Audit</button>
+              <button type="button" class="btn-machined is-pressed">Inspect</button>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Focus-Visible</span>
+              <button type="button" class="btn-chalk is-focus">Run Audit</button>
+              <button type="button" class="btn-machined is-focus">Inspect</button>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Loading</span>
+              <button type="button" class="btn-chalk mono" style="font-size: 12px;">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #09090B; opacity: 0.65;"></span>
+                Scanning...
+              </button>
+              <button type="button" class="btn-machined mono" style="font-size: 12px; color: var(--ink-silver);">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #A1A1AA; opacity: 0.65;"></span>
+                Scanning...
+              </button>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Disabled (40%)</span>
+              <button type="button" class="btn-chalk is-disabled" disabled>Run Audit</button>
+              <button type="button" class="btn-machined is-disabled" disabled>Inspect</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rail 2: Recessed Form Inputs -->
+        <div class="rail-band">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="micro" style="color: var(--ink-silver);">Rail 2 · Recessed Form Inputs (Label Above · Helper/Error Below · #09090B Well)</span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-ash);">Radius 6px · Zero Floating Labels</span>
+          </div>
+          <div class="rail-4col">
+            <div class="state-slot">
+              <span class="micro">Default</span>
+              <label style="font-size: 12px; font-weight: 500; color: var(--ink-chalk);">Target Origin</label>
+              <div class="well-input" style="color: var(--ink-silver);">https://veridian.dev</div>
+              <span style="font-size: 11px; color: var(--ink-ash);">Enter HTTPS origin for passive &amp; active probes.</span>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Focus-Visible</span>
+              <label style="font-size: 12px; font-weight: 500; color: var(--ink-chalk);">Target Origin</label>
+              <div class="well-input is-focus"><span>https://veridian.dev<span style="color: var(--accent-blue);">|</span></span></div>
+              <span style="font-size: 11px; color: var(--ink-silver);">2px #3B82F6 ring with #09090B offset.</span>
+            </div>
+            <div class="state-slot">
+              <span class="micro">Verified</span>
+              <label style="font-size: 12px; font-weight: 500; color: var(--ink-chalk);">Target Origin</label>
+              <div class="well-input is-valid">
+                <span>https://veridian.dev</span>
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="#34D399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <span style="font-size: 11px; color: #34D399;">DNS TXT &amp; TLS 1.3 confirmed</span>
+            </div>
+            <div class="state-slot">
+              <span class="micro">SSRF Blocked Error</span>
+              <label style="font-size: 12px; font-weight: 500; color: var(--ink-chalk);">Target Origin</label>
+              <div class="well-input is-error">
+                <span>http://10.0.4.18</span>
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><polygon points="8,2 14,8 8,14 2,8" stroke="#FB7185" stroke-width="1.5" fill="none"/></svg>
+              </div>
+              <span style="font-size: 11px; color: #FB7185;">Private RFC1918 IP rejected by policy</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rail 3: Async & Recovery Micro-States -->
+        <div class="rail-band">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="micro" style="color: var(--ink-silver);">Rail 3 · Async &amp; Recovery Micro-States</span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-ash);">Zero Spinners · Exact Row Geometry</span>
+          </div>
+          <div class="rail-3col">
+            <!-- Col 1: Skeleton -->
+            <div class="state-slot">
+              <span class="micro">Dark Shimmer Skeleton (#17171A → #222227)</span>
+              <div class="skel-box">
+                <div class="skel-r">
+                  <div class="skel-bar" style="width: 74px;"></div>
+                  <div class="skel-bar" style="width: 48px; height: 18px;"></div>
+                  <div class="skel-bar" style="width: 82%;"></div>
+                  <div class="skel-bar" style="width: 52px; margin-left: auto;"></div>
+                </div>
+                <div class="skel-r">
+                  <div class="skel-bar" style="width: 68px;"></div>
+                  <div class="skel-bar" style="width: 48px; height: 18px;"></div>
+                  <div class="skel-bar" style="width: 66%;"></div>
+                  <div class="skel-bar" style="width: 52px; margin-left: auto;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Col 2: Empty State -->
+            <div class="state-slot">
+              <span class="micro">Minimalist Empty State</span>
+              <div class="empty-well">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <rect x="2.5" y="2.5" width="13" height="13" rx="2" stroke="#63636E" stroke-width="1.3"/>
+                  <line x1="6" y1="7.5" x2="12" y2="7.5" stroke="#63636E" stroke-width="1.3"/>
+                  <line x1="6" y1="10.5" x2="9.5" y2="10.5" stroke="#63636E" stroke-width="1.3"/>
+                </svg>
+                <div style="font-size: 13px; font-weight: 500; color: var(--ink-chalk);">No audits recorded</div>
+                <button type="button" class="btn-chalk" style="height: 30px; padding: 0 12px; font-size: 12px;">Start First Audit</button>
+              </div>
+            </div>
+
+            <!-- Col 3: Restrained Error Bar -->
+            <div class="state-slot">
+              <span class="micro">Restrained Error Bar</span>
+              <div class="error-bar">
+                <div>
+                  <div style="font-size: 13px; font-weight: 500; color: var(--ink-chalk);">Worker timed out</div>
+                  <div style="font-size: 12px; color: var(--ink-silver); margin-top: 2px;">Origin probe exceeded 30s execution budget.</div>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid rgba(251, 113, 133, 0.16);">
+                  <span class="mono" style="font-size: 11px; color: #FB7185;">req_4b91f2</span>
+                  <button type="button" class="btn-machined" style="height: 28px; padding: 0 12px; font-size: 12px;">Retry</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

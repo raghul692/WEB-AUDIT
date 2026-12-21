@@ -1,0 +1,16 @@
+{
+  "name": "website-audit-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/contractts"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0"
+  }
+}

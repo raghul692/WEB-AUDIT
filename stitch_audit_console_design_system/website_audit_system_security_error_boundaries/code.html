@@ -1,0 +1,579 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website Audit — System &amp; Security Error Boundaries</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="b6e8aa5223f169e6===
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-medium: #D9B236;
+      --sig-critical: #E5484D;
+
+      --font-sans: &#39;Geist&#39;, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: &#39;Geist Mono&#39;, ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .shell { min-height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; }
+
+    /* TOP HEADER */
+    .top-header {
+      position: sticky; top: 0; z-index: 40; height: 56px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 5px;
+      background-color: var(--bg-elevated); border: 1px solid var(--line-interactive);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .header-link { font-size: 13px; font-weight: 500; color: var(--ink-silver); white-space: nowrap; }
+    .header-link:hover { color: var(--ink-chalk); }
+
+    /* CENTERED ERROR BOUNDARY STUDIO */
+    .studio-main {
+      width: 100%;
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .boundary-tablist {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .boundary-tab {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--ink-slate);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .boundary-tab:hover { color: var(--ink-silver); background-color: rgba(255, 255, 255, 0.03); }
+    .boundary-tab[aria-selected=&#34;true&#34;] { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    /* BOUNDARY CARD */
+    .boundary-card {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+      padding: 28px 32px;
+    }
+    .boundary-card.accent-amber { border-left: 2px solid var(--sig-medium); }
+    .boundary-card.accent-neutral { border-left: 2px dashed rgba(110, 114, 125, 0.65); }
+    .boundary-card.accent-critical { border-left: 2px solid var(--sig-critical); }
+
+    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .status-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-slate);
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; border: 1px solid transparent; white-space: nowrap;
+    }
+    .b-medium { color: var(--sig-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .b-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-neutral { color: var(--ink-silver); background: rgba(110, 114, 125, 0.12); border: 1px dashed rgba(110, 114, 125, 0.42); }
+
+    .boundary-h1 { margin-top: 14px; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; }
+    .boundary-desc { margin-top: 8px; font-size: 14px; color: var(--ink-silver); line-height: 1.6; }
+
+    .diag-well {
+      margin-top: 18px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .diag-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .diag-key { color: var(--ink-slate); }
+    .diag-val { color: var(--ink-chalk); text-align: right; }
+
+    .action-row {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .action-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-primary {
+      height: 36px; padding: 0 15px; border-radius: 6px;
+      background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary {
+      height: 36px; padding: 0 13px; border-radius: 6px;
+      background-color: var(--bg-interactive); color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-secondary:hover { background-color: #24262D; }
+
+    /* FOOTER */
+    .security-footer {
+      padding: 18px 24px;
+      border-top: 1px solid var(--line-subtle);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-slate);
+    }
+
+    @media (max-width: 640px) {
+      .top-header { padding: 0 16px; }
+      .studio-main { margin: 24px auto; padding: 0 16px; }
+      .boundary-tablist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .boundary-card { padding: 20px 18px; }
+      .action-row { flex-direction: column; align-items: stretch; }
+      .action-right { width: 100%; }
+      .action-right &gt; * { flex: 1; }
+    }
+  ">
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-rail: #0F1013;
+      --bg-elevated: #141519;
+      --bg-interactive: #1C1D22;
+      --bg-well: #08080A;
+
+      --line-subtle: rgba(255, 255, 255, 0.065);
+      --line-interactive: rgba(255, 255, 255, 0.11);
+
+      --ink-chalk: #F4F4F6;
+      --ink-silver: #A0A3AD;
+      --ink-slate: #6E727D;
+
+      --accent-cobalt: #4B83F2;
+      --sig-medium: #D9B236;
+      --sig-critical: #E5484D;
+
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent-cobalt); outline-offset: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .shell { min-height: 1024px; display: flex; flex-direction: column; justify-content: space-between; }
+
+    /* TOP HEADER */
+    .top-header {
+      position: sticky; top: 0; z-index: 40; height: 56px; padding: 0 28px;
+      background-color: rgba(11, 11, 13, 0.88);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 500; }
+    .brand-mark {
+      width: 22px; height: 22px; border-radius: 5px;
+      background-color: var(--bg-elevated); border: 1px solid var(--line-interactive);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .header-link { font-size: 13px; font-weight: 500; color: var(--ink-silver); white-space: nowrap; }
+    .header-link:hover { color: var(--ink-chalk); }
+
+    /* CENTERED ERROR BOUNDARY STUDIO */
+    .studio-main {
+      width: 100%;
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .boundary-tablist {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .boundary-tab {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--ink-slate);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .boundary-tab:hover { color: var(--ink-silver); background-color: rgba(255, 255, 255, 0.03); }
+    .boundary-tab[aria-selected="true"] { background-color: var(--bg-interactive); color: var(--ink-chalk); }
+
+    /* BOUNDARY CARD */
+    .boundary-card {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 8px;
+      padding: 28px 32px;
+    }
+    .boundary-card.accent-amber { border-left: 2px solid var(--sig-medium); }
+    .boundary-card.accent-neutral { border-left: 2px dashed rgba(110, 114, 125, 0.65); }
+    .boundary-card.accent-critical { border-left: 2px solid var(--sig-critical); }
+
+    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .status-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-slate);
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; border: 1px solid transparent; white-space: nowrap;
+    }
+    .b-medium { color: var(--sig-medium); background: rgba(217, 178, 54, 0.1); border-color: rgba(217, 178, 54, 0.24); }
+    .b-critical { color: var(--sig-critical); background: rgba(229, 72, 77, 0.1); border-color: rgba(229, 72, 77, 0.24); }
+    .b-neutral { color: var(--ink-silver); background: rgba(110, 114, 125, 0.12); border: 1px dashed rgba(110, 114, 125, 0.42); }
+
+    .boundary-h1 { margin-top: 14px; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; }
+    .boundary-desc { margin-top: 8px; font-size: 14px; color: var(--ink-silver); line-height: 1.6; }
+
+    .diag-well {
+      margin-top: 18px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .diag-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .diag-key { color: var(--ink-slate); }
+    .diag-val { color: var(--ink-chalk); text-align: right; }
+
+    .action-row {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .action-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-primary {
+      height: 36px; padding: 0 15px; border-radius: 6px;
+      background-color: var(--ink-chalk); color: var(--bg-canvas);
+      border: none; font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary {
+      height: 36px; padding: 0 13px; border-radius: 6px;
+      background-color: var(--bg-interactive); color: var(--ink-chalk);
+      border: 1px solid var(--line-interactive); font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+    }
+    .btn-secondary:hover { background-color: #24262D; }
+
+    /* FOOTER */
+    .security-footer {
+      padding: 18px 24px;
+      border-top: 1px solid var(--line-subtle);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-slate);
+    }
+
+    @media (max-width: 640px) {
+      .top-header { padding: 0 16px; }
+      .studio-main { margin: 24px auto; padding: 0 16px; }
+      .boundary-tablist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .boundary-card { padding: 20px 18px; }
+      .action-row { flex-direction: column; align-items: stretch; }
+      .action-right { width: 100%; }
+      .action-right > * { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top-header">
+      <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="12" rx="3" stroke="#4B83F2" stroke-width="1.5"></rect>
+            <path d="M5.5 8.2L7.2 9.9L10.8 6.2" stroke="#F4F4F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span>Website Audit</span>
+      </a>
+      <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="header-link">Command Center →</a>
+    </header>
+
+    <main class="studio-main">
+      <div class="boundary-tablist" role="tablist" aria-label="Security and System Error Boundaries">
+        <button type="button" class="boundary-tab" role="tab" aria-selected="true" aria-controls="panel-403" id="tab-403" data-boundary="403">403 Forbidden</button>
+        <button type="button" class="boundary-tab" role="tab" aria-selected="false" aria-controls="panel-404" id="tab-404" data-boundary="404">404 Not Found</button>
+        <button type="button" class="boundary-tab" role="tab" aria-selected="false" aria-controls="panel-410" id="tab-410" data-boundary="410">410 Share Expired</button>
+        <button type="button" class="boundary-tab" role="tab" aria-selected="false" aria-controls="panel-500" id="tab-500" data-boundary="500">500 System Fault</button>
+      </div>
+
+      <!-- 403 FORBIDDEN -->
+      <section id="panel-403" class="boundary-card accent-amber" role="tabpanel" aria-labelledby="tab-403">
+        <div class="meta-row">
+          <span class="badge b-medium">HTTP 403 · Role Policy Enforced</span>
+          <span class="status-tag">Access Restricted</span>
+        </div>
+        <h1 class="boundary-h1">Insufficient workspace role for this action</h1>
+        <p class="boundary-desc">
+          Your current role (Viewer) inside Veridian Security permits read-only inspection of dashboards and frozen PDF reports, but cannot dispatch scans or modify scope rules.
+        </p>
+        <div class="diag-well">
+          <div class="diag-row"><span class="diag-key">Workspace</span><span class="diag-val">Veridian Security</span></div>
+          <div class="diag-row"><span class="diag-key">Current Role</span><span class="diag-val">Viewer</span></div>
+          <div class="diag-row"><span class="diag-key">Required Roles</span><span class="diag-val">Analyst, Admin, Owner</span></div>
+          <div class="diag-row"><span class="diag-key">Reference ID</span><span class="diag-val">req_403a91c8 · 2026-12-15 14:38 UTC</span></div>
+        </div>
+        <div class="action-row">
+          <a href="../website-audit-command-center/WebsiteAuditCommandCenter.html" class="btn-primary">Return to Overview</a>
+          <div class="action-right">
+            <button type="button" class="btn-secondary" id="request-elevation-btn">Request Analyst Role</button>
+            <button type="button" class="btn-secondary copy-req-btn" data-req="req_403a91c8">Copy ID</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 404 NOT FOUND -->
+      <section id="panel-404" class="boundary-card accent-neutral" role="tabpanel" aria-labelledby="tab-404" hidden>
+        <div class="meta-row">
+          <span class="badge b-neutral">HTTP 404 · Not Found or Outside Scope</span>
+          <span class="status-tag">Resource Unavailable</span>
+        </div>
+        <h1 class="boundary-h1">Target, scan, or finding could not be found</h1>
+        <p class="boundary-desc">
+          The requested resource does not exist, was purged under workspace retention policy, or belongs to a workspace you do not have access to.
+        </p>
+        <div class="diag-well">
+          <div class="diag-row"><span class="diag-key">Requested Item</span><span class="diag-val">Scan run_99x0</span></div>
+          <div class="diag-row"><span class="diag-key">Tenant Isolation</span><span class="diag-val">Zero cross-tenant disclosure</span></div>
+          <div class="diag-row"><span class="diag-key">Reference ID</span><span class="diag-val">req_404d72b1 · 2026-12-15 14:38 UTC</span></div>
+        </div>
+        <div class="action-row">
+          <a href="../website-audit-projects/WebsiteAuditProjects.html" class="btn-primary">Back to Projects</a>
+          <div class="action-right">
+            <a href="../website-audit-scans/WebsiteAuditScans.html" class="btn-secondary">Open Scans Queue</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 410 SHARE EXPIRED -->
+      <section id="panel-410" class="boundary-card accent-critical" role="tabpanel" aria-labelledby="tab-410" hidden>
+        <div class="meta-row">
+          <span class="badge b-critical">HTTP 410 · Guest Artifact Unavailable</span>
+          <span class="status-tag">Link Expired</span>
+        </div>
+        <h1 class="boundary-h1">This frozen report share link is no longer active</h1>
+        <p class="boundary-desc">
+          Guest share links automatically expire at their configured TTL, lock after reaching their download limit, or terminate immediately when revoked by a workspace admin.
+        </p>
+        <div class="diag-well">
+          <div class="diag-row"><span class="diag-key">Share Reference</span><span class="diag-val">sh_92f1a8 (single-artifact isolated)</span></div>
+          <div class="diag-row"><span class="diag-key">Status</span><span class="diag-val">Expired or Revoked</span></div>
+          <div class="diag-row"><span class="diag-key">Reference ID</span><span class="diag-val">req_410e18f4 · 2026-12-15 14:38 UTC</span></div>
+        </div>
+        <div class="action-row">
+          <a href="../website-audit-signin/WebsiteAuditSignIn.html" class="btn-primary">Sign In to Workspace</a>
+          <div class="action-right">
+            <a href="../website-audit-trust/WebsiteAuditTrust.html" class="btn-secondary">Trust &amp; Verification Policy</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 500 SYSTEM FAULT -->
+      <section id="panel-500" class="boundary-card accent-critical" role="tabpanel" aria-labelledby="tab-500" hidden>
+        <div class="meta-row">
+          <span class="badge b-critical">HTTP 500 · Transient Execution Fault</span>
+          <span class="status-tag">Service Interrupted</span>
+        </div>
+        <h1 class="boundary-h1">Unexpected control-plane error</h1>
+        <p class="boundary-desc">
+          An unhandled exception interrupted this view. Your workspace state, active scan jobs, and frozen report artifacts remain intact.
+        </p>
+        <div class="diag-well">
+          <div class="diag-row"><span class="diag-key">Incident Digest</span><span class="diag-val">err_digest_88c4b2</span></div>
+          <div class="diag-row"><span class="diag-key">Data Integrity</span><span class="diag-val">Preserved (transactional state safe)</span></div>
+          <div class="diag-row"><span class="diag-key">Reference ID</span><span class="diag-val">req_500f94a0 · 2026-12-15 14:38 UTC</span></div>
+        </div>
+        <div class="action-row">
+          <button type="button" class="btn-primary" id="retry-boundary-btn">Retry Request</button>
+          <div class="action-right">
+            <button type="button" class="btn-secondary" id="copy-req-id-btn" data-req="req_500f94a0">Copy Reference ID</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="security-footer">
+      PostgreSQL RLS Tenant Boundary · Zero Stack-Trace Disclosure
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.boundary-tab'));
+      var panels = {
+        '403': document.getElementById('panel-403'),
+        '404': document.getElementById('panel-404'),
+        '410': document.getElementById('panel-410'),
+        '500': document.getElementById('panel-500')
+      };
+
+      function switchBoundary(key) {
+        tabs.forEach(function (tab) {
+          tab.setAttribute('aria-selected', String(tab.getAttribute('data-boundary') === key));
+        });
+        Object.keys(panels).forEach(function (k) {
+          panels[k].hidden = k !== key;
+        });
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          switchBoundary(tab.getAttribute('data-boundary'));
+        });
+      });
+
+      var elevationBtn = document.getElementById('request-elevation-btn');
+      elevationBtn.addEventListener('click', function () {
+        elevationBtn.textContent = 'Request Sent to Workspace Owner';
+        elevationBtn.disabled = true;
+      });
+
+      var retryBtn = document.getElementById('retry-boundary-btn');
+      retryBtn.addEventListener('click', function () {
+        retryBtn.textContent = 'Boundary Reset \u00B7 Ready';
+        window.setTimeout(function () {
+          retryBtn.textContent = 'Retry Request';
+        }, 1600);
+      });
+
+      function copyText(text, btn, defaultLabel) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        btn.textContent = 'Copied ' + text;
+        window.setTimeout(function () {
+          btn.textContent = defaultLabel;
+        }, 1500);
+      }
+
+      document.querySelectorAll('.copy-req-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          copyText(btn.getAttribute('data-req'), btn, 'Copy ID');
+        });
+      });
+
+      var copy500Btn = document.getElementById('copy-req-id-btn');
+      copy500Btn.addEventListener('click', function () {
+        copyText(copy500Btn.getAttribute('data-req'), copy500Btn, 'Copy Reference ID');
+      });
+    })();
+  </script>
+
+
+</body></html>
