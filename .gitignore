@@ -43,6 +43,7 @@ coverage/
 .nyc_output/
 .artifacts/
 audit_artifacts/
+stitch_audit_console_design_system/
 playwright-report/
 test-results/
 test_*.db
