@@ -23,7 +23,17 @@ const notoTamil = Noto_Sans_Tamil({
   adjustFontFallback: true,
 });
 
+function resolveMetadataBase(): URL {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL || process.env.WEB_URL || "https://audit.yourdomain.com";
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("https://audit.yourdomain.com");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "Website Audit — Evidence-Driven Security & Quality Console",
     template: "%s | Website Audit",

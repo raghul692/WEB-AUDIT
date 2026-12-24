@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import ActiveMembership, get_current_membership, get_db
 from app.core.security import constant_time_equals, hash_token, require_role
+from app.db.rls import resolve_share_link_workspace, set_rls_context
 from app.models.audit_log import AuditLog
 from app.models.governance import EvidenceAccessEvent, LegalHold
 from app.models.report import Report, ReportShareLink
@@ -302,6 +303,11 @@ async def download_shared_report_secure(
     """Secure guest report download: passphrase in POST JSON body (DEF-S2-05), rate-limited, audited."""
     client_ip = request.client.host if request.client else "unknown"
     check_rate_limit(f"shared_report:{client_ip}:{token[:12]}", max_requests=20, window_seconds=60)
+
+    ws_id = await resolve_share_link_workspace(db, hash_token(token))
+    if not ws_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link invalid")
+    await set_rls_context(db, workspace_id=ws_id)
 
     link = (
         await db.execute(select(ReportShareLink).where(ReportShareLink.token_hash == hash_token(token)))

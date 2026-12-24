@@ -18,7 +18,7 @@ from app.core.security import (
     extract_bearer_or_cookie_token,
     hash_token,
 )
-from app.db.rls import clear_rls_context, set_rls_context
+from app.db.rls import clear_rls_context, resolve_api_key_workspace, set_rls_context
 from app.db.session import AsyncSessionLocal
 from app.models.auth_security import MfaEnrollment, RevokedToken
 from app.models.membership import Membership, WorkspaceApiKey
@@ -60,6 +60,11 @@ def _extract_raw_api_key(request: Request) -> Optional[str]:
 
 async def _resolve_api_key_membership(db: AsyncSession, raw_key: str) -> ActiveMembership:
     key_hash = hash_token(raw_key)
+    ws_id = await resolve_api_key_workspace(db, key_hash)
+    if not ws_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or revoked API key")
+
+    await set_rls_context(db, workspace_id=ws_id)
     res = await db.execute(
         select(WorkspaceApiKey).where(
             WorkspaceApiKey.hashed_secret == key_hash,

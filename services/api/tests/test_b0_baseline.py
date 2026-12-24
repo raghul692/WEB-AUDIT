@@ -16,6 +16,24 @@ def test_production_settings_rejects_insecure_defaults():
     with pytest.raises(ValueError, match="Production security validation failed"):
         Settings(app_env="production", _env_file=None)  # type: ignore[call-arg]
 
+    # Local storage, localhost origins, mailpit SMTP, example.com UA, and alg=none must be rejected
+    with pytest.raises(ValueError, match="STORAGE_PROVIDER"):
+        Settings(
+            app_env="production",
+            app_debug=False,
+            cookie_secure=True,
+            secret_key="x" * 40,
+            encryption_key="y" * 40,
+            storage_provider="local",
+            cors_origins=["https://audit.yourdomain.com"],
+            web_url="https://audit.yourdomain.com",
+            frontend_url="https://audit.yourdomain.com",
+            smtp_host="smtp.resend.com",
+            scan_user_agent="WebsiteAudit/1.1 (+https://audit.yourdomain.com)",
+            database_url="postgresql+asyncpg://app_api_user:strongpass@postgres:5432/website_audit",
+            _env_file=None,  # type: ignore[call-arg]
+        )
+
 
 def test_production_settings_accepts_hardened_config():
     cfg = Settings(
@@ -24,8 +42,17 @@ def test_production_settings_accepts_hardened_config():
         cookie_secure=True,
         secret_key="x" * 40,
         encryption_key="y" * 40,
-        storage_provider="local",
-        cors_origins=["https://audit.example.com"],
+        storage_provider="s3",
+        storage_access_key="prod-access-key",
+        storage_secret_key="prod-secret-key",
+        storage_bucket="website-audit-prod",
+        cors_origins=["https://audit.yourdomain.com"],
+        web_url="https://audit.yourdomain.com",
+        frontend_url="https://audit.yourdomain.com",
+        smtp_host="smtp.resend.com",
+        smtp_use_tls=True,
+        scan_user_agent="WebsiteAudit/1.1 (+https://audit.yourdomain.com)",
+        database_url="postgresql+asyncpg://app_api_user:strongpass@postgres:5432/website_audit",
         _env_file=None,  # type: ignore[call-arg]
     )
     assert cfg.scan_deep_enabled is False

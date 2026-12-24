@@ -14,19 +14,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 try:
     from services.orchestrator.app.dispatcher import celery_app
     from services.orchestrator.app.dlq import record_dlq_entry
-    from services.orchestrator.app.leases import find_stale_scan_runs, release_scan_lease
+    from services.orchestrator.app.leases import release_scan_lease
 except ImportError:
     from app.dispatcher import celery_app  # type: ignore
     from app.dlq import record_dlq_entry  # type: ignore
-    from app.leases import find_stale_scan_runs, release_scan_lease  # type: ignore
+    from app.leases import release_scan_lease  # type: ignore
 
 logger = logging.getLogger("orchestrator.maintenance")
 
 
 async def reclaim_stale_leases_async(db: AsyncSession, max_retries: int = 2) -> int:
-    stale = await find_stale_scan_runs(db)
+    from app.db.rls import list_stale_scan_run_refs, set_rls_context
+    from app.models.scan_run import ScanRun
+
+    refs = await list_stale_scan_run_refs(db, datetime.now(timezone.utc))
     reclaimed = 0
-    for sr in stale:
+    for scan_run_id, ws_id in refs:
+        await set_rls_context(db, workspace_id=ws_id)
+        sr = (await db.execute(select(ScanRun).where(ScanRun.id == scan_run_id))).scalar_one_or_none()
+        if not sr:
+            continue
         await release_scan_lease(db, sr.id)
         if (sr.retry_count or 0) >= max_retries:
             sr.state = "failed"
@@ -50,20 +57,17 @@ async def reclaim_stale_leases_async(db: AsyncSession, max_retries: int = 2) -> 
 
 
 async def expire_accepted_risks_async(db: AsyncSession) -> int:
+    from app.db.rls import list_expired_accepted_risk_refs, set_rls_context
     from app.models.finding import Finding, FindingStatusHistory
 
     now = datetime.now(timezone.utc)
-    rows = (
-        await db.execute(
-            select(Finding).where(
-                Finding.status == "accepted_risk",
-                Finding.accepted_risk_expires_at.is_not(None),
-                Finding.accepted_risk_expires_at < now,
-            )
-        )
-    ).scalars().all()
+    refs = await list_expired_accepted_risk_refs(db, now)
     count = 0
-    for f in rows:
+    for finding_id, ws_id in refs:
+        await set_rls_context(db, workspace_id=ws_id)
+        f = (await db.execute(select(Finding).where(Finding.id == finding_id))).scalar_one_or_none()
+        if not f:
+            continue
         f.status = "reopened"
         f.version = (f.version or 1) + 1
         if f.resolved_by or f.assignee_user_id:
@@ -84,20 +88,19 @@ async def expire_accepted_risks_async(db: AsyncSession) -> int:
 
 
 async def evaluate_due_schedules_async(db: AsyncSession) -> int:
+    from app.db.rls import list_due_schedule_refs, set_rls_context
     from app.models.ops import ScanSchedule
     from app.models.scan_run import ScanRun
     from app.models.target import Target
 
     now = datetime.now(timezone.utc)
-    schedules = (
-        await db.execute(
-            select(ScanSchedule).where(
-                ScanSchedule.enabled.is_(True),
-            )
-        )
-    ).scalars().all()
+    refs = await list_due_schedule_refs(db, now)
     triggered = 0
-    for sch in schedules:
+    for schedule_id, ws_id in refs:
+        await set_rls_context(db, workspace_id=ws_id)
+        sch = (await db.execute(select(ScanSchedule).where(ScanSchedule.id == schedule_id))).scalar_one_or_none()
+        if not sch:
+            continue
         nxt = sch.next_run_at
         if nxt is not None and nxt.tzinfo is None:
             nxt = nxt.replace(tzinfo=timezone.utc)

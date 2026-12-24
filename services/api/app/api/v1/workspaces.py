@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.dependencies import get_current_user_id, get_db, verify_mfa_step_up_if_enabled
 from app.core.security import generate_api_key_secret, hash_token
-from app.db.rls import set_rls_context
+from app.db.rls import resolve_invitation_workspace, set_rls_context, workspace_slug_exists
 from app.models.audit_log import AuditLog
 from app.models.integration import Integration
 from app.models.membership import Membership, WorkspaceApiKey, WorkspaceInvitation
@@ -37,6 +37,7 @@ from app.schemas.workspace import (
     WorkspaceUpdate,
 )
 from app.services.email import send_email
+from app.services.session_revocation import revoke_user_sessions
 
 router = APIRouter()
 
@@ -78,7 +79,7 @@ async def create_workspace(
     current_user_id: UUID = Depends(get_current_user_id),
 ):
     slug = workspace_data.slug.strip().lower()
-    if (await db.execute(select(Workspace).where(Workspace.slug == slug))).scalar_one_or_none():
+    if await workspace_slug_exists(db, slug):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Workspace slug already taken")
 
     ws_id = uuid.uuid4()
@@ -300,6 +301,11 @@ async def accept_invitation(
 ):
     """Accept an email-bound workspace invitation via POST JSON body (DEF-S2-05)."""
     now = datetime.now(timezone.utc)
+    inv_ws_id = await resolve_invitation_workspace(db, hash_token(payload.token))
+    if not inv_ws_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or already used invitation")
+    await set_rls_context(db, user_id=current_user_id, workspace_id=inv_ws_id)
+
     inv = (
         await db.execute(
             select(WorkspaceInvitation).where(WorkspaceInvitation.token_hash == hash_token(payload.token))
@@ -432,6 +438,7 @@ async def remove_member(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot remove last workspace owner")
 
     await db.delete(target_mem)
+    await revoke_user_sessions(db, user_id, reason="member_removed", workspace_id=workspace_id)
     db.add(
         AuditLog(
             id=uuid.uuid4(),

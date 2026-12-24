@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 from typing import List, Optional
 
+from urllib.parse import urlparse
+
 from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings
 
@@ -16,6 +18,17 @@ _INSECURE_DEFAULT_SECRETS = {
     "dev-secret",
 }
 _INSECURE_STORAGE_KEYS = {"minioadmin", "local-placeholder", ""}
+
+
+_ALLOWED_JWT_ALGS = {"HS256", "HS384", "HS512"}
+_DISALLOWED_SMTP_HOSTS = {"", "localhost", "127.0.0.1", "mailpit"}
+_DISALLOWED_DB_PATTERNS = ("website_audit:website_audit@", "postgres:website_audit@", "postgres:postgres@")
+
+
+def _has_local_host(url: str) -> bool:
+    parsed = urlparse((url or "").strip())
+    host = (parsed.hostname or "").lower()
+    return host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".local")
 
 
 class Settings(BaseSettings):
@@ -146,17 +159,30 @@ class Settings(BaseSettings):
             errors.append("SECRET_KEY must be set to a random >=32 character value in production.")
         if self.encryption_key.startswith("dev-only-") or len(self.encryption_key) < 32:
             errors.append("ENCRYPTION_KEY must be set to a shared >=32 character secret in production.")
+        if self.jwt_algorithm.strip() not in _ALLOWED_JWT_ALGS:
+            errors.append("JWT_ALGORITHM must be an explicit HMAC algorithm (HS256/HS384/HS512) in production.")
         if self.app_debug:
             errors.append("APP_DEBUG must be false in production.")
         if not self.cookie_secure:
             errors.append("COOKIE_SECURE must be true in production.")
-        if self.storage_provider == "s3" and (
+        if self.storage_provider.strip().lower() != "s3":
+            errors.append("STORAGE_PROVIDER must be 's3' in production (local /tmp storage is prohibited).")
+        if (
             self.storage_access_key in _INSECURE_STORAGE_KEYS
             or self.storage_secret_key in _INSECURE_STORAGE_KEYS
+            or not self.storage_bucket.strip()
         ):
-            errors.append("Production S3 credentials must not use default placeholders.")
-        if "*" in self.cors_origins:
-            errors.append("CORS_ORIGINS must not contain '*' when credentials are enabled.")
+            errors.append("Production S3 credentials and bucket must not use default placeholders.")
+        if "*" in self.cors_origins or any(_has_local_host(o) for o in self.cors_origins):
+            errors.append("CORS_ORIGINS must contain explicit HTTPS production origins without '*' or localhost.")
+        if _has_local_host(self.web_url) or _has_local_host(self.frontend_url):
+            errors.append("WEB_URL and FRONTEND_URL must not point to localhost in production.")
+        if self.smtp_host.strip().lower() in _DISALLOWED_SMTP_HOSTS:
+            errors.append("SMTP_HOST must be a real production mail relay (not localhost/mailpit).")
+        if "example.com" in self.scan_user_agent.lower():
+            errors.append("SCAN_USER_AGENT must identify your real production domain instead of example.com.")
+        if any(pat in self.database_url for pat in _DISALLOWED_DB_PATTERNS):
+            errors.append("DATABASE_URL must use a dedicated non-superuser role and non-default password.")
         if errors:
             raise ValueError("Production security validation failed: " + " ".join(errors))
         return self

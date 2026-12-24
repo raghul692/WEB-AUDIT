@@ -217,3 +217,155 @@ async def test_google_oauth_requires_state_when_configured(client: AsyncClient, 
     # Forged state rejected (400)
     forged = await client.post("/api/v1/auth/google/callback", json={"code": "abc", "state": "x" * 32})
     assert forged.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_pyjwt_enforces_hs256_and_required_claims():
+    from datetime import datetime, timedelta, timezone
+    import jwt as pyjwt
+    from app.core.security import create_access_token, decode_token
+
+    valid = create_access_token({"sub": "user-1"})
+    decoded = decode_token(valid)
+    assert decoded is not None and decoded["sub"] == "user-1" and decoded["jti"]
+
+    # Token missing jti must be rejected
+    no_jti = pyjwt.encode(
+        {
+            "sub": "user-1",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+            "iat": datetime.now(timezone.utc),
+        },
+        settings.secret_key,
+        algorithm="HS256",
+    )
+    assert decode_token(no_jti) is None
+
+    # alg=none unsigned token must be rejected
+    unsigned = pyjwt.encode({"sub": "user-1", "jti": "x"}, "", algorithm="none")
+    assert decode_token(unsigned) is None
+
+
+@pytest.mark.asyncio
+async def test_refresh_reuse_and_mfa_disable_revoke_access_jti(client: AsyncClient):
+    reg = await _register(client, "jti@example.com", "jti-ws")
+    t1 = reg.json()
+    h1 = {"Authorization": f"Bearer {t1['access_token']}"}
+
+    # Rotate once -> t2
+    r1 = await client.post("/api/v1/auth/refresh", json={"refresh_token": t1["refresh_token"]})
+    assert r1.status_code == 200
+    t2 = r1.json()
+    h2 = {"Authorization": f"Bearer {t2['access_token']}"}
+
+    # Replay t1 refresh -> revokes family + access_jti for t1 & t2
+    replay = await client.post("/api/v1/auth/refresh", json={"refresh_token": t1["refresh_token"]})
+    assert replay.status_code == 401
+    assert (await client.get("/api/v1/auth/me", headers=h1)).status_code == 401
+    assert (await client.get("/api/v1/auth/me", headers=h2)).status_code == 401
+
+    # Fresh login, enable MFA, login with MFA, then disable MFA -> revokes old access_jti
+    login = await client.post("/api/v1/auth/login", json={"email": "jti@example.com", "password": "SecurePass123!"})
+    assert login.status_code == 200
+    h3 = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    enroll = await client.post("/api/v1/auth/mfa/enroll", headers=h3)
+    secret = enroll.json()["secret"]
+    ver = await client.post("/api/v1/auth/mfa/verify", json={"code": pyotp.TOTP(secret).now()}, headers=h3)
+    assert ver.status_code == 200
+    # Prior session h3 revoked on MFA enable
+    assert (await client.get("/api/v1/auth/me", headers=h3)).status_code == 401
+
+    login_mfa = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "jti@example.com", "password": "SecurePass123!", "mfa_code": pyotp.TOTP(secret).now()},
+    )
+    assert login_mfa.status_code == 200
+    h4 = {"Authorization": f"Bearer {login_mfa.json()['access_token']}"}
+    dis = await client.request("DELETE", "/api/v1/auth/mfa", json={"code": pyotp.TOTP(secret).now()}, headers=h4)
+    assert dis.status_code == 200
+    # Session h4 revoked on MFA disable
+    assert (await client.get("/api/v1/auth/me", headers=h4)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_remove_member_revokes_only_removed_workspace_sessions(client: AsyncClient):
+    owner_a = await _register(client, "ownera@example.com", "ws-alpha")
+    headers_owner_a = {"Authorization": f"Bearer {owner_a.json()['access_token']}"}
+    ws_a_id = (await client.get("/api/v1/auth/me", headers=headers_owner_a)).json()["workspace_id"]
+
+    # Member creates their own Workspace B first
+    member_b = await _register(client, "dual@example.com", "ws-beta")
+    token_ws_b = member_b.json()["access_token"]
+    headers_ws_b = {"Authorization": f"Bearer {token_ws_b}"}
+    ws_b_id = (await client.get("/api/v1/auth/me", headers=headers_ws_b)).json()["workspace_id"]
+    member_id = (await client.get("/api/v1/auth/me", headers=headers_ws_b)).json()["id"]
+
+    # Invite member into Workspace A and accept
+    inv = await client.post(
+        f"/api/v1/workspaces/{ws_a_id}/invitations",
+        json={"email": "dual@example.com", "role": "analyst"},
+        headers=headers_owner_a,
+    )
+    assert inv.status_code == 201
+    acc = await client.post(
+        "/api/v1/workspaces/invitations/accept",
+        json={"token": inv.json()["invite_token"]},
+        headers=headers_ws_b,
+    )
+    assert acc.status_code == 200
+
+    # Mint a second session scoped explicitly to Workspace A by refreshing or creating session;
+    # here refresh picks workspace_id on UserSession, or we verify Workspace B session stays alive
+    # while Workspace A session (created via refresh/login) is revoked.
+    # Let's test via a user whose primary session is WS A and secondary WS B:
+    login_b = await client.post("/api/v1/auth/login", json={"email": "dual@example.com", "password": "SecurePass123!"})
+    assert login_b.status_code == 200
+    headers_ws_b_fresh = {"Authorization": f"Bearer {login_b.json()['access_token']}"}
+
+    # Switch/remove member from WS A
+    rem = await client.delete(f"/api/v1/workspaces/{ws_a_id}/members/{member_id}", headers=headers_owner_a)
+    assert rem.status_code == 200
+
+    # Unrelated Workspace B sessions MUST remain valid (no cross-workspace logout)
+    me_b = await client.get("/api/v1/auth/me", headers=headers_ws_b)
+    assert me_b.status_code == 200
+    assert me_b.json()["workspace_id"] == ws_b_id
+    assert (await client.get("/api/v1/auth/me", headers=headers_ws_b_fresh)).status_code == 200
+
+    # Now create a user whose initial login session is in Workspace A, then joins Workspace B:
+    owner_b = await _register(client, "ownerb@example.com", "ws-gamma")
+    headers_owner_b = {"Authorization": f"Bearer {owner_b.json()['access_token']}"}
+    ws_g_id = (await client.get("/api/v1/auth/me", headers=headers_owner_b)).json()["workspace_id"]
+
+    inv_a2 = await client.post(
+        f"/api/v1/workspaces/{ws_a_id}/invitations",
+        json={"email": "userx@example.com", "role": "analyst"},
+        headers=headers_owner_a,
+    )
+    user_x = await _register(client, "userx@example.com", "ws-x-own")
+    hx_own = {"Authorization": f"Bearer {user_x.json()['access_token']}"}
+    ux_id = (await client.get("/api/v1/auth/me", headers=hx_own)).json()["id"]
+    await client.post(
+        "/api/v1/workspaces/invitations/accept",
+        json={"token": inv_a2.json()["invite_token"]},
+        headers=hx_own,
+    )
+    # Also invite user_x to ws_gamma
+    inv_g = await client.post(
+        f"/api/v1/workspaces/{ws_g_id}/invitations",
+        json={"email": "userx@example.com", "role": "analyst"},
+        headers=headers_owner_b,
+    )
+    await client.post(
+        "/api/v1/workspaces/invitations/accept",
+        json={"token": inv_g.json()["invite_token"]},
+        headers=hx_own,
+    )
+    # Verify removal from ws_a_id does NOT revoke user_x's ws-x-own session
+    rem2 = await client.delete(f"/api/v1/workspaces/{ws_a_id}/members/{ux_id}", headers=headers_owner_a)
+    assert rem2.status_code == 200
+    assert (await client.get("/api/v1/auth/me", headers=hx_own)).status_code == 200
+    # Attempting to access ws_a_id via X-Workspace-ID header is denied (403)
+    assert (
+        await client.get("/api/v1/projects", headers={**hx_own, "X-Workspace-ID": ws_a_id})
+    ).status_code == 403

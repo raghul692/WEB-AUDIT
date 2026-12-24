@@ -9,9 +9,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+from jwt import PyJWTError
 from passlib.context import CryptContext
 
 from app.core.config import settings
@@ -88,12 +89,27 @@ def create_refresh_token(data: Dict[str, Any], jti: Optional[str] = None) -> str
     return jwt.encode(to_encode, settings.secret_key, algorithm=settings.jwt_algorithm)
 
 
+_ALLOWED_JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
+
+
 def decode_token(token: str) -> Optional[Dict[str, Any]]:
-    """Decode and validate a JWT token."""
-    try:
-        return jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
-    except JWTError:
+    """Decode and validate a JWT token with explicit algorithm and required claims."""
+    alg = (settings.jwt_algorithm or "").strip()
+    if alg not in _ALLOWED_JWT_ALGORITHMS:
         return None
+    try:
+        payload = jwt.decode(
+            token,
+            settings.secret_key,
+            algorithms=[alg],
+            options={"require": ["exp", "iat", "jti"]},
+        )
+    except PyJWTError:
+        return None
+    jti = payload.get("jti")
+    if not isinstance(jti, str) or not jti.strip():
+        return None
+    return payload
 
 
 def extract_bearer_or_cookie_token(

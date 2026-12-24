@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings
+
+_INSECURE_STORAGE_KEYS = {"minioadmin", "local-placeholder", ""}
 
 
 class OrchestratorSettings(BaseSettings):
@@ -37,6 +39,8 @@ class OrchestratorSettings(BaseSettings):
         default="minioadmin",
         validation_alias=AliasChoices("OBJECT_STORAGE_SECRET_KEY", "STORAGE_SECRET_KEY"),
     )
+    storage_region: str = "us-east-1"
+    storage_use_ssl: bool = False
     local_artifact_dir: str = "/tmp/website-audit-artifacts"
 
     scan_deep_enabled: bool = False
@@ -45,6 +49,21 @@ class OrchestratorSettings(BaseSettings):
     egress_proxy_url: str = ""
     lease_ttl_seconds: int = 180
     max_scan_retries: int = 2
+
+    @model_validator(mode="after")
+    def _validate_production_security(self) -> "OrchestratorSettings":
+        if self.app_env.strip().lower() != "production":
+            return self
+        errors: list[str] = []
+        if self.encryption_key.startswith("dev-only-") or len(self.encryption_key) < 32:
+            errors.append("ENCRYPTION_KEY must be set to a shared >=32 character secret in production.")
+        if self.storage_provider.strip().lower() != "s3":
+            errors.append("STORAGE_PROVIDER must be 's3' in production.")
+        if self.storage_access_key in _INSECURE_STORAGE_KEYS or self.storage_secret_key in _INSECURE_STORAGE_KEYS:
+            errors.append("Production S3 credentials must not use default placeholders.")
+        if errors:
+            raise ValueError("Orchestrator production validation failed: " + " ".join(errors))
+        return self
 
     model_config = {
         "env_file": ".env",

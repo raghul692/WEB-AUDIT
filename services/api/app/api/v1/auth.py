@@ -33,7 +33,7 @@ from app.core.security import (
     hash_token,
     verify_password,
 )
-from app.db.rls import set_rls_context
+from app.db.rls import set_rls_context, workspace_slug_exists
 from app.models.auth_security import (
     EmailVerificationToken,
     MfaEnrollment,
@@ -63,6 +63,7 @@ from app.services.csrf import clear_csrf_cookie, issue_csrf_cookie
 from app.services.email import send_email
 from app.services.rate_limit import check_rate_limit
 from app.services.secret_broker import decrypt_secret, encrypt_secret
+from app.services.session_revocation import revoke_sessions_and_jtis, revoke_user_sessions
 
 router = APIRouter()
 
@@ -82,6 +83,7 @@ def _set_auth_cookies(response: Response, access_token: str, refresh_token: str)
         httponly=True,
         secure=settings.cookie_secure,
         samesite=settings.cookie_same_site,
+        domain=settings.cookie_domain,
         path="/",
         max_age=settings.access_token_expire_minutes * 60,
     )
@@ -91,6 +93,7 @@ def _set_auth_cookies(response: Response, access_token: str, refresh_token: str)
         httponly=True,
         secure=settings.cookie_secure,
         samesite=settings.cookie_same_site,
+        domain=settings.cookie_domain,
         path="/",
         max_age=settings.refresh_token_expire_days * 86400,
     )
@@ -202,8 +205,7 @@ async def register(
         )
 
     normalized_slug = user_data.workspace_slug.strip().lower()
-    existing_ws = (await db.execute(select(Workspace).where(Workspace.slug == normalized_slug))).scalar_one_or_none()
-    if existing_ws:
+    if await workspace_slug_exists(db, normalized_slug):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Workspace slug already taken")
 
     user_id = uuid.uuid4()
@@ -313,12 +315,11 @@ async def refresh_token_endpoint(
 
     now = _utc_now()
     if sess.revoked_at is not None:
-        # Refresh token reuse detected -> revoke entire family
+        # Refresh token reuse detected -> revoke entire family and associated access JTIs
         family_rows = (
             await db.execute(select(UserSession).where(UserSession.family_id == sess.family_id))
         ).scalars().all()
-        for row in family_rows:
-            row.revoked_at = now
+        await revoke_sessions_and_jtis(db, family_rows, reason="refresh_reuse", now=now)
         await db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token reuse detected")
 
@@ -382,8 +383,8 @@ async def logout(
             sess.revoked_at = now
     await db.commit()
 
-    response.delete_cookie(key="access_token", path="/")
-    response.delete_cookie(key="refresh_token", path="/")
+    response.delete_cookie(key="access_token", domain=settings.cookie_domain, path="/")
+    response.delete_cookie(key="refresh_token", domain=settings.cookie_domain, path="/")
     clear_csrf_cookie(response)
     return {"detail": "Logged out successfully"}
 
@@ -467,22 +468,7 @@ async def reset_password(
 
     rec.used_at = now
     user.password_hash = hash_password(payload.new_password)
-    sessions = (await db.execute(select(UserSession).where(UserSession.user_id == user.id))).scalars().all()
-    revoked_expires = now + timedelta(minutes=settings.access_token_expire_minutes)
-    for s in sessions:
-        if s.revoked_at is None:
-            s.revoked_at = now
-        if s.access_jti:
-            existing_rev = await db.get(RevokedToken, s.access_jti)
-            if not existing_rev:
-                db.add(
-                    RevokedToken(
-                        jti=s.access_jti,
-                        user_id=user.id,
-                        reason="password_reset",
-                        expires_at=revoked_expires,
-                    )
-                )
+    await revoke_user_sessions(db, user.id, reason="password_reset")
     await db.commit()
     return {"reset": True}
 
@@ -584,6 +570,7 @@ async def mfa_verify_and_enable(
         plain_codes.append(code)
         db.add(MfaRecoveryCode(id=uuid.uuid4(), user_id=user.id, code_hash=hash_token(code)))
 
+    await revoke_user_sessions(db, user.id, reason="mfa_enabled")
     await db.commit()
     return {"mfa_enabled": True, "recovery_codes": plain_codes}
 
@@ -605,6 +592,7 @@ async def mfa_disable(
         await db.delete(enrollment)
     user = (await db.execute(select(User).where(User.id == current_user_id))).scalar_one()
     user.mfa_enabled = False
+    await revoke_user_sessions(db, user.id, reason="mfa_disabled")
     await db.commit()
     return {"mfa_enabled": False}
 

@@ -355,7 +355,7 @@ async def execute_scan_pipeline(
     allow_local_hosts: Optional[Set[str]] = None,
 ) -> Dict[str, Any]:
     """Execute the full idempotent, leased ScanRun lifecycle."""
-    from app.db.rls import set_rls_context
+    from app.db.rls import resolve_scan_run_workspace, set_rls_context
     from app.models.engine_job import EngineJob
     from app.models.governance import ReportSnapshot
     from app.models.operations import UsageRecord
@@ -364,11 +364,14 @@ async def execute_scan_pipeline(
     from app.models.scope_snapshot import ScopeSnapshot
     from app.models.target import Target
 
+    ws_id = await resolve_scan_run_workspace(db, scan_run_id)
+    if not ws_id:
+        raise ValueError(f"ScanRun {scan_run_id} not found")
+    await set_rls_context(db, workspace_id=ws_id)
+
     scan_run = (await db.execute(select(ScanRun).where(ScanRun.id == scan_run_id))).scalar_one_or_none()
     if not scan_run:
         raise ValueError(f"ScanRun {scan_run_id} not found")
-
-    await set_rls_context(db, workspace_id=scan_run.workspace_id)
 
     # Idempotency guard: duplicate delivery on terminal scan is a safe no-op
     if ScanState(scan_run.state) in TERMINAL_STATES:

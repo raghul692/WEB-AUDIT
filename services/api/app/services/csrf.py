@@ -21,6 +21,7 @@ def issue_csrf_cookie(response: Response) -> str:
         httponly=False,
         secure=settings.cookie_secure,
         samesite=settings.cookie_same_site,
+        domain=settings.cookie_domain,
         path="/",
         max_age=settings.refresh_token_expire_days * 86400,
     )
@@ -28,7 +29,7 @@ def issue_csrf_cookie(response: Response) -> str:
 
 
 def clear_csrf_cookie(response: Response) -> None:
-    response.delete_cookie(key=settings.csrf_cookie_name, path="/")
+    response.delete_cookie(key=settings.csrf_cookie_name, domain=settings.cookie_domain, path="/")
 
 
 def verify_csrf_if_cookie_auth(request: Request) -> None:

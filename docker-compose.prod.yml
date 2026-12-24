@@ -1,0 +1,346 @@
+x-logging: &prod_logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-shared-control-env: &shared_control_env
+  APP_NAME: website-audit
+  APP_ENV: production
+  APP_DEBUG: "false"
+  SQL_ECHO: "false"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  API_URL: https://${APP_DOMAIN}
+  WEB_URL: https://${APP_DOMAIN}
+  FRONTEND_URL: https://${APP_DOMAIN}
+  CORS_ORIGINS: ${CORS_ORIGINS}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/0
+  DISTRIBUTED_ENGINE_WORKERS: "true"
+  SECRET_KEY: ${SECRET_KEY}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+  JWT_ALGORITHM: HS256
+  COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+  COOKIE_SECURE: "true"
+  COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+  CSRF_ENABLED: "true"
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GOOGLE_REDIRECT_URI: https://${APP_DOMAIN}/auth/google/callback
+  ALLOWED_OAUTH_REDIRECT_URIS: ${ALLOWED_OAUTH_REDIRECT_URIS}
+  STORAGE_PROVIDER: s3
+  OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET}
+  OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
+  OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY}
+  OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY}
+  STORAGE_REGION: ${STORAGE_REGION:-us-east-1}
+  STORAGE_USE_SSL: ${STORAGE_USE_SSL:-true}
+  SMTP_HOST: ${SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM}
+  SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+  SCAN_PUBLIC_ENABLED: "true"
+  SCAN_DEEP_ENABLED: ${SCAN_DEEP_ENABLED:-false}
+  ACTIVE_SECURITY_TESTS_ENABLED: ${ACTIVE_SECURITY_TESTS_ENABLED:-false}
+  SCAN_MAX_PAGES: ${SCAN_MAX_PAGES:-100}
+  SCAN_MAX_DEPTH: ${SCAN_MAX_DEPTH:-4}
+  SCAN_MAX_REQUESTS: ${SCAN_MAX_REQUESTS:-500}
+  SCAN_MAX_REDIRECTS: ${SCAN_MAX_REDIRECTS:-5}
+  SCAN_MAX_RESPONSE_SIZE_MB: ${SCAN_MAX_RESPONSE_SIZE_MB:-5}
+  SCAN_WALL_CLOCK_TIMEOUT_MINUTES: ${SCAN_WALL_CLOCK_TIMEOUT_MINUTES:-15}
+  SCAN_PER_HOST_CONCURRENCY: ${SCAN_PER_HOST_CONCURRENCY:-2}
+  SCAN_USER_AGENT: ${SCAN_USER_AGENT}
+  MAX_ACTIVE_SCANS_PER_WORKSPACE: ${MAX_ACTIVE_SCANS_PER_WORKSPACE:-5}
+  MAX_GLOBAL_QUEUE_DEPTH: ${MAX_GLOBAL_QUEUE_DEPTH:-200}
+  AI_ENABLED: ${AI_ENABLED:-false}
+  BILLING_PROVIDER: ${BILLING_PROVIDER:-stub}
+  METRICS_ENABLED: ${METRICS_ENABLED:-true}
+  FEATURE_DEEP_AUDIT: ${FEATURE_DEEP_AUDIT:-false}
+  FEATURE_AI_REMEDIATION: ${FEATURE_AI_REMEDIATION:-false}
+  FEATURE_GIT_CONNECTORS: ${FEATURE_GIT_CONNECTORS:-false}
+  FEATURE_PDF_REPORTING: ${FEATURE_PDF_REPORTING:-true}
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: website-audit-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      OPS_EMAIL: ${OPS_EMAIL:-ops@yourdomain.com}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - app_net
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    logging: *prod_logging
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: website-audit-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    pids_limit: 256
+    cpus: 1.5
+    mem_limit: 1024m
+    logging: *prod_logging
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: website-audit-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    networks:
+      - app_net
+      - worker_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    pids_limit: 128
+    cpus: 0.5
+    mem_limit: 512m
+    logging: *prod_logging
+    restart: unless-stopped
+
+  egress-proxy:
+    build:
+      context: ./infra/egress-proxy
+      dockerfile: Dockerfile
+    container_name: website-audit-egress-proxy
+    networks:
+      - worker_net
+      - egress_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cpus: 0.5
+    mem_limit: 256m
+    logging: *prod_logging
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.api
+    container_name: website-audit-api
+    environment:
+      <<: *shared_control_env
+      DATABASE_URL: postgresql+asyncpg://${APP_API_DB_USER:-app_api_user}:${APP_API_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      REFRESH_TOKEN_EXPIRE_DAYS: "7"
+      BCRYPT_ROUNDS: "12"
+      # Keep single worker until rate_limit.py moves from in-process memory to Redis.
+      UVICORN_WORKERS: "1"
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.28.0.0/24}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    cpus: 1.0
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/readyz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    logging: *prod_logging
+    restart: unless-stopped
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.api
+    container_name: website-audit-orchestrator
+    command: ["/workspace/infra/start-orchestrator.sh"]
+    environment:
+      <<: *shared_control_env
+      DATABASE_URL: postgresql+asyncpg://${APP_WORKER_DB_USER:-app_worker_user}:${APP_WORKER_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ORCHESTRATOR_QUEUES: orchestrator,reports,webhooks,maintenance
+      ORCHESTRATOR_CONCURRENCY: "2"
+    networks:
+      - app_net
+      - worker_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    cpus: 1.0
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging: *prod_logging
+    restart: unless-stopped
+
+  beat:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.api
+    container_name: website-audit-beat
+    command: ["celery", "-A", "services.orchestrator.app.dispatcher", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+    environment:
+      <<: *shared_control_env
+      DATABASE_URL: postgresql+asyncpg://${APP_WORKER_DB_USER:-app_worker_user}:${APP_WORKER_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    cpus: 0.25
+    mem_limit: 256m
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *prod_logging
+    restart: unless-stopped
+
+  # Isolated public worker: explicitly receives ZERO DATABASE_URL, ENCRYPTION_KEY, SECRET_KEY, or S3 secrets.
+  worker-public:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.worker
+    container_name: website-audit-worker-public
+    command: ["celery", "-A", "services.orchestrator.app.dispatcher", "worker", "-Q", "engines_public", "--loglevel=info", "--concurrency=2", "--max-tasks-per-child=50"]
+    environment:
+      APP_ENV: production
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/0
+      EGRESS_PROXY_URL: http://egress-proxy:8888
+      HTTP_PROXY: http://egress-proxy:8888
+      HTTPS_PROXY: http://egress-proxy:8888
+      NO_PROXY: redis
+      WORKER_ROLE: "engine"
+      SCAN_DEEP_ENABLED: "false"
+      ACTIVE_SECURITY_TESTS_ENABLED: "false"
+      SCAN_USER_AGENT: ${SCAN_USER_AGENT}
+    networks:
+      - worker_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=512m
+    shm_size: "1gb"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    cpus: 1.5
+    mem_limit: 1536m
+    depends_on:
+      redis:
+        condition: service_healthy
+      egress-proxy:
+        condition: service_started
+    logging: *prod_logging
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: ./infra/Dockerfile.web
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${APP_DOMAIN}
+    container_name: website-audit-web
+    environment:
+      NODE_ENV: production
+      INTERNAL_API_URL: http://api:8000
+      NEXT_PUBLIC_SITE_URL: https://${APP_DOMAIN}
+      WEB_URL: https://${APP_DOMAIN}
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,size=128m
+      - /app/apps/web/.next/cache:rw,size=128m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    cpus: 0.75
+    mem_limit: 512m
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    logging: *prod_logging
+    restart: unless-stopped
+
+networks:
+  app_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+  worker_net:
+    driver: bridge
+    internal: true
+  egress_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

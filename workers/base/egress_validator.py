@@ -231,7 +231,7 @@ class SSRFSafeHttpClient:
         timeout: float = 30.0,
         allowed_ports: Optional[Set[int]] = None,
         allow_local_hosts: Optional[Set[str]] = None,
-        user_agent: str = "WebsiteAudit/1.1 (+https://example.com/bot)",
+        user_agent: Optional[str] = None,
     ):
         if allow_local_hosts and os.environ.get("APP_ENV", "").strip().lower() == "production":
             raise SSRFError("allow_local_hosts is strictly forbidden when APP_ENV=production")
@@ -240,7 +240,7 @@ class SSRFSafeHttpClient:
         self.timeout = timeout
         self.allowed_ports = allowed_ports
         self.allow_local_hosts = {h.lower() for h in (allow_local_hosts or set())}
-        self.user_agent = user_agent
+        self.user_agent = user_agent or os.environ.get("SCAN_USER_AGENT", "WebsiteAudit/1.1 (+https://audit.yourdomain.com)")
         self.egress_proxy_url = os.environ.get("EGRESS_PROXY_URL", "").strip() or None
         self._client: Optional[httpx.AsyncClient] = None
 
