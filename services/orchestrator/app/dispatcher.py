@@ -2,29 +2,40 @@
 
 from __future__ import annotations
 
+import os
 from typing import Optional
 
 from celery import Celery
 from kombu import Queue
 
+_IS_ENGINE_WORKER = os.environ.get("WORKER_ROLE", "").lower() == "engine"
+
 try:
     from services.orchestrator.app.core import settings
 
-    _INCLUDE_MODULES = [
-        "services.orchestrator.app.tasks.scan_tasks",
-        "services.orchestrator.app.tasks.engine_tasks",
-        "services.orchestrator.app.tasks.report_tasks",
-        "services.orchestrator.app.tasks.maintenance_tasks",
-    ]
+    _INCLUDE_MODULES = (
+        ["services.orchestrator.app.tasks.engine_tasks"]
+        if _IS_ENGINE_WORKER
+        else [
+            "services.orchestrator.app.tasks.scan_tasks",
+            "services.orchestrator.app.tasks.engine_tasks",
+            "services.orchestrator.app.tasks.report_tasks",
+            "services.orchestrator.app.tasks.maintenance_tasks",
+        ]
+    )
 except ImportError:
     from app.core import settings  # type: ignore
 
-    _INCLUDE_MODULES = [
-        "app.tasks.scan_tasks",
-        "app.tasks.engine_tasks",
-        "app.tasks.report_tasks",
-        "app.tasks.maintenance_tasks",
-    ]
+    _INCLUDE_MODULES = (
+        ["app.tasks.engine_tasks"]
+        if _IS_ENGINE_WORKER
+        else [
+            "app.tasks.scan_tasks",
+            "app.tasks.engine_tasks",
+            "app.tasks.report_tasks",
+            "app.tasks.maintenance_tasks",
+        ]
+    )
 
 celery_app = Celery(
     "website-audit-orchestrator",
@@ -45,9 +56,9 @@ celery_app.conf.update(
     task_time_limit=900,
     worker_max_tasks_per_child=100,
     worker_prefetch_multiplier=1,
-    broker_connection_retry_on_startup=False,
-    broker_connection_max_retries=1,
-    broker_transport_options={"socket_connect_timeout": 0.5, "max_retries": 0},
+    broker_connection_retry_on_startup=True,
+    broker_connection_max_retries=5,
+    broker_transport_options={"socket_connect_timeout": 2.0, "max_retries": 2},
     task_queues=(
         Queue("orchestrator"),
         Queue("engines_public"),

@@ -7,10 +7,17 @@ Create Date: 2026-12-21
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Sequence, Union
 
 from alembic import op
+
+_ALEMBIC_DIR = Path(__file__).resolve().parents[1]
+if str(_ALEMBIC_DIR) not in sys.path:
+    sys.path.insert(0, str(_ALEMBIC_DIR))
+
+from sql_splitter import split_sql_statements  # noqa: E402
 
 revision: str = "0001_baseline_spec_schema"
 down_revision: Union[str, None] = None
@@ -28,7 +35,8 @@ _BASELINE_SQL_FILES = (
 def upgrade() -> None:
     for filename in _BASELINE_SQL_FILES:
         sql_text = (_MIGRATIONS_DIR / filename).read_text(encoding="utf-8")
-        op.execute(sql_text)
+        for stmt in split_sql_statements(sql_text):
+            op.execute(stmt)
 
 
 def downgrade() -> None:

@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
     unzip \
+    libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Isolated worker receives ZERO API/DB/S3/Encryption secrets at runtime.
@@ -40,8 +41,10 @@ RUN if [ "$INSTALL_DEEP_SCANNERS" = "true" ]; then \
     fi
 
 COPY workers /workspace/workers
+COPY services/orchestrator/app/__init__.py /workspace/services/orchestrator/app/__init__.py
 COPY services/orchestrator/app/dispatcher.py /workspace/services/orchestrator/app/dispatcher.py
 COPY services/orchestrator/app/core.py /workspace/services/orchestrator/app/core.py
+COPY services/orchestrator/app/tasks/__init__.py /workspace/services/orchestrator/app/tasks/__init__.py
 COPY services/orchestrator/app/tasks/engine_tasks.py /workspace/services/orchestrator/app/tasks/engine_tasks.py
 
 RUN useradd -m -u 10002 -s /usr/sbin/nologin workeruser && \

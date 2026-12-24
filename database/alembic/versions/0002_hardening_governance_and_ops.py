@@ -7,9 +7,17 @@ Create Date: 2026-12-21
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import Sequence, Union
 
 from alembic import op
+
+_ALEMBIC_DIR = Path(__file__).resolve().parents[1]
+if str(_ALEMBIC_DIR) not in sys.path:
+    sys.path.insert(0, str(_ALEMBIC_DIR))
+
+from sql_splitter import split_sql_statements  # noqa: E402
 
 revision: str = "0002_hardening_governance_ops"
 down_revision: Union[str, None] = "0001_baseline_spec_schema"
@@ -90,8 +98,7 @@ def upgrade() -> None:
     )
 
     # Auth & security tables
-    op.execute(
-        """
+    auth_security_sql = """
         CREATE TABLE IF NOT EXISTS user_sessions (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
             user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -160,12 +167,12 @@ def upgrade() -> None:
             consumed_at TIMESTAMPTZ,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
-        """
-    )
+    """
+    for stmt in split_sql_statements(auth_security_sql):
+        op.execute(stmt)
 
     # Governance, vault, snapshots, connectors & ops tables
-    op.execute(
-        """
+    governance_ops_sql = """
         CREATE TABLE IF NOT EXISTS secret_vault_entries (
             id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
             workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -364,8 +371,9 @@ def upgrade() -> None:
             is_default BOOLEAN NOT NULL DEFAULT FALSE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
-        """
-    )
+    """
+    for stmt in split_sql_statements(governance_ops_sql):
+        op.execute(stmt)
 
 
 def downgrade() -> None:

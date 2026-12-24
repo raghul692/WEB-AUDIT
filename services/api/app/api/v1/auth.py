@@ -468,8 +468,21 @@ async def reset_password(
     rec.used_at = now
     user.password_hash = hash_password(payload.new_password)
     sessions = (await db.execute(select(UserSession).where(UserSession.user_id == user.id))).scalars().all()
+    revoked_expires = now + timedelta(minutes=settings.access_token_expire_minutes)
     for s in sessions:
-        s.revoked_at = now
+        if s.revoked_at is None:
+            s.revoked_at = now
+        if s.access_jti:
+            existing_rev = await db.get(RevokedToken, s.access_jti)
+            if not existing_rev:
+                db.add(
+                    RevokedToken(
+                        jti=s.access_jti,
+                        user_id=user.id,
+                        reason="password_reset",
+                        expires_at=revoked_expires,
+                    )
+                )
     await db.commit()
     return {"reset": True}
 

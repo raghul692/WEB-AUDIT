@@ -119,6 +119,8 @@ def upgrade() -> None:
         op.execute(f"ALTER TABLE {tbl} FORCE ROW LEVEL SECURITY")
 
     # Replace FOR ALL on append-only tables with SELECT + INSERT only (blocks UPDATE/DELETE)
+    op.execute("REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLE users FROM app_api")
+    op.execute("REVOKE SELECT ON TABLE users FROM app_readonly")
     for tbl in _APPEND_ONLY_TABLES:
         op.execute(f"DROP POLICY IF EXISTS {tbl[:-1]}_tenant_isolation ON {tbl}")
         op.execute(f"DROP POLICY IF EXISTS {tbl}_tenant_isolation ON {tbl}")
@@ -147,12 +149,16 @@ def upgrade() -> None:
         else:
             op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {tbl} TO app_api, app_worker")
         op.execute(f"GRANT SELECT ON TABLE {tbl} TO app_readonly")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE users TO app_api")
+    op.execute("GRANT SELECT ON TABLE users TO app_readonly")
     op.execute("GRANT SELECT, INSERT ON TABLE deletion_tombstones TO app_api")
     op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE user_sessions, revoked_tokens, mfa_enrollments, mfa_recovery_codes, password_reset_tokens, email_verification_tokens, oauth_state_nonces TO app_api")
     op.execute("GRANT SELECT, INSERT, UPDATE ON TABLE circuit_breakers, dlq_entries, abuse_reports, domain_blocklist, rule_packs, formula_versions TO app_api, app_worker")
 
 
 def downgrade() -> None:
+    op.execute("REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLE users FROM app_api")
+    op.execute("REVOKE SELECT ON TABLE users FROM app_readonly")
     for tbl in _APPEND_ONLY_TABLES:
         op.execute(f"DROP POLICY IF EXISTS {tbl}_append_select ON {tbl}")
         op.execute(f"DROP POLICY IF EXISTS {tbl}_append_insert ON {tbl}")

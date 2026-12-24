@@ -36,7 +36,6 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/migrations:/docker-entrypoint-initdb.d:ro
     networks:
       - app_net
     healthcheck:
@@ -243,6 +242,7 @@ services:
       HTTP_PROXY: http://egress-proxy:8888
       HTTPS_PROXY: http://egress-proxy:8888
       NO_PROXY: redis
+      WORKER_ROLE: "engine"
       SCAN_DEEP_ENABLED: "false"
       ACTIVE_SECURITY_TESTS_ENABLED: "false"
     networks:
@@ -283,6 +283,7 @@ services:
       HTTP_PROXY: http://egress-proxy:8888
       HTTPS_PROXY: http://egress-proxy:8888
       NO_PROXY: redis
+      WORKER_ROLE: "engine"
       SCAN_DEEP_ENABLED: ${SCAN_DEEP_ENABLED:-false}
     networks:
       - worker_net
@@ -308,8 +309,8 @@ services:
 
   web:
     build:
-      context: ./apps/web
-      dockerfile: ../../infra/Dockerfile.web
+      context: .
+      dockerfile: ./infra/Dockerfile.web
     container_name: website-audit-web
     ports:
       - "3000:3000"
