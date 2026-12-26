@@ -42,7 +42,8 @@ npm-debug.log*
 .docker/
 
 # Test coverage & outputs
-coverage/
+/coverage/
+apps/web/coverage/
 .nyc_output/
 .artifacts/
 audit_artifacts/
