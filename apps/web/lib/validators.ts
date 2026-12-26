@@ -103,12 +103,6 @@ export function validateWebhookUrl(
   return { ok: true, url: parsed };
 }
 
-export function validateIndianGstin(gstin: string): boolean {
-  const normalized = gstin.trim().toUpperCase();
-  if (!normalized) return false;
-  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized);
-}
-
 export const targetSchema = z.object({
   project_id: z.string().uuid(),
   domain: z.string().min(1).max(255),

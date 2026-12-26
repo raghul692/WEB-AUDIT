@@ -11,7 +11,6 @@ import {
   ChevronDown,
   ChevronRight,
   Cpu,
-  CreditCard,
   FileText,
   FolderKanban,
   GitBranch,
@@ -77,7 +76,6 @@ const WORKSPACE_NAV: readonly NavItem[] = [
   { href: "/dashboard/webhooks", label: "Webhooks", icon: Webhook },
   { href: "/dashboard/team", label: "Team & RBAC", icon: Users },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
-  { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/audit-logs", label: "Audit Logs", icon: ScrollText },
 ];
 
@@ -105,7 +103,6 @@ const ROUTE_LABELS: Readonly<Record<string, string>> = {
   webhooks: "Webhooks",
   team: "Team & RBAC",
   settings: "Settings",
-  billing: "Billing",
   "audit-logs": "Audit Logs",
   account: "Account",
   analytics: "Analytics",

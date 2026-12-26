@@ -454,6 +454,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -1408,6 +1419,19 @@
           "confirmation": {
             "$ref": "#/components/schemas/ScanAuthorizationInput"
           },
+          "max_pages": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
+          },
           "mode": {
             "$ref": "#/components/schemas/ScanMode",
             "default": "public"
@@ -1456,26 +1480,6 @@
         "title": "QuickStartScanResponse",
         "type": "object"
       },
-      "QuoteRequest": {
-        "properties": {
-          "plan_id": {
-            "title": "Plan Id",
-            "type": "string"
-          },
-          "seats": {
-            "default": 1,
-            "maximum": 500.0,
-            "minimum": 1.0,
-            "title": "Seats",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "plan_id"
-        ],
-        "title": "QuoteRequest",
-        "type": "object"
-      },
       "RBACRole": {
         "enum": [
           "owner",
@@ -1490,14 +1494,18 @@
       "RefreshTokenRequest": {
         "properties": {
           "refresh_token": {
-            "minLength": 10,
-            "title": "Refresh Token",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token"
           }
         },
-        "required": [
-          "refresh_token"
-        ],
         "title": "RefreshTokenRequest",
         "type": "object"
       },
@@ -1663,6 +1671,32 @@
             },
             "title": "Include Paths",
             "type": "array"
+          },
+          "max_depth": {
+            "anyOf": [
+              {
+                "maximum": 4.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Depth"
+          },
+          "max_pages": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
           },
           "mode": {
             "$ref": "#/components/schemas/ScanMode",
@@ -1924,6 +1958,22 @@
       },
       "ScanRunStatusResponse": {
         "properties": {
+          "active_engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Engine"
+          },
+          "assets_discovered": {
+            "default": 0,
+            "title": "Assets Discovered",
+            "type": "integer"
+          },
           "category_scores": {
             "additionalProperties": true,
             "title": "Category Scores",
@@ -1956,6 +2006,16 @@
             "default": "not_applicable",
             "title": "Coverage Status",
             "type": "string"
+          },
+          "engines_completed": {
+            "default": 0,
+            "title": "Engines Completed",
+            "type": "integer"
+          },
+          "engines_total": {
+            "default": 0,
+            "title": "Engines Total",
+            "type": "integer"
           },
           "formula_version": {
             "default": "1.0.0",
@@ -2928,7 +2988,7 @@
         "type": "object"
       },
       "WorkspaceUpdate": {
-        "description": "Tenant-editable workspace fields only (plan/status require platform/billing flow).",
+        "description": "Tenant-editable workspace fields only (plan/status are server-controlled).",
         "properties": {
           "expected_version": {
             "anyOf": [
@@ -3344,11 +3404,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RefreshTokenRequest"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefreshTokenRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Token Request"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -3521,88 +3588,6 @@
         "summary": "Verify Email",
         "tags": [
           "auth"
-        ]
-      }
-    },
-    "/api/v1/billing/plans": {
-      "get": {
-        "operationId": "list_plans_api_v1_billing_plans_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List Plans",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
-    "/api/v1/billing/quote": {
-      "post": {
-        "operationId": "calculate_quote_api_v1_billing_quote_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QuoteRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Calculate Quote",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
-    "/api/v1/billing/usage": {
-      "get": {
-        "operationId": "get_workspace_usage_api_v1_billing_usage_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Workspace Usage",
-        "tags": [
-          "billing"
         ]
       }
     },
@@ -5935,6 +5920,47 @@
           }
         },
         "summary": "Download Shared Report Secure",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/shared/{token}/info": {
+      "get": {
+        "description": "Inspect guest share link status & passphrase requirement without triggering a 403.",
+        "operationId": "get_shared_report_info_api_v1_reports_shared__token__info_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Shared Report Info",
         "tags": [
           "reports"
         ]

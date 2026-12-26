@@ -6,7 +6,6 @@ from fastapi import APIRouter
 
 from app.api.v1.audit_logs import router as audit_logs_router
 from app.api.v1.auth import router as auth_router
-from app.api.v1.billing import router as billing_router
 from app.api.v1.brand_profiles import router as brand_profiles_router
 from app.api.v1.ci_gates import router as ci_gates_router
 from app.api.v1.deep_connectors import router as deep_connectors_router
@@ -45,7 +44,6 @@ router.include_router(integrations_router, prefix="/integrations", tags=["integr
 router.include_router(webhooks_router, prefix="/webhooks", tags=["webhooks"])
 router.include_router(schedules_router, prefix="/schedules", tags=["schedules"])
 router.include_router(ci_gates_router, prefix="/ci-gates", tags=["ci-gates"])
-router.include_router(billing_router, prefix="/billing", tags=["billing"])
 router.include_router(audit_logs_router, prefix="/audit-logs", tags=["audit-logs"])
 router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 router.include_router(ops_router, prefix="/ops", tags=["ops"])

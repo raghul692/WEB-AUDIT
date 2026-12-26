@@ -28,11 +28,11 @@ export default function WorkspaceSuspendedPage() {
             </h1>
           </div>
           <p className="text-sm text-ink-secondary leading-relaxed">
-            Scheduled and manual scan dispatches, guest share links, and API keys are temporarily halted pending billing resolution or acceptable-use policy review.
+            Scheduled and manual scan dispatches, guest share links, and API keys are temporarily halted pending acceptable-use policy review.
           </p>
         </div>
 
-        <PreviewBanner message="Preview mode · suspension status boundary illustrated locally; contact your workspace Owner or billing administrator for live status." />
+        <PreviewBanner message="Preview mode · suspension status boundary illustrated locally; contact your workspace Owner or platform administrator for live status." />
 
         <div className="rounded-control bg-code border border-subtle p-3.5 text-xs space-y-1.5">
           <div className="flex justify-between gap-2">

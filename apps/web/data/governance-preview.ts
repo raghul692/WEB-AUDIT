@@ -3,7 +3,6 @@ export interface WorkspaceDirectoryEntry {
   readonly name: string;
   readonly slug: string;
   readonly role: "owner" | "admin" | "analyst" | "developer" | "viewer";
-  readonly plan: "Starter" | "Pro" | "Agency" | "Enterprise";
   readonly status: "active" | "suspended" | "deleting";
   readonly targetCount: number;
   readonly memberCount: number;
@@ -43,7 +42,6 @@ export const WORKSPACES_DIRECTORY_PREVIEW: readonly WorkspaceDirectoryEntry[] = 
     name: "Example Primary Workspace",
     slug: "example-primary",
     role: "owner",
-    plan: "Pro",
     status: "active",
     targetCount: 6,
     memberCount: 5,
@@ -54,7 +52,6 @@ export const WORKSPACES_DIRECTORY_PREVIEW: readonly WorkspaceDirectoryEntry[] = 
     name: "Release Staging Lab",
     slug: "release-staging",
     role: "analyst",
-    plan: "Starter",
     status: "active",
     targetCount: 3,
     memberCount: 3,
@@ -65,7 +62,6 @@ export const WORKSPACES_DIRECTORY_PREVIEW: readonly WorkspaceDirectoryEntry[] = 
     name: "Archived Client Audit",
     slug: "archived-client",
     role: "admin",
-    plan: "Agency",
     status: "suspended",
     targetCount: 2,
     memberCount: 2,

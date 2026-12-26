@@ -12,7 +12,6 @@ export interface PublicShellProps {
 }
 
 const PUBLIC_NAV = [
-  { href: "/pricing", label: "Pricing" },
   { href: "/trust", label: "Trust Center" },
   { href: "/demo", label: "Live demo" },
 ];
@@ -144,9 +143,6 @@ export function PublicShell({ children }: PublicShellProps) {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-7 py-7 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-muted">
           <span>Website Audit · Evidence-driven security &amp; quality inspection</span>
           <div className="flex flex-wrap items-center gap-5">
-            <Link href="/pricing" className="min-h-[28px] inline-flex items-center hover:text-ink-primary transition-colors duration-quick">
-              Pricing
-            </Link>
             <Link href="/trust" className="min-h-[28px] inline-flex items-center hover:text-ink-primary transition-colors duration-quick">
               Trust Center
             </Link>

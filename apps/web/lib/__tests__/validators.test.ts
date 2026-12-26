@@ -1,5 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { validateWebhookUrl, validateIndianGstin } from "@/lib/validators";
+import { validateWebhookUrl } from "@/lib/validators";
 
 describe("validateWebhookUrl (client-side SSRF preflight)", () => {
   it("allows valid HTTPS URLs including path segments with IP-like numbers and public 172.x bounds", () => {
@@ -30,14 +30,5 @@ describe("validateWebhookUrl (client-side SSRF preflight)", () => {
       const res = validateWebhookUrl(candidate);
       expect(res.ok).toBe(false);
     }
-  });
-});
-
-describe("validateIndianGstin", () => {
-  it("validates strict 15-char uppercase Indian GSTIN format", () => {
-    expect(validateIndianGstin("29ABCDE1234F1Z5")).toBe(true);
-    expect(validateIndianGstin("  29abcde1234f1z5  ")).toBe(true);
-    expect(validateIndianGstin("INVALID")).toBe(false);
-    expect(validateIndianGstin("")).toBe(false);
   });
 });

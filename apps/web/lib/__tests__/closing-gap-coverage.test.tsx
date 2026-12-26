@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { quickUrlSchema, validateIndianGstin, validateWebhookUrl } from "../validators";
+import { quickUrlSchema, validateWebhookUrl } from "../validators";
 import { escapeCsvCell, pluralize } from "../api-utils";
 import {
   canSelectResolvedDirectly,
@@ -18,7 +18,7 @@ function isScopePathAllowed(path: string, includes: readonly string[], excludes:
   return includes.some((inc) => matchesPattern(path, inc));
 }
 
-describe("EP & BVA: URL, scope, GSTIN, pagination, Unicode/Tamil/CSV", () => {
+describe("EP & BVA: URL, scope, pagination, Unicode/Tamil/CSV", () => {
   test("quickUrlSchema handles empty, whitespace, boundary, and malformed URLs", () => {
     expect(quickUrlSchema.safeParse({ url: "" }).success).toBe(false);
     expect(quickUrlSchema.safeParse({ url: "   " }).success).toBe(false);
@@ -41,16 +41,8 @@ describe("EP & BVA: URL, scope, GSTIN, pagination, Unicode/Tamil/CSV", () => {
 
   test("scope exclusions deterministically override includes", () => {
     expect(isScopePathAllowed("/admin/users", ["/*"], ["/admin/*"])).toBe(false);
-    expect(isScopePathAllowed("/pricing", ["/*"], ["/admin/*"])).toBe(true);
+    expect(isScopePathAllowed("/trust", ["/*"], ["/admin/*"])).toBe(true);
     expect(isScopePathAllowed("/logout", ["/logout"], ["/logout"])).toBe(false);
-  });
-
-  test("validateIndianGstin enforces 15-char exact structure with lowercase normalization", () => {
-    expect(validateIndianGstin("")).toBe(false);
-    expect(validateIndianGstin("29ABCDE1234F1Z")).toBe(false); // 14 chars
-    expect(validateIndianGstin("29abcde1234f1z5")).toBe(true); // 15 chars lowercase normalized
-    expect(validateIndianGstin("29ABCDE1234F1Z50")).toBe(false); // 16 chars
-    expect(validateIndianGstin("29ABCDE1234F0Z5")).toBe(false); // invalid entity char 0
   });
 
   test("pluralize handles 0, 1, and N counts", () => {

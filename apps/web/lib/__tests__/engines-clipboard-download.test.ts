@@ -2,7 +2,6 @@ import { describe, expect, jest, test } from "@jest/globals";
 import { AUDIT_ENGINES, resolveEngineDefinition } from "../engines";
 import {
   formatCheckState,
-  formatCurrencyInr,
   formatDnsMethod,
   formatEngineName,
   formatScanStatus,
@@ -26,7 +25,6 @@ describe("engines catalog, formatters, Retry-After, clipboard & download", () =>
     expect(formatScanStatus("completed_with_warnings")).toBe("Completed with warnings");
     expect(formatCheckState("not_applicable")).toBe("Not applicable");
     expect(formatStopReason("target_refusal_429")).toBe("Target refusal (HTTP 429)");
-    expect(formatCurrencyInr(17582)).toContain("17,582");
   });
 
   test("parseRetryAfter handles numeric seconds and HTTP-date headers", () => {

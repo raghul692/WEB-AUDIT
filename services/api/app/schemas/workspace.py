@@ -18,7 +18,7 @@ class WorkspaceCreate(BaseModel):
 
 
 class WorkspaceUpdate(BaseModel):
-    """Tenant-editable workspace fields only (plan/status require platform/billing flow)."""
+    """Tenant-editable workspace fields only (plan/status are server-controlled)."""
 
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
     expected_version: Optional[int] = Field(default=None, ge=1)

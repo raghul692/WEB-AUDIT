@@ -1,14 +1,12 @@
-"""Batch B7 tests: HMAC webhooks + SSRF, schedules, CI gates, GST math, deletion legal hold, Ops admin gate."""
+"""Batch B7 tests: HMAC webhooks + SSRF, schedules, CI gates, deletion legal hold, Ops admin gate."""
 
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
 
-from app.api.v1.billing import compute_gst_quote
 from app.core.config import settings
 from app.models.governance import LegalHold
 from app.models.scan_run import ScanRun
@@ -16,19 +14,13 @@ from app.models.user import User
 from services.orchestrator.app.webhooks import sign_webhook_payload, verify_webhook_signature
 
 
-def test_webhook_hmac_and_gst_decimal_math():
+def test_webhook_hmac_verification():
     raw = b'{"event":"scan.completed","delivery_id":"d1","data":{}}'
     ts = str(int(__import__("time").time()))
     sig = sign_webhook_payload("real-secret-123", ts, "d1", raw)
     assert verify_webhook_signature("real-secret-123", ts, "d1", raw, sig) is True
     assert verify_webhook_signature("wrong-secret", ts, "d1", raw, sig) is False
     assert verify_webhook_signature("real-secret-123", "1000", "d1", raw, sig) is False
-
-    quote = compute_gst_quote("pro", seats=2)
-    assert quote["subtotal_inr"] == "4998.00"
-    assert quote["gst_amount_inr"] == "899.64"
-    assert quote["total_inr"] == "5897.64"
-    assert quote["checkout_enabled"] is False
 
 
 @pytest.mark.asyncio
@@ -100,6 +92,7 @@ async def test_webhooks_ci_gates_deletion_and_ops_admin_gate(client: AsyncClient
     assert allowed.status_code == 202
     assert len(allowed.json()["receipt_sha256"]) == 64
 
-    # Billing quote & usage endpoints live
-    q = await client.post("/api/v1/billing/quote", json={"plan_id": "agency", "seats": 1})
-    assert q.status_code == 200 and q.json()["gst_rate_pct"] == "18.00"
+    # Billing endpoints removed (100% free platform) -> clean 404
+    assert (await client.get("/api/v1/billing/plans")).status_code == 404
+    assert (await client.post("/api/v1/billing/quote", json={"plan_id": "agency", "seats": 1})).status_code == 404
+    assert (await client.get("/api/v1/billing/usage", headers=headers)).status_code == 404

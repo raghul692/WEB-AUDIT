@@ -142,7 +142,7 @@ export const SECURITY_TEMPLATES_PREVIEW: readonly SecurityTemplateEntry[] = [
 ];
 
 export const FRONTEND_ISSUES_PREVIEW: readonly FrontendIssueEntry[] = [
-  { type: "console_error", route: "/pricing", detail: "Unhandled promise rejection when optional analytics script blocked.", viewport: "1440×900", status: "failed" },
+  { type: "console_error", route: "/trust", detail: "Unhandled promise rejection when optional analytics script blocked.", viewport: "1440×900", status: "failed" },
   { type: "network_failure", route: "/docs/changelog", detail: "GET /static/legacy-banner.webp returned HTTP 404.", viewport: "1440×900", status: "failed" },
   { type: "overflow", route: "/blog/release-notes", detail: "Horizontal scroll +0px (clean across sampled breakpoints).", viewport: "320×568", status: "passed" },
   { type: "synthetic_form", route: "/contact", detail: "Empty submit showed accessible inline validation error.", viewport: "375×812", status: "passed" },
@@ -178,7 +178,7 @@ export const CWV_METRICS_PREVIEW: readonly CwvMetricEntry[] = [
 
 export const SEO_CONFLICTS_PREVIEW: readonly SeoConflictEntry[] = [
   { url: "/", robotsTxt: "Allow: /", xRobotsTag: "(none)", metaRobots: "index, follow", canonical: "https://example.com/", conflict: null },
-  { url: "/pricing", robotsTxt: "Allow: /pricing", xRobotsTag: "noindex", metaRobots: "index, follow", canonical: "https://example.com/pricing", conflict: "X-Robots-Tag noindex conflicts with meta robots index." },
+  { url: "/demo", robotsTxt: "Allow: /demo", xRobotsTag: "noindex", metaRobots: "index, follow", canonical: "https://example.com/demo", conflict: "X-Robots-Tag noindex conflicts with meta robots index." },
   { url: "/admin-preview", robotsTxt: "Disallow: /admin-preview", xRobotsTag: "(none)", metaRobots: "(none)", canonical: "—", conflict: "Listed in sitemap.xml despite Disallow rule (note: robots.txt ≠ access control)." },
 ];
 

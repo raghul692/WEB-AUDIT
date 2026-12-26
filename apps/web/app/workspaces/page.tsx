@@ -75,7 +75,7 @@ export default function WorkspacesDirectoryPage() {
                   <h2 className="text-base font-semibold text-ink-primary">{ws.name}</h2>
                   <p className="font-mono text-xs text-ink-muted">{ws.slug}</p>
                   <div className="text-xs text-ink-secondary space-y-0.5 pt-1 tabular-nums">
-                    <div>Role: <strong className="text-ink-primary capitalize">{ws.role}</strong> · {ws.plan}</div>
+                    <div>Role: <strong className="text-ink-primary capitalize">{ws.role}</strong></div>
                     <div>{ws.targetCount} targets · {ws.memberCount} members</div>
                     <div className="text-ink-muted">Active {ws.lastActiveUtc}</div>
                   </div>

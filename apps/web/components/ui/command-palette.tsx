@@ -27,7 +27,6 @@ const QUICK_NAV: readonly QuickNavItem[] = [
   { label: "Webhooks & Deliveries", category: "Workspace", href: "/dashboard/webhooks" },
   { label: "Team & Access Roles", category: "Workspace", href: "/dashboard/team" },
   { label: "Workspace Settings", category: "Workspace", href: "/dashboard/settings" },
-  { label: "Billing & Quota", category: "Workspace", href: "/dashboard/billing" },
   { label: "Audit Logs", category: "Workspace", href: "/dashboard/audit-logs" },
   { label: "Personal Account & MFA", category: "Workspace", href: "/dashboard/account" },
   { label: "Analytics & Trends", category: "Advanced", href: "/dashboard/analytics" },

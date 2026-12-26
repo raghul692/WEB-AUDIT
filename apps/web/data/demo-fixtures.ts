@@ -165,9 +165,3 @@ export const WORKER_POOLS: readonly WorkerPoolSpec[] = [
   { pool: "wa-worker-deep", policy: "Read-only SAST/OSV/RLS · DNS pinned", cap: "2 concurrent", health: "Healthy" },
   { pool: "wa-pdf-renderer", policy: "Isolated WeasyPrint · SHA-256 frozen", cap: "4 slots", health: "Healthy" },
 ];
-
-export const BILLING_TIERS = [
-  { id: "free", name: "Free / Sandbox", monthly: 0, meta: "10 scans/mo · 1 worker · Public Mode" },
-  { id: "pro", name: "Pro Workspace", monthly: 14900, meta: "150 scans/mo · 2 workers · Deep Audit" },
-  { id: "team", name: "Team & Agency", monthly: 39900, meta: "600 scans/mo · 5 workers · Client Isolation" },
-] as const;

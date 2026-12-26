@@ -133,9 +133,6 @@ class Settings(BaseSettings):
     smtp_from: str = "noreply@localhost"
     smtp_use_tls: bool = False
 
-    # Billing Adapter
-    billing_provider: str = "stub"
-
     # Observability
     otel_exporter_otlp_endpoint: Optional[str] = None
     metrics_enabled: bool = True

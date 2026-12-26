@@ -15,7 +15,7 @@ describe("safe redirect and non-sensitive draft storage", () => {
     expect(sanitizeReturnTo("https://evil.example/phish")).toBe("/dashboard");
     expect(sanitizeReturnTo("//evil.example/phish")).toBe("/dashboard");
     expect(sanitizeReturnTo("/\\evil.example")).toBe("/dashboard");
-    expect(sanitizeReturnTo("/pricing")).toBe("/dashboard");
+    expect(sanitizeReturnTo("/unknown-page")).toBe("/dashboard");
     expect(sanitizeReturnTo(null)).toBe("/dashboard");
   });
 

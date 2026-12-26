@@ -177,14 +177,6 @@ export function formatStopReason(reason: string | null | undefined): string | nu
   return STOP_REASON_LABELS[key] || toTitleCase(key);
 }
 
-export function formatCurrencyInr(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 export function formatDateIst(value: string | Date | null | undefined): string {
   const date = parseValidDate(value);
   if (!date) return "N/A";

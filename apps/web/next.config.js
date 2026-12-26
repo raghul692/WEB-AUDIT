@@ -28,7 +28,6 @@ const nextConfig = {
       { source: "/team", destination: "/dashboard/team", permanent: false },
       { source: "/settings", destination: "/dashboard/settings", permanent: false },
       { source: "/account", destination: "/dashboard/account", permanent: false },
-      { source: "/billing", destination: "/dashboard/billing", permanent: false },
       { source: "/on-call", destination: "/dashboard/on-call", permanent: false },
     ];
   },
