@@ -70,16 +70,26 @@ async def execute_single_engine(
     integration_context: Optional[Dict[str, Any]] = None,
     allowed_ports: Optional[Set[int]] = None,
     allow_local_hosts: Optional[Set[str]] = None,
+    max_pages: Optional[int] = None,
+    max_depth: Optional[int] = None,
+    max_requests: Optional[int] = None,
 ) -> tuple[RawResult, List[Finding]]:
     """Run one EngineAdapter end-to-end: validate -> plan -> execute -> normalize."""
-    cfg = EngineConfig(
-        engine=engine_name,
-        mode=mode,
-        discovered_urls=discovered_urls or [],
-        integration_context=integration_context or {},
-        allowed_ports=allowed_ports,
-        allow_local_hosts=allow_local_hosts,
-    )
+    cfg_kwargs: Dict[str, Any] = {
+        "engine": engine_name,
+        "mode": mode,
+        "discovered_urls": discovered_urls or [],
+        "integration_context": integration_context or {},
+        "allowed_ports": allowed_ports,
+        "allow_local_hosts": allow_local_hosts,
+    }
+    if max_pages is not None:
+        cfg_kwargs["max_pages"] = max_pages
+    if max_depth is not None:
+        cfg_kwargs["max_depth"] = max_depth
+    if max_requests is not None:
+        cfg_kwargs["max_requests"] = max_requests
+    cfg = EngineConfig(**cfg_kwargs)
     adapter = get_engine(engine_name, cfg)
     await adapter.validate_config({"timeout_seconds": cfg.timeout_seconds})
     plan = await adapter.plan(target_url, scope_patterns)
@@ -100,6 +110,9 @@ def run_engine(
     integration_context: Optional[Dict[str, Any]] = None,
     allowed_ports: Optional[List[int]] = None,
     allow_local_hosts: Optional[List[str]] = None,
+    max_pages: Optional[int] = None,
+    max_depth: Optional[int] = None,
+    max_requests: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Celery task executing a single engine adapter on the isolated worker plane."""
     try:
@@ -113,6 +126,9 @@ def run_engine(
                 integration_context=integration_context,
                 allowed_ports=set(allowed_ports) if allowed_ports is not None else None,
                 allow_local_hosts=set(allow_local_hosts) if allow_local_hosts is not None else None,
+                max_pages=max_pages,
+                max_depth=max_depth,
+                max_requests=max_requests,
             )
         )
         out = serialize_engine_output(raw, findings)

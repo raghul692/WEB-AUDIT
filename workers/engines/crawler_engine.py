@@ -19,6 +19,7 @@ from workers.engines._helpers import (
     safe_fetch,
     safe_url_check,
 )
+from workers.engines._snapshot import capture_hydrated_snapshot
 
 
 def _normalize_crawl_url(url: str) -> str:
@@ -77,6 +78,17 @@ class CrawlerEngine(EngineAdapter):
             if _same_origin(sm_url, origin):
                 queue.append((_normalize_crawl_url(sm_url), 1, "sitemap"))
 
+        hydrated_snapshot = await capture_hydrated_snapshot(plan.target_url, self.config)
+        if hydrated_snapshot:
+            base_spa = hydrated_snapshot.get("final_url") or plan.target_url
+            for raw_href in hydrated_snapshot.get("links", []):
+                href = str(raw_href).strip()
+                if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
+                    continue
+                cand = _normalize_crawl_url(urljoin(base_spa, href))
+                if _same_origin(cand, origin):
+                    queue.append((cand, 1, "spa_link"))
+
         visited: Set[str] = set()
         assets: List[Dict[str, Any]] = []
         out_of_scope: List[str] = []
@@ -102,8 +114,9 @@ class CrawlerEngine(EngineAdapter):
                     queue.append((link, depth + 1, "html_link"))
 
         truncated = bool(queue) and (len(assets) >= max_pages or requests_made >= max_requests)
+        has_fetched_asset = any(a.get("status_code") is not None for a in assets)
         checks = [
-            CheckResult("CRW-001", "seo", "passed" if assets else "failed"),
+            CheckResult("CRW-001", "seo", "passed" if has_fetched_asset else "not_tested"),
             CheckResult("CRW-002", "seo", "passed" if robots_status == 200 else "not_applicable"),
         ]
         data = {
@@ -115,6 +128,7 @@ class CrawlerEngine(EngineAdapter):
             "sitemap_urls_count": len(sitemap_urls),
             "requests_made": requests_made,
             "truncated": truncated,
+            "hydrated_snapshot": hydrated_snapshot,
         }
         return build_raw_result(self.engine_name, plan.target_url, "completed", data, [], started_at, checks)
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
-import { setStoredToken, setStoredWorkspaceId } from "@/lib/auth";
+import { purgeLegacyStoredToken, setStoredWorkspaceId } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/ui/brand-mark";
 
@@ -27,8 +27,8 @@ function GoogleCallbackContent() {
       return;
     }
 
+    purgeLegacyStoredToken();
     apiJson<{
-      access_token: string;
       workspace?: { id: string };
     }>("/api/v1/auth/google/callback", {
       method: "POST",
@@ -36,7 +36,6 @@ function GoogleCallbackContent() {
       body: JSON.stringify({ code, state }),
     })
       .then((res) => {
-        if (res.access_token) setStoredToken(res.access_token);
         if (res.workspace?.id) setStoredWorkspaceId(res.workspace.id);
         const pending = window.sessionStorage.getItem("wa_pending_quick_url") || "";
         window.location.href = pending

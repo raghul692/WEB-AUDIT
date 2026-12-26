@@ -25,10 +25,51 @@ interface FindingEvidenceSource {
   created_at: string;
 }
 
+interface OccurrenceRecord {
+  id: string;
+  scan_run_id: string;
+  target_url: string;
+  location: string | null;
+  evidence_ref: string | null;
+  evidence_summary: unknown;
+  evidence_source: string;
+  engine_version: string;
+  verification: string;
+  snapshot_at: string;
+}
+
+interface ArtifactMeta {
+  id: string;
+  occurrence_id: string;
+  content_type: string;
+  sanitized: boolean;
+  redaction_state: string;
+  size_bytes: number;
+  sha256: string;
+}
+
 type EvidenceFilter = "all" | "security" | "browser" | "a11y";
 
-const SECURITY_ENGINES = new Set(["http_headers", "tls", "tls_probe", "nuclei", "nuclei_bounded", "semgrep"]);
-const BROWSER_ENGINES = new Set(["browser", "lighthouse", "quality_lh", "seo", "quality_seo"]);
+const SECURITY_ENGINES = new Set([
+  "http_headers",
+  "dns_tls",
+  "tls",
+  "tls_probe",
+  "zap_nuclei",
+  "nuclei",
+  "nuclei_bounded",
+  "semgrep",
+]);
+const BROWSER_ENGINES = new Set([
+  "browser",
+  "lighthouse",
+  "quality_lh",
+  "seo",
+  "quality_seo",
+  "compatibility",
+  "pwa",
+  "crawler",
+]);
 
 function isSecurityItem(i: FindingEvidenceSource): boolean {
   return SECURITY_ENGINES.has(i.engine) || i.category === "security";
@@ -54,6 +95,10 @@ export default function ScanEvidencePage() {
   const scanId = params.id;
 
   const [items, setItems] = useState<FindingEvidenceSource[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [artifactsByOcc, setArtifactsByOcc] = useState<Record<string, ArtifactMeta>>({});
+  const [occurrencesByFinding, setOccurrencesByFinding] = useState<Record<string, OccurrenceRecord[]>>({});
+  const [loadingOcc, setLoadingOcc] = useState(false);
   const [filter, setFilter] = useState<EvidenceFilter>("all");
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
@@ -62,10 +107,26 @@ export default function ScanEvidencePage() {
   const loadEvidence = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiJson<unknown>(`/api/v1/findings?scan_id=${scanId}&limit=60`);
-      const list = normalizeList<FindingEvidenceSource>(res);
+      const [findRes, artRes] = await Promise.all([
+        apiJson<unknown>(`/api/v1/findings?scan_id=${scanId}&limit=100`),
+        apiJson<unknown>(`/api/v1/evidence?scan_id=${scanId}&limit=200`).catch(() => []),
+      ]);
+      const list = normalizeList<FindingEvidenceSource>(findRes);
+      const totalVal =
+        typeof findRes === "object" &&
+        findRes !== null &&
+        typeof (findRes as { total?: unknown }).total === "number"
+          ? (findRes as { total: number }).total
+          : list.length;
+      const arts = normalizeList<ArtifactMeta>(artRes);
+      const artMap: Record<string, ArtifactMeta> = {};
+      for (const a of arts) {
+        if (a.occurrence_id) artMap[a.occurrence_id] = a;
+      }
       setItems(list);
-      if (list.length > 0) setSelectedId(list[0].id);
+      setTotalCount(totalVal);
+      setArtifactsByOcc(artMap);
+      if (list.length > 0) setSelectedId((prev) => prev || list[0].id);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load scan evidence");
@@ -75,7 +136,7 @@ export default function ScanEvidencePage() {
   }, [scanId]);
 
   useEffect(() => {
-    loadEvidence();
+    void loadEvidence();
   }, [loadEvidence]);
 
   const securityCount = items.filter(isSecurityItem).length;
@@ -84,15 +145,47 @@ export default function ScanEvidencePage() {
   const visible = items.filter((i) => matchesEvidenceFilter(i, filter));
   const selected = visible.find((i) => i.id === selectedId) || visible[0];
 
+  useEffect(() => {
+    if (!selected) return;
+    if (occurrencesByFinding[selected.id]) return;
+    let active = true;
+    setLoadingOcc(true);
+    apiJson<unknown>(`/api/v1/findings/${selected.id}/occurrences`)
+      .then((res) => {
+        if (!active) return;
+        const occList = normalizeList<OccurrenceRecord>(res).filter(
+          (o) => !o.scan_run_id || o.scan_run_id === scanId
+        );
+        setOccurrencesByFinding((prev) => ({ ...prev, [selected.id]: occList }));
+      })
+      .catch(() => {
+        if (active) {
+          setOccurrencesByFinding((prev) => ({ ...prev, [selected.id]: [] }));
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingOcc(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selected, scanId, occurrencesByFinding]);
+
+  const selectedOccurrences = selected ? occurrencesByFinding[selected.id] : undefined;
+
   function exportManifest() {
+    const manifest = visible.map((item) => ({
+      ...item,
+      occurrences: occurrencesByFinding[item.id] || [],
+    }));
     downloadTextSafe(
-      JSON.stringify(visible, null, 2),
+      JSON.stringify(manifest, null, 2),
       `scan-${scanId.slice(0, 8)}-evidence.json`,
       "application/json"
     );
   }
 
-  const subnav = buildScanSubnav(scanId, { findings: items.length });
+  const subnav = buildScanSubnav(scanId, { findings: totalCount });
 
   const filterTabs: { id: EvidenceFilter; label: string; count: number }[] = [
     { id: "all", label: "All", count: items.length },
@@ -202,7 +295,7 @@ export default function ScanEvidencePage() {
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => setSelectedId(item.id)}
-                          className="min-h-[24px] w-full text-left block hover:text-accent transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
+                          className="min-h-[36px] w-full text-left block hover:text-accent transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
                         >
                           <div className="font-medium text-ink-primary truncate max-w-xs">{item.title}</div>
                           <div className="font-mono text-xs text-ink-muted truncate max-w-xs">
@@ -232,17 +325,40 @@ export default function ScanEvidencePage() {
                   {selected.rule_id}
                 </div>
                 <h2 className="text-base font-semibold text-ink-primary mt-0.5">{selected.title}</h2>
+                <p className="text-xs text-ink-secondary mt-1 leading-relaxed">{selected.description}</p>
               </div>
 
-              <CopyEvidenceBlock
-                label={`Sanitized payload · ${selected.affected_asset}`}
-                data={[
-                  `GET ${selected.affected_asset}`,
-                  `Authorization: Bearer [REDACTED]`,
-                  `Cookie: session=[REDACTED]`,
-                  `Finding: ${selected.description}`,
-                ].join("\n")}
-              />
+              {loadingOcc && !selectedOccurrences ? (
+                <TableRowsSkeleton rows={2} />
+              ) : selectedOccurrences && selectedOccurrences.length > 0 ? (
+                <div className="space-y-3">
+                  {selectedOccurrences.map((occ) => {
+                    const art = artifactsByOcc[occ.id];
+                    return (
+                      <div key={occ.id} className="space-y-1.5">
+                        <CopyEvidenceBlock
+                          label={`Sanitized evidence · ${occ.location || occ.target_url}`}
+                          data={occ.evidence_summary}
+                        />
+                        {art && (
+                          <div className="text-[11px] font-mono text-ink-muted break-all">
+                            SHA-256: {art.sha256} · {art.size_bytes} B · {art.redaction_state}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <CopyEvidenceBlock
+                  label={`Sanitized observation · ${selected.affected_asset}`}
+                  data={{
+                    rule_id: selected.rule_id,
+                    affected_asset: selected.affected_asset,
+                    description: selected.description,
+                  }}
+                />
+              )}
 
               <div className="text-right">
                 <Link

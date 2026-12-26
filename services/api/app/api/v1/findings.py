@@ -8,7 +8,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import ActiveMembership, get_current_membership, get_db
@@ -63,8 +63,9 @@ async def list_findings(
     if evidence_source:
         query = query.where(Finding.evidence_source == evidence_source)
 
+    total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
     result = await db.execute(query.order_by(Finding.last_seen_at.desc()).limit(limit))
-    return FindingListResponse(items=list(result.scalars().all()), next_cursor=None)
+    return FindingListResponse(items=list(result.scalars().all()), next_cursor=None, total=int(total or 0))
 
 
 @router.get("/{finding_id}", response_model=FindingResponse)

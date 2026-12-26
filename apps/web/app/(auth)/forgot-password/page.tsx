@@ -182,6 +182,8 @@ function ForgotPasswordContent() {
             </p>
           </div>
           <Input
+            id="recovery-email"
+            name="email"
             label="Work email"
             type="email"
             autoComplete="email"
@@ -221,7 +223,19 @@ function ForgotPasswordContent() {
               Choose a strong passphrase (12+ characters recommended). All existing active sessions will be revoked.
             </p>
           </div>
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={email}
+            readOnly
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+          />
           <Input
+            id="recovery-new-password"
+            name="new_password"
             label="New password"
             type="password"
             autoComplete="new-password"
@@ -230,6 +244,8 @@ function ForgotPasswordContent() {
             hint="Min 8 chars (12+ recommended) · Upper + lower · Number or symbol"
           />
           <Input
+            id="recovery-confirm-password"
+            name="confirm_password"
             label="Confirm new password"
             type="password"
             autoComplete="new-password"

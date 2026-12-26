@@ -18,6 +18,7 @@ from workers.engines._helpers import (
     safe_fetch,
     safe_url_check,
 )
+from workers.engines._snapshot import get_hydrated_html
 
 
 def _run_lighthouse_cli(url: str) -> Dict[str, Any] | None:
@@ -85,10 +86,10 @@ class LighthouseEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("PERF-000", "performance", "failed", str(exc))],
+                [CheckResult("PERF-000", "performance", "not_tested", str(exc))],
             )
 
-        soup = BeautifulSoup(resp.text, "html.parser")
+        soup = BeautifulSoup(get_hydrated_html(self.config) or resp.text, "html.parser")
         blocking_scripts = [
             s.get("src", "")
             for s in soup.select("head script[src]")

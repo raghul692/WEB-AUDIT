@@ -13,6 +13,7 @@ from workers.engines._helpers import (
     redact_evidence,
     safe_url_check,
 )
+from workers.engines._snapshot import is_benign_aborted_request, navigate_and_settle
 
 BROWSER_MATRIX = ("chromium", "firefox", "webkit")
 
@@ -40,9 +41,15 @@ async def _run_browser_smoke(
     try:
         context = await browser.new_context(viewport={"width": 1280, "height": 720})
         page = await context.new_page()
+
+        def _on_request_failed(req) -> None:
+            reason = str(req.failure or "failed")
+            if not is_benign_aborted_request(req.url, reason):
+                failed_requests.append(req.url)
+
         page.on("pageerror", lambda err: page_errors.append(str(err)[:200]))
-        page.on("requestfailed", lambda req: failed_requests.append(req.url))
-        await page.goto(url, wait_until="domcontentloaded", timeout=25000)
+        page.on("requestfailed", _on_request_failed)
+        await navigate_and_settle(page, url, timeout_ms=25000, settle_ms=1000)
         overflow = await page.evaluate("() => document.documentElement.scrollWidth > window.innerWidth")
         await context.close()
         await browser.close()

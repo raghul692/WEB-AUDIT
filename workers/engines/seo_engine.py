@@ -17,6 +17,7 @@ from workers.engines._helpers import (
     safe_fetch,
     safe_url_check,
 )
+from workers.engines._snapshot import get_hydrated_html
 
 
 class SeoEngine(EngineAdapter):
@@ -55,10 +56,11 @@ class SeoEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("SEO-000", "seo", "failed", str(exc))],
+                [CheckResult("SEO-000", "seo", "not_tested", str(exc))],
             )
 
-        soup = BeautifulSoup(resp.text, "html.parser")
+        html_source = get_hydrated_html(self.config) or resp.text
+        soup = BeautifulSoup(html_source, "html.parser")
         title_text = soup.title.string.strip() if soup.title and soup.title.string else ""
         meta_desc_tag = soup.find("meta", attrs={"name": lambda v: v and v.lower() == "description"})
         meta_desc = (meta_desc_tag.get("content") or "").strip() if meta_desc_tag else ""

@@ -77,12 +77,13 @@ class HttpHeadersEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("HDR-000", "security", "failed", str(exc))],
+                [CheckResult("HDR-000", "security", "not_tested", str(exc))],
             )
 
         headers_lower = {k.lower(): v for k, v in resp.headers.items()}
         redacted_headers = self._sanitizer.redact_headers(dict(resp.headers))
-        mixed_urls = _MIXED_CONTENT_RE.findall(resp.text) if plan.target_url.startswith("https://") else []
+        final_url = str(resp.url)
+        mixed_urls = _MIXED_CONTENT_RE.findall(resp.text) if final_url.startswith("https://") else []
 
         checks: List[CheckResult] = []
         missing_rules: List[str] = []

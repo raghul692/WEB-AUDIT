@@ -93,6 +93,23 @@ class TestValidateUrl:
         with pytest.raises(SSRFError, match="Blocked IP"):
             validate_url("http://[::ffff:10.0.0.1]")
 
+    def test_nat64_public_ipv4_allowed(self):
+        with patch(
+            "workers.base.egress_validator.resolve_dns",
+            return_value=["216.198.79.1", "64:ff9b::d8c6:4f01"],
+        ):
+            scheme, host, ips, port = validate_url("https://raghulraja.is-a.dev/")
+        assert scheme == "https"
+        assert host == "raghulraja.is-a.dev"
+        assert port == 443
+        assert "216.198.79.1" in ips
+
+    def test_nat64_private_or_metadata_blocked(self):
+        for bad_nat64 in ("64:ff9b::10.0.0.1", "64:ff9b::169.254.169.254", "64:ff9b::127.0.0.1"):
+            with patch("workers.base.egress_validator.resolve_dns", return_value=[bad_nat64]):
+                with pytest.raises(SSRFError, match="Blocked IP"):
+                    validate_url("https://evil.example/")
+
 
 class TestResolveDns:
     """Tests for DNS resolution."""

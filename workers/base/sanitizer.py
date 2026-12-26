@@ -27,6 +27,16 @@ _SAFE_METADATA_KEYS = {
     "token_preview",
 }
 
+# Structural cookie-audit metadata keys (never raw cookie values; children still sanitized)
+_SAFE_AUDIT_METADATA_KEYS = {
+    "cookie_issues",
+    "cookie_name",
+    "missing_flags",
+    "http_only",
+    "secure",
+    "same_site",
+}
+
 SECRET_PATTERNS = [
     (re.compile(r"Authorization\s*:\s*[^\r\n]+", re.IGNORECASE), "Authorization: [REDACTED]"),
     (re.compile(r"Cookie\s*:\s*[^\r\n]+", re.IGNORECASE), "Cookie: [REDACTED]"),
@@ -117,6 +127,8 @@ class EvidenceSanitizer:
                 key_lower = key.lower()
                 if key_lower in _SAFE_METADATA_KEYS:
                     redacted[key] = value
+                elif key_lower in _SAFE_AUDIT_METADATA_KEYS:
+                    redacted[key] = self.redact_json(value)
                 elif any(
                     s in key_lower
                     for s in ("password", "secret", "token", "apikey", "api_key", "auth", "credential", "cookie", "session", "private_key", "dsn")

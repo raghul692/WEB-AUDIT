@@ -56,21 +56,25 @@ class ReliabilityEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("REL-000", "reliability", "failed", str(exc))],
+                [CheckResult("REL-000", "reliability", "not_tested", str(exc))],
             )
 
+        final_origin = build_origin(str(root_resp.url))
         soup = BeautifulSoup(root_resp.text, "html.parser")
-        links = self._collect_internal_links(soup, plan.target_url, origin)
+        links = self._collect_internal_links(soup, str(root_resp.url), final_origin)
         for u in plan.work_items:
             if u not in links:
                 links.append(u)
 
         broken_links: List[Dict[str, Any]] = []
+        blocked_links: List[Dict[str, Any]] = []
         redirect_loops: List[str] = []
         for link in links[:20]:
             try:
                 r = await safe_fetch(link, self.config)
-                if r.status_code >= 400:
+                if r.status_code in (403, 429):
+                    blocked_links.append({"url": link, "status_code": r.status_code})
+                elif r.status_code >= 400:
                     broken_links.append({"url": link, "status_code": r.status_code})
             except SSRFError as exc:
                 if "Too many redirects" in str(exc):
@@ -78,22 +82,26 @@ class ReliabilityEngine(EngineAdapter):
             except Exception as exc:
                 broken_links.append({"url": link, "error": str(exc)})
 
-        custom_404_ok = await self._check_custom_404(origin)
+        custom_404_ok = await self._check_custom_404(final_origin)
         forms_count = len(soup.find_all("form"))
         forms_missing_validation = sum(
             1 for f in soup.find_all("form")
             if f.has_attr("novalidate") and not f.find(attrs={"aria-live": True})
         )
 
+        rel1_state = "failed" if broken_links else ("not_tested" if (blocked_links and not links) else "passed")
         checks = [
-            CheckResult("REL-001", "reliability", "failed" if broken_links else "passed"),
+            CheckResult("REL-001", "reliability", rel1_state),
             CheckResult("REL-002", "reliability", "failed" if redirect_loops else "passed"),
             CheckResult("REL-003", "reliability", "passed" if custom_404_ok else "failed"),
             CheckResult("REL-004", "reliability", "failed" if forms_missing_validation else ("passed" if forms_count else "not_applicable")),
         ]
+        if blocked_links:
+            checks.append(CheckResult("REL-WAF", "reliability", "not_tested", "WAF/bot rate-limit blocked probe (403/429)"))
         data = {
             "checked_links_count": len(links[:20]),
             "broken_links": broken_links,
+            "blocked_links": blocked_links,
             "redirect_loops": redirect_loops,
             "custom_404_ok": custom_404_ok,
             "forms_count": forms_count,

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Globe } from "lucide-react";
-import { apiRequest, ApiError } from "@/lib/api-client";
-import { setStoredToken } from "@/lib/auth";
+import { apiRequest, parseErrorResponse } from "@/lib/api-client";
+import { purgeLegacyStoredToken } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { loginSchema } from "@/lib/validators";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
@@ -22,6 +22,10 @@ function LoginFormContent() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    purgeLegacyStoredToken();
+  }, []);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -46,17 +50,9 @@ function LoginFormContent() {
         body: JSON.stringify(parsed.data),
       });
       if (!response.ok) {
-        const errData = (await response.json().catch(() => null)) as { detail?: string } | null;
-        throw new ApiError(
-          response.status,
-          "LOGIN_FAILED",
-          errData?.detail || "Incorrect email or password"
-        );
+        throw await parseErrorResponse(response);
       }
-      const data = (await response.json()) as { access_token?: string };
-      if (data.access_token) {
-        setStoredToken(data.access_token);
-      }
+      await response.json().catch(() => null);
       const pending =
         quickUrl ||
         (typeof window !== "undefined" ? window.sessionStorage.getItem("wa_pending_quick_url") || "" : "");
@@ -100,6 +96,7 @@ function LoginFormContent() {
       <form onSubmit={handleLogin} className="space-y-3.5" noValidate>
         <Input
           id="login-email"
+          name="email"
           label="Work email"
           type="email"
           autoComplete="email"
@@ -123,6 +120,7 @@ function LoginFormContent() {
           </div>
           <Input
             id="login-password"
+            name="password"
             type="password"
             autoComplete="current-password"
             value={password}

@@ -293,24 +293,19 @@ async def revoke_share_link(
     return {"revoked": True, "id": str(link_id)}
 
 
-@router.post("/shared/{token}/download")
-async def download_shared_report_secure(
+async def _load_active_share_link(
+    db: AsyncSession,
     token: str,
-    payload: SharedReportDownloadRequest,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-):
-    """Secure guest report download: passphrase in POST JSON body (DEF-S2-05), rate-limited, audited."""
-    client_ip = request.client.host if request.client else "unknown"
-    check_rate_limit(f"shared_report:{client_ip}:{token[:12]}", max_requests=20, window_seconds=60)
-
-    ws_id = await resolve_share_link_workspace(db, hash_token(token))
+) -> ReportShareLink:
+    """Resolve and validate a guest share link token without consuming a download."""
+    token_digest = hash_token(token)
+    ws_id = await resolve_share_link_workspace(db, token_digest)
     if not ws_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link invalid")
     await set_rls_context(db, workspace_id=ws_id)
 
     link = (
-        await db.execute(select(ReportShareLink).where(ReportShareLink.token_hash == hash_token(token)))
+        await db.execute(select(ReportShareLink).where(ReportShareLink.token_hash == token_digest))
     ).scalar_one_or_none()
     if not link:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Share link invalid")
@@ -323,6 +318,40 @@ async def download_shared_report_secure(
         raise HTTPException(status_code=status.HTTP_410_GONE, detail="Share link expired")
     if link.max_downloads is not None and link.download_count >= link.max_downloads:
         raise HTTPException(status_code=status.HTTP_410_GONE, detail="Share link download limit reached")
+    return link
+
+
+@router.get("/shared/{token}/info")
+async def get_shared_report_info(
+    token: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Inspect guest share link status & passphrase requirement without triggering a 403."""
+    client_ip = request.client.host if request.client else "unknown"
+    check_rate_limit(f"shared_report_info:{client_ip}:{token[:12]}", max_requests=30, window_seconds=60)
+    link = await _load_active_share_link(db, token)
+    return {
+        "valid": True,
+        "has_passphrase": bool(link.passphrase_hash),
+        "expires_at": link.expires_at.isoformat(),
+        "max_downloads": link.max_downloads,
+        "download_count": link.download_count,
+    }
+
+
+@router.post("/shared/{token}/download")
+async def download_shared_report_secure(
+    token: str,
+    payload: SharedReportDownloadRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Secure guest report download: passphrase in POST JSON body (DEF-S2-05), rate-limited, audited."""
+    client_ip = request.client.host if request.client else "unknown"
+    check_rate_limit(f"shared_report:{client_ip}:{token[:12]}", max_requests=20, window_seconds=60)
+
+    link = await _load_active_share_link(db, token)
 
     if link.passphrase_hash:
         candidate = hash_token(payload.passphrase or "")

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 from workers.base.engine_adapter import CheckResult, EngineAdapter, EngineConfig, Finding, Plan, RawResult
 from workers.engines._helpers import (
     build_raw_result,
@@ -14,6 +14,7 @@ from workers.engines._helpers import (
     safe_fetch,
     safe_url_check,
 )
+from workers.engines._snapshot import get_hydrated_html
 
 MANUAL_REVIEW_GAPS = [
     "Keyboard-only completion of critical interactive journeys",
@@ -23,8 +24,27 @@ MANUAL_REVIEW_GAPS = [
 ]
 
 
+def _anchor_has_accessible_name(anchor) -> bool:
+    if anchor.get("aria-label") or anchor.get("aria-labelledby") or anchor.get("title"):
+        return True
+    if anchor.find("img", alt=True):
+        return True
+    text_parts = [
+        t.strip()
+        for t in anchor.find_all(string=True)
+        if not isinstance(t, Comment) and t.strip()
+    ]
+    return bool(text_parts)
+
+
+def _is_aria_hidden(el) -> bool:
+    if str(el.get("aria-hidden", "")).lower() == "true":
+        return True
+    return bool(el.find_parent(attrs={"aria-hidden": lambda v: str(v).lower() == "true"}))
+
+
 class AxeEngine(EngineAdapter):
-    """Performs automated WCAG 2.2 AA DOM checks with explicit manual-review caveats."""
+    """Performs automated WCAG 2.2 AA rule-based checks on hydrated DOM with manual-review caveats."""
 
     def __init__(self, config: EngineConfig):
         super().__init__(config)
@@ -53,25 +73,30 @@ class AxeEngine(EngineAdapter):
                 [CheckResult("A11Y-000", "accessibility", "not_tested", err)],
             )
 
-        try:
-            resp = await safe_fetch(plan.target_url, self.config)
-        except Exception as exc:
-            return build_raw_result(
-                self.engine_name, plan.target_url, "failed",
-                {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("A11Y-000", "accessibility", "failed", str(exc))],
-            )
+        html_source = get_hydrated_html(self.config)
+        if not html_source:
+            try:
+                resp = await safe_fetch(plan.target_url, self.config)
+                html_source = resp.text
+            except Exception as exc:
+                return build_raw_result(
+                    self.engine_name, plan.target_url, "failed",
+                    {"error": str(exc)}, [str(exc)], started_at,
+                    [CheckResult("A11Y-000", "accessibility", "not_tested", str(exc))],
+                )
 
-        soup = BeautifulSoup(resp.text, "html.parser")
+        soup = BeautifulSoup(html_source, "html.parser")
         imgs_missing_alt = [
-            str(img)[:160] for img in soup.find_all("img") if img.get("alt") is None
+            str(img)[:160]
+            for img in soup.find_all("img")
+            if img.get("alt") is None and not _is_aria_hidden(img)
         ]
         html_lang = (soup.html.get("lang") or "").strip() if soup.html else ""
         unlabelled_inputs = self._find_unlabelled_inputs(soup)
         empty_links = [
             str(a)[:160]
             for a in soup.find_all("a", href=True)
-            if not a.get_text(strip=True) and not a.get("aria-label") and not a.find("img", alt=True)
+            if not _is_aria_hidden(a) and not _anchor_has_accessible_name(a)
         ]
         has_main = bool(soup.find("main") or soup.find(attrs={"role": "main"}))
 
@@ -83,7 +108,7 @@ class AxeEngine(EngineAdapter):
             CheckResult("A11Y-006", "accessibility", "passed" if has_main else "failed"),
         ]
         data = {
-            "automated_disclaimer": "Automated observations only; does not establish full WCAG 2.2 AA conformance.",
+            "automated_disclaimer": "Rule-based hydrated DOM observations only (full axe-core runtime not bundled); does not establish full WCAG 2.2 AA conformance.",
             "manual_review_gaps": MANUAL_REVIEW_GAPS,
             "images_missing_alt": imgs_missing_alt[:20],
             "unlabelled_inputs": unlabelled_inputs[:20],
@@ -98,13 +123,14 @@ class AxeEngine(EngineAdapter):
         label_fors = {lbl.get("for") for lbl in soup.find_all("label") if lbl.get("for")}
         missing: List[str] = []
         for inp in soup.find_all(["input", "select", "textarea"]):
-            if inp.get("type") in ("hidden", "submit", "button", "reset"):
+            if inp.get("type") in ("hidden", "submit", "button", "reset") or _is_aria_hidden(inp):
                 continue
             inp_id = inp.get("id")
             has_label = bool(
                 (inp_id and inp_id in label_fors)
                 or inp.get("aria-label")
                 or inp.get("aria-labelledby")
+                or inp.get("title")
                 or inp.find_parent("label")
             )
             if not has_label:

@@ -132,6 +132,35 @@ class TestEvidenceSanitizer:
         assert "admin@example.com" not in result
         assert "[REDACTED]" in result
 
+    def test_cookie_audit_metadata_preserved_while_raw_cookie_values_redacted(self):
+        payload = {
+            "cookie_issues": [
+                {
+                    "cookie_name": "_octo",
+                    "missing_flags": ["HttpOnly"],
+                    "http_only": False,
+                    "secure": True,
+                    "same_site": "Lax",
+                },
+                {
+                    "cookie_name": "Cookie: bad=secret_inline",
+                    "missing_flags": ["Secure"],
+                    "token": "should_be_redacted",
+                },
+            ],
+            "raw_cookie_leak": "Set-Cookie: session=supersecretvalue123; HttpOnly",
+            "cookie": "session=abc123",
+        }
+        redacted = self.sanitizer.redact_json(payload)
+        assert isinstance(redacted["cookie_issues"], list)
+        assert redacted["cookie_issues"][0]["cookie_name"] == "_octo"
+        assert redacted["cookie_issues"][0]["missing_flags"] == ["HttpOnly"]
+        assert redacted["cookie_issues"][0]["http_only"] is False
+        assert redacted["cookie"] == "[REDACTED]"
+        assert "supersecretvalue123" not in redacted["raw_cookie_leak"]
+        assert redacted["cookie_issues"][1]["token"] == "[REDACTED]"
+        assert "secret_inline" not in redacted["cookie_issues"][1]["cookie_name"]
+
 
 class TestSanitizedEvidence:
     """Tests for SanitizedEvidence dataclass."""

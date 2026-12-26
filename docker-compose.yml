@@ -16,6 +16,9 @@ x-shared-control-env: &shared_control_env
   OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-minioadmin}
   OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-minioadmin}
   LOCAL_ARTIFACT_DIR: /tmp/website-audit-artifacts
+  API_URL: ${API_URL:-http://localhost:8000}
+  WEB_URL: ${WEB_URL:-http://localhost:3000}
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
   SMTP_HOST: mailpit
   SMTP_PORT: "1025"
   SMTP_FROM: ${SMTP_FROM:-noreply@localhost}

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+import errno
+import json
 import os
 import socket
 import ssl
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
-
-import dns.resolver
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote, urlparse
 
 from workers.base.engine_adapter import CheckResult, EngineAdapter, EngineConfig, Finding, Plan, RawResult
 from workers.engines._helpers import (
@@ -24,11 +25,11 @@ from workers.engines._helpers import (
 def _open_tcp_socket(host: str, port: int) -> socket.socket:
     proxy_url = os.environ.get("EGRESS_PROXY_URL", "").strip()
     if not proxy_url:
-        return socket.create_connection((host, port), timeout=10)
+        return socket.create_connection((host, port), timeout=12)
     parsed = urlparse(proxy_url)
     proxy_host = parsed.hostname or "egress-proxy"
     proxy_port = parsed.port or 8888
-    sock = socket.create_connection((proxy_host, proxy_port), timeout=10)
+    sock = socket.create_connection((proxy_host, proxy_port), timeout=12)
     connect_req = f"CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n".encode("ascii")
     sock.sendall(connect_req)
     buf = b""
@@ -43,6 +44,33 @@ def _open_tcp_socket(host: str, port: int) -> socket.socket:
         sock.close()
         raise OSError(f"Egress proxy rejected CONNECT: {status_line}")
     return sock
+
+
+def _is_transient_tls_timeout(exc: BaseException) -> bool:
+    """Distinguish transient socket/proxy timeouts from genuine cert/protocol failures."""
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        return False
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return True
+    msg = str(exc).lower()
+    if isinstance(exc, ssl.SSLError):
+        return "timed out" in msg
+    if isinstance(exc, OSError):
+        return getattr(exc, "errno", None) == errno.ETIMEDOUT or any(
+            marker in msg for marker in ("timed out", "connect timeout", " 504 ")
+        )
+    return False
+
+
+async def _inspect_tls_with_retry(host: str, port: int) -> Dict[str, Any]:
+    """Perform TLS inspection with 1 bounded retry on transient connect timeout."""
+    try:
+        return await asyncio.to_thread(_inspect_tls, host, port)
+    except Exception as exc:
+        if not _is_transient_tls_timeout(exc):
+            raise
+        await asyncio.sleep(0.5)
+        return await asyncio.to_thread(_inspect_tls, host, port)
 
 
 def _inspect_tls(host: str, port: int) -> Dict[str, Any]:
@@ -67,15 +95,71 @@ def _inspect_tls(host: str, port: int) -> Dict[str, Any]:
     }
 
 
-def _resolve_records(host: str) -> Dict[str, List[str]]:
-    records: Dict[str, List[str]] = {"A": [], "AAAA": [], "CAA": []}
-    for rtype in ("A", "AAAA", "CAA"):
+_DOH_ENDPOINTS = (
+    ("https://cloudflare-dns.com/dns-query", {"Accept": "application/dns-json"}),
+    ("https://dns.google/resolve", {"Accept": "application/json"}),
+)
+_DNS_TYPE_CODES = {"A": 1, "AAAA": 28, "CAA": 257}
+
+
+def _caa_candidate_domains(host: str) -> List[str]:
+    """Return host followed by parent labels down to 2-label suffix per RFC 8659."""
+    parts = [p for p in host.strip(".").lower().split(".") if p]
+    if len(parts) <= 2:
+        return [".".join(parts)] if parts else []
+    return [".".join(parts[i:]) for i in range(len(parts) - 1)]
+
+
+async def _query_doh_record(qname: str, rtype: str, config: EngineConfig) -> Tuple[str, List[str]]:
+    """Query A/AAAA/CAA via HTTPS DoH through egress-proxy; return (status, records)."""
+    expected_code = _DNS_TYPE_CODES[rtype]
+    for base_url, headers in _DOH_ENDPOINTS:
+        url = f"{base_url}?name={quote(qname)}&type={rtype}"
         try:
-            answers = dns.resolver.resolve(host, rtype, lifetime=4.0)
-            records[rtype] = [str(r) for r in answers]
+            resp = await safe_fetch(url, config, headers=headers)
+            if resp.status_code != 200:
+                continue
+            payload = json.loads(resp.text)
+            if payload.get("Status") not in (0, 3):
+                continue
+            answers = [
+                str(ans.get("data", "")).strip()
+                for ans in (payload.get("Answer") or [])
+                if ans.get("type") in (None, expected_code) and ans.get("data")
+            ]
+            return "ok", answers
         except Exception:
-            records[rtype] = []
-    return records
+            continue
+    return "error", []
+
+
+async def _resolve_records(host: str, config: EngineConfig) -> Dict[str, Any]:
+    if not host or config.allow_local_hosts:
+        return {"A": [], "AAAA": [], "CAA": [], "a_status": "not_tested", "caa_status": "not_tested"}
+
+    a_status, a_recs = await _query_doh_record(host, "A", config)
+    aaaa_status, aaaa_recs = await _query_doh_record(host, "AAAA", config)
+    addr_ok = (a_status == "ok") or (aaaa_status == "ok")
+
+    caa_recs: List[str] = []
+    caa_status = "error"
+    for candidate in _caa_candidate_domains(host):
+        st, recs = await _query_doh_record(candidate, "CAA", config)
+        if st == "ok":
+            caa_status = "ok"
+            if recs:
+                caa_recs = recs
+                break
+        elif caa_status != "ok":
+            caa_status = "error"
+
+    return {
+        "A": a_recs,
+        "AAAA": aaaa_recs,
+        "CAA": caa_recs,
+        "a_status": "ok" if addr_ok else "error",
+        "caa_status": caa_status,
+    }
 
 
 class DnsTlsEngine(EngineAdapter):
@@ -112,31 +196,48 @@ class DnsTlsEngine(EngineAdapter):
         host = parsed.hostname or ""
         port = parsed.port or (443 if parsed.scheme == "https" else 80)
 
-        dns_records = _resolve_records(host)
+        dns_records = await _resolve_records(host, self.config)
         tls_info: Optional[Dict[str, Any]] = None
         tls_error: Optional[str] = None
+        tls_timeout_error: Optional[str] = None
         http_redirects_to_https: Optional[bool] = None
 
         if parsed.scheme == "https":
             try:
-                tls_info = _inspect_tls(host, port)
+                tls_info = await _inspect_tls_with_retry(host, port)
             except Exception as exc:
-                tls_error = str(exc)
+                if _is_transient_tls_timeout(exc):
+                    tls_timeout_error = str(exc) or "TLS socket connection timed out"
+                else:
+                    tls_error = str(exc)
         else:
             http_redirects_to_https = False
 
         if parsed.scheme == "https" and not self.config.allow_local_hosts:
             http_redirects_to_https = await self._check_http_redirect(host)
 
+        has_addr = bool(dns_records["A"] or dns_records["AAAA"])
+        if dns_records.get("a_status") != "ok":
+            dns1_state = "not_tested"
+        else:
+            dns1_state = "passed" if has_addr else "failed"
+
+        if dns_records.get("caa_status") != "ok":
+            dns2_state = "not_tested"
+        else:
+            dns2_state = "passed" if dns_records["CAA"] else "failed"
+
         checks: List[CheckResult] = [
-            CheckResult("DNS-001", "security", "passed" if (dns_records["A"] or dns_records["AAAA"]) else "not_tested"),
-            CheckResult("DNS-002", "security", "passed" if dns_records["CAA"] else "failed"),
+            CheckResult("DNS-001", "security", dns1_state),
+            CheckResult("DNS-002", "security", dns2_state),
         ]
         if parsed.scheme != "https":
             checks.append(CheckResult("TLS-001", "security", "failed", "Target uses plain HTTP without TLS"))
             checks.append(CheckResult("TLS-002", "security", "not_applicable", "Plain HTTP target"))
+        elif tls_timeout_error:
+            checks.append(CheckResult("TLS-003", "security", "not_tested", f"Transient TLS timeout: {tls_timeout_error}"))
         elif tls_error:
-            checks.append(CheckResult("TLS-001", "security", "failed", tls_error))
+            checks.append(CheckResult("TLS-003", "security", "failed", tls_error))
         else:
             proto = (tls_info or {}).get("protocol") or ""
             days = (tls_info or {}).get("days_remaining")
@@ -149,6 +250,7 @@ class DnsTlsEngine(EngineAdapter):
             "dns_records": dns_records,
             "tls_info": tls_info,
             "tls_error": tls_error,
+            "tls_timeout_error": tls_timeout_error,
             "http_redirects_to_https": http_redirects_to_https,
         }
         return build_raw_result(self.engine_name, plan.target_url, "completed", data, [], started_at, checks)
@@ -179,6 +281,17 @@ class DnsTlsEngine(EngineAdapter):
                 coverage_completed=True, category="security", affected_asset=raw.target_url,
                 location_pointer="transport:scheme", confidence_rationale="Target URL uses http:// scheme.",
             ))
+        elif d.get("tls_timeout_error"):
+            findings.append(
+                not_tested_finding(
+                    self.engine_name,
+                    "TLS-000",
+                    "security",
+                    raw.target_url,
+                    f"TLS inspection timed out after retry: {d['tls_timeout_error']}",
+                    redact_evidence(d),
+                )
+            )
         elif d.get("tls_error"):
             findings.append(Finding(
                 engine=self.engine_name, rule_id="TLS-003", rule_version="1.0.0",
@@ -217,7 +330,8 @@ class DnsTlsEngine(EngineAdapter):
                     location_pointer="transport:cert_expiry", confidence_rationale="Parsed peer certificate notAfter field.",
                 ))
 
-        if not (d.get("dns_records") or {}).get("CAA"):
+        dns_info = d.get("dns_records") or {}
+        if dns_info.get("caa_status", "ok") == "ok" and not dns_info.get("CAA"):
             findings.append(Finding(
                 engine=self.engine_name, rule_id="DNS-002", rule_version="1.0.0",
                 severity="informational", confidence="high", verification="confirmed",

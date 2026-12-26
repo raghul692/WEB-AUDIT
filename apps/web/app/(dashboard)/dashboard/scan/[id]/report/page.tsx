@@ -97,6 +97,8 @@ export default function ScanReportPage() {
 
   const [scan, setScan] = useState<ScanStatus | null>(null);
   const [reports, setReports] = useState<ReportItem[]>([]);
+  const [liveShareLinks, setLiveShareLinks] = useState<ShareLinkItem[]>([]);
+  const [loadingLiveLinks, setLoadingLiveLinks] = useState(false);
   const [shareModalReportId, setShareModalReportId] = useState<string | null>(null);
   const [expiresHours, setExpiresHours] = useState<"24" | "48" | "168">("24");
   const [activeShareTtl, setActiveShareTtl] = useState("24h");
@@ -126,8 +128,25 @@ export default function ScanReportPage() {
     }
     if (repsResult.status === "fulfilled") {
       try {
-        setReports(normalizeList<ReportItem>(repsResult.value));
+        const repList = normalizeList<ReportItem>(repsResult.value);
+        setReports(repList);
         setError("");
+        if (repList.length > 0) {
+          setLoadingLiveLinks(true);
+          const linkResults = await Promise.allSettled(
+            repList.map((r) => apiJson<unknown>(`/api/v1/reports/${r.id}/share-links`))
+          );
+          const combined: ShareLinkItem[] = [];
+          for (const lr of linkResults) {
+            if (lr.status === "fulfilled") {
+              combined.push(...normalizeList<ShareLinkItem>(lr.value));
+            }
+          }
+          setLiveShareLinks(combined);
+          setLoadingLiveLinks(false);
+        } else {
+          setLiveShareLinks([]);
+        }
       } catch (normErr) {
         setError(normErr instanceof Error ? normErr.message : "Failed to parse report list");
       }
@@ -195,6 +214,7 @@ export default function ScanReportPage() {
       setGuestViewerPath(token ? `/shared/${token}` : "");
       setShareModalReportId(null);
       setPassphrase("");
+      await loadReportData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Share link creation failed");
     } finally {
@@ -230,9 +250,9 @@ export default function ScanReportPage() {
     setError("");
     try {
       await apiJson(`/api/v1/reports/${reportId}/share-links/${linkId}`, { method: "DELETE" });
-      setShareLinks((prev) =>
-        prev.map((l) => (l.id === linkId ? { ...l, revoked_at: new Date().toISOString() } : l))
-      );
+      const nowIso = new Date().toISOString();
+      setShareLinks((prev) => prev.map((l) => (l.id === linkId ? { ...l, revoked_at: nowIso } : l)));
+      setLiveShareLinks((prev) => prev.map((l) => (l.id === linkId ? { ...l, revoked_at: nowIso } : l)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to revoke share link");
     } finally {
@@ -405,6 +425,10 @@ export default function ScanReportPage() {
         score={scan?.risk_score ?? null}
         coveragePct={scan?.coverage_pct ?? null}
         mode={scan?.mode}
+        shareLinks={liveShareLinks}
+        loadingLinks={loadingLiveLinks}
+        revokingLinkId={revokingLinkId}
+        onRevokeShareLink={handleRevokeShareLink}
       />
 
       <Modal
@@ -489,8 +513,11 @@ export default function ScanReportPage() {
             />
           </div>
           <Input
+            id="scan-share-passphrase"
+            name="passphrase"
             label="Optional passphrase"
             type="password"
+            autoComplete="new-password"
             placeholder="Leave empty for token-only link"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}

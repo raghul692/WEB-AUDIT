@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Globe } from "lucide-react";
 import { PublicShell } from "@/components/shells/public-shell";
 import { CodeWell } from "@/components/ui/code-well";
-import { getStoredToken } from "@/lib/auth";
+import { hasSessionCookie, purgeLegacyStoredToken } from "@/lib/auth";
 import { quickUrlSchema } from "@/lib/validators";
 
 const CAPABILITIES = [
@@ -34,7 +34,8 @@ export default function LandingPage() {
   const [isSignedIn, setIsSignedIn] = useState(false);
 
   useEffect(() => {
-    setIsSignedIn(Boolean(getStoredToken()));
+    purgeLegacyStoredToken();
+    setIsSignedIn(hasSessionCookie());
   }, []);
 
   function handleQuickAudit(e: React.FormEvent) {

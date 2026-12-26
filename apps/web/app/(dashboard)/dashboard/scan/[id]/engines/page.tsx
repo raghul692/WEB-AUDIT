@@ -5,13 +5,13 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { apiJson } from "@/lib/api-client";
 import { formatCheckState, formatEngineName, normalizeList } from "@/lib/api-utils";
-import { AUDIT_ENGINES, type EngineId } from "@/lib/engines";
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { CodeWell } from "@/components/ui/code-well";
 import { Tabs } from "@/components/ui/tabs";
 import { TableRowsSkeleton } from "@/components/ui/skeleton";
-import { EngineSpecializedViewer } from "@/components/engine-specialized-viewers";
+import { SeverityBadge } from "@/components/severity-badge";
+import { VerificationBadge } from "@/components/verification-badge";
 
 interface EngineJob {
   id: string;
@@ -19,6 +19,16 @@ interface EngineJob {
   engine_version: string;
   state: string;
   error?: string;
+}
+
+interface ScanFinding {
+  id: string;
+  rule_id: string;
+  engine: string;
+  title: string;
+  severity: string;
+  verification: string;
+  affected_asset: string;
 }
 
 type EngineFilter = "all" | "completed" | "failed" | "skipped";
@@ -44,19 +54,32 @@ export default function ScanEnginesMatrixPage() {
   const scanId = params.id;
 
   const [engines, setEngines] = useState<EngineJob[]>([]);
+  const [findings, setFindings] = useState<ScanFinding[]>([]);
+  const [findingsTotal, setFindingsTotal] = useState(0);
   const [filter, setFilter] = useState<EngineFilter>("all");
   const [selectedId, setSelectedId] = useState<string>("");
-  const [activeCatalogId, setActiveCatalogId] = useState<EngineId>("security_config");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
   const loadEngines = useCallback(async () => {
     setLoading(true);
     try {
-      const payload = await apiJson<unknown>(`/api/v1/scans/${scanId}/engines`);
-      const list = normalizeList<EngineJob>(payload);
+      const [engPayload, findPayload] = await Promise.all([
+        apiJson<unknown>(`/api/v1/scans/${scanId}/engines`),
+        apiJson<unknown>(`/api/v1/findings?scan_id=${scanId}&limit=100`),
+      ]);
+      const list = normalizeList<EngineJob>(engPayload);
+      const findList = normalizeList<ScanFinding>(findPayload);
+      const totalVal =
+        typeof findPayload === "object" &&
+        findPayload !== null &&
+        typeof (findPayload as { total?: unknown }).total === "number"
+          ? (findPayload as { total: number }).total
+          : findList.length;
       setEngines(list);
-      if (list.length > 0) setSelectedId(list[0].id);
+      setFindings(findList);
+      setFindingsTotal(totalVal);
+      if (list.length > 0) setSelectedId((prev) => prev || list[0].id);
       setErr("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to load engines");
@@ -71,11 +94,14 @@ export default function ScanEnginesMatrixPage() {
 
   const visible = engines.filter((e) => matchesEngineFilter(e, filter));
   const selected = visible.find((e) => e.id === selectedId) || visible[0] || engines[0];
+  const selectedFindings = selected
+    ? findings.filter((f) => f.engine === selected.engine)
+    : [];
   const completedCount = engines.filter((e) => e.state === "completed" || e.state === "passed").length;
   const failedCount = engines.filter((e) => e.state === "failed").length;
   const skippedCount = engines.filter((e) => SKIPPED_STATES.has(e.state)).length;
 
-  const subnav = buildScanSubnav(scanId, { engines: engines.length });
+  const subnav = buildScanSubnav(scanId, { engines: engines.length, findings: findingsTotal });
 
   const filterTabs = [
     { value: "all" as const, label: "All", badge: engines.length },
@@ -95,10 +121,10 @@ export default function ScanEnginesMatrixPage() {
             ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
           </Link>
           <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            15 Audit Engines &amp; Execution Matrix
+            Audit Engines &amp; Execution Matrix
           </h1>
           <p className="text-sm text-ink-secondary mt-0.5 tabular-nums">
-            {completedCount} of {engines.length} dispatched engine jobs completed. Select any engine below to inspect its specialized findings and caveats.
+            {completedCount} of {engines.length} dispatched engine jobs completed. Select any engine below to inspect its execution status and real findings for this run.
           </p>
         </div>
         <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
@@ -138,12 +164,14 @@ export default function ScanEnginesMatrixPage() {
                 <tr className="border-b border-subtle text-xs text-ink-muted">
                   <th className="py-2.5 px-4 font-medium">Engine</th>
                   <th className="py-2.5 px-4 font-medium">Version</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Findings</th>
                   <th className="py-2.5 px-4 font-medium text-right">Outcome</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-subtle text-sm">
                 {visible.map((eng) => {
                   const isSelected = selected?.id === eng.id;
+                  const count = findings.filter((f) => f.engine === eng.engine).length;
                   return (
                     <tr
                       key={eng.id}
@@ -156,13 +184,16 @@ export default function ScanEnginesMatrixPage() {
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => setSelectedId(eng.id)}
-                          className="min-h-[24px] w-full text-left inline-flex items-center text-ink-primary hover:text-accent transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
+                          className="min-h-[36px] w-full text-left inline-flex items-center text-ink-primary hover:text-accent transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
                         >
                           {formatEngineName(eng.engine)}
                         </button>
                       </td>
                       <td className="py-2.5 px-4 text-xs text-ink-secondary tabular-nums font-mono">
                         v{eng.engine_version}
+                      </td>
+                      <td className="py-2.5 px-4 text-right text-xs text-ink-secondary tabular-nums">
+                        {count}
                       </td>
                       <td className="py-2.5 px-4 text-right text-xs font-medium">
                         <span className={engineOutcomeClass(eng.state)}>
@@ -174,7 +205,7 @@ export default function ScanEnginesMatrixPage() {
                 })}
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="py-6 px-4 text-center text-ink-muted text-sm">
+                    <td colSpan={4} className="py-6 px-4 text-center text-ink-muted text-sm">
                       No engine jobs match this filter.
                     </td>
                   </tr>
@@ -215,53 +246,49 @@ export default function ScanEnginesMatrixPage() {
                     : [{ text: "egress_isolation=worker_net · secret_redaction=enabled", variant: "fix" as const }]),
                 ]}
               />
+
+              <div className="space-y-2 pt-2 border-t border-subtle">
+                <div className="text-xs font-semibold text-ink-primary tabular-nums">
+                  Findings from this engine ({selectedFindings.length})
+                </div>
+                {selectedFindings.length === 0 ? (
+                  <p className="text-xs text-ink-muted">
+                    {SKIPPED_STATES.has(selected.state) || selected.state === "failed"
+                      ? "This engine did not complete execution for this run."
+                      : "No findings reported by this engine for this scan."}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-subtle rounded-control border border-subtle bg-sheet">
+                    {selectedFindings.map((f) => (
+                      <Link
+                        key={f.id}
+                        href={`/dashboard/findings/${f.id}`}
+                        className="p-2.5 min-h-[40px] flex flex-wrap items-center justify-between gap-2 hover:bg-interactive/60 transition-colors duration-quick"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-medium text-ink-primary truncate">{f.title}</div>
+                          <div className="font-mono text-[11px] text-ink-muted truncate">{f.rule_id}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <SeverityBadge severity={f.severity} />
+                          <VerificationBadge verification={f.verification} />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <Link
                 href={`/dashboard/scan/${scanId}/findings`}
                 className="inline-flex min-h-[44px] sm:min-h-[28px] items-center text-xs font-medium text-accent hover:underline"
               >
-                View related findings →
+                View all scan findings →
               </Link>
             </aside>
           )}
         </div>
       )}
-
-      <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">
-        <div>
-          <div className="section-label">Master Spec Section II.P</div>
-          <h2 className="text-base font-semibold text-ink-primary mt-0.5">
-            Specialized 15-Engine Viewers
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-          {AUDIT_ENGINES.map((engine) => {
-            const active = activeCatalogId === engine.id;
-            return (
-              <button
-                key={engine.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setActiveCatalogId(engine.id)}
-                className={`text-left px-3 py-2.5 min-h-[44px] rounded-control border text-xs transition-colors duration-quick ${
-                  active
-                    ? "bg-accent-soft border-accent-border text-ink-primary font-semibold"
-                    : "bg-elevated border-subtle text-ink-secondary hover:text-ink-primary hover:border-strong"
-                }`}
-              >
-                <div className="font-mono text-[11px] text-accent">
-                  #{String(engine.number).padStart(2, "0")}
-                </div>
-                <div className="truncate mt-0.5">{engine.shortName}</div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="pt-2 border-t border-subtle">
-          <EngineSpecializedViewer engineId={activeCatalogId} />
-        </div>
-      </section>
     </div>
   );
 }

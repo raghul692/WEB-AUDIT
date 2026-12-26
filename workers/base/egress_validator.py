@@ -66,6 +66,8 @@ METADATA_IPS = [
     ipaddress.ip_network("fd00:ec2::254/128"),
 ]
 
+_NAT64_NETWORK = ipaddress.ip_network("64:ff9b::/96")
+
 
 class SSRFError(Exception):
     """Raised when a URL or destination fails SSRF validation."""
@@ -78,9 +80,12 @@ def _is_blocked_ip(ip_str: str) -> bool:
     except ValueError:
         return True
 
-    candidates = [ip]
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        candidates.append(ip.ipv4_mapped)
+    if isinstance(ip, ipaddress.IPv6Address) and ip in _NAT64_NETWORK:
+        candidates = [ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)]
+    else:
+        candidates = [ip]
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+            candidates.append(ip.ipv4_mapped)
 
     for candidate in candidates:
         if (

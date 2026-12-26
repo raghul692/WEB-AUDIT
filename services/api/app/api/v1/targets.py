@@ -36,6 +36,7 @@ from app.schemas.target import (
 )
 from app.services.scope_snapshot import ScopeSnapshotService
 from app.services.secret_broker import store_secret
+from app.services.ssrf_validation import validate_target_url_ssrf
 from app.services.verification import ACTIVE_SCAN_STATES, VerificationService
 from app.utils.canonicalization import canonicalize_host, canonicalize_url
 from workers.base.egress_validator import SSRFError, validate_host
@@ -78,9 +79,7 @@ async def create_target(
     if not proj:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    canon_url = _safe_canonicalize(str(target_data.url))
-    parsed = urlparse(canon_url)
-    canon_host = canonicalize_host(target_data.domain or parsed.hostname or "")
+    canon_url, canon_host = validate_target_url_ssrf(str(target_data.url), target_data.domain)
 
     existing = (
         await db.execute(
@@ -147,13 +146,16 @@ async def update_target(
     if not target:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target not found")
 
-    if target_data.url is not None:
-        target.url = _safe_canonicalize(str(target_data.url))
-    if target_data.domain is not None:
-        target.domain = canonicalize_host(target_data.domain)
-        target.canonical_host = target.domain
-        target.verified = False
-        target.verification_method = None
+    if target_data.url is not None or target_data.domain is not None:
+        raw_url = str(target_data.url) if target_data.url is not None else target.url
+        canon_url, canon_host = validate_target_url_ssrf(raw_url, target_data.domain)
+        if target_data.url is not None:
+            target.url = canon_url
+        if target_data.domain is not None:
+            target.domain = canon_host
+            target.canonical_host = canon_host
+            target.verified = False
+            target.verification_method = None
     if target_data.environment is not None:
         target.environment = target_data.environment
     target.version += 1
@@ -368,10 +370,11 @@ async def _build_profile_snapshot(
 ) -> dict:
     """Persist DEF-S1-02 scan setup fields safely (auth header value stored as secret ref only)."""
     server_rate_ceiling = min(scan_data.rate_limit_rps or 10, 50)
+    default_depth = 3 if scan_data.profile_name == "public-shallow" else settings.scan_max_depth
     snapshot: dict = {
         "profile_name": scan_data.profile_name or "public-standard",
-        "max_depth": 3 if scan_data.profile_name == "public-shallow" else settings.scan_max_depth,
-        "max_pages": settings.scan_max_pages,
+        "max_depth": min(scan_data.max_depth, settings.scan_max_depth) if scan_data.max_depth else default_depth,
+        "max_pages": min(scan_data.max_pages, settings.scan_max_pages) if scan_data.max_pages else settings.scan_max_pages,
         "max_requests": settings.scan_max_requests,
         "include_paths": scan_data.include_paths,
         "exclude_paths": scan_data.exclude_paths,

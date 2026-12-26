@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
-import { getStoredToken } from "@/lib/auth";
+import { hasSessionCookie, purgeLegacyStoredToken } from "@/lib/auth";
 
 export interface PublicShellProps {
   readonly children: React.ReactNode;
@@ -23,7 +23,8 @@ export function PublicShell({ children }: PublicShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    setSignedIn(Boolean(getStoredToken()));
+    purgeLegacyStoredToken();
+    setSignedIn(hasSessionCookie());
   }, []);
 
   useEffect(() => {

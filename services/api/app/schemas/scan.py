@@ -34,6 +34,8 @@ class ScanRunCreate(BaseModel):
     exclude_paths: List[str] = Field(default_factory=list)
     # DEF-S1-02: server-clamped scan setup fields (auth header value stored as secret ref only)
     rate_limit_rps: Optional[int] = Field(default=None, ge=1, le=50)
+    max_pages: Optional[int] = Field(default=None, ge=1, le=100)
+    max_depth: Optional[int] = Field(default=None, ge=1, le=4)
     include_auth_header: bool = False
     auth_header_name: Optional[str] = Field(default=None, max_length=120)
     auth_header_value: Optional[str] = Field(default=None, max_length=2048)
@@ -43,6 +45,7 @@ class ScanRunCreate(BaseModel):
 class QuickStartScanRequest(BaseModel):
     url: str = Field(min_length=3, max_length=2048)
     mode: ScanMode = ScanMode.PUBLIC
+    max_pages: Optional[int] = Field(default=None, ge=1, le=100)
     confirmation: ScanAuthorizationInput = Field(default_factory=ScanAuthorizationInput)
 
 
@@ -94,6 +97,10 @@ class ScanRunStatusResponse(BaseModel):
     formula_version: str = "1.0.0"
     stop_reason: Optional[str] = None
     completed_at: Optional[datetime] = None
+    assets_discovered: int = 0
+    engines_completed: int = 0
+    engines_total: int = 0
+    active_engine: Optional[str] = None
 
 
 class EngineJobResponse(BaseModel):
@@ -155,6 +162,7 @@ class FindingResponse(BaseModel):
 class FindingListResponse(BaseModel):
     items: list[FindingResponse]
     next_cursor: Optional[str] = None
+    total: Optional[int] = None
 
 
 class FindingPatchRequest(BaseModel):

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.dependencies import get_db
 from app.db.base import Base
 from app.main import app as fastapi_app
+from app.services.rate_limit import reset_rate_limits
 import app.models  # noqa: F401 - register all tables
 
 TEST_DATABASE_URL = os.environ.get(
@@ -40,6 +41,8 @@ async def test_db(test_session_maker) -> AsyncGenerator[AsyncSession, None]:
 
 @pytest_asyncio.fixture
 async def client(test_session_maker) -> AsyncGenerator[AsyncClient, None]:
+    reset_rate_limits()
+
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         async with test_session_maker() as session:
             yield session

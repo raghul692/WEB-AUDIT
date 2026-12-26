@@ -17,7 +17,7 @@ from workers.engines._helpers import (
 )
 
 _PLACEHOLDER_RE = re.compile(r"(lorem ipsum|coming soon|todo:|tbd|placeholder text|insert text here)", re.IGNORECASE)
-_COPYRIGHT_RE = re.compile(r"(?:©|&copy;|copyright)\s*(20\d{2})", re.IGNORECASE)
+_COPYRIGHT_RE = re.compile(r"(?:©|&copy;|copyright)\s*(?:20\d{2}\s*[-–—]\s*)?(20\d{2})", re.IGNORECASE)
 
 
 class ContentTrustEngine(EngineAdapter):
@@ -56,7 +56,7 @@ class ContentTrustEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("CNT-000", "frontend_ux", "failed", str(exc))],
+                [CheckResult("CNT-000", "frontend_ux", "not_tested", str(exc))],
             )
 
         soup = BeautifulSoup(resp.text, "html.parser")
@@ -78,8 +78,14 @@ class ContentTrustEngine(EngineAdapter):
             (a.get_text(" ", strip=True) + " " + a.get("href", "")).lower()
             for a in soup.find_all("a", href=True)
         )
-        has_privacy_link = "privacy" in links_text
-        has_terms_link = "terms" in links_text
+        has_privacy_link = any(
+            kw in links_text
+            for kw in ("privacy", "data protection", "data-protection", "gdpr", "cookie policy")
+        )
+        has_terms_link = any(
+            kw in links_text
+            for kw in ("terms", "legal", "tos", "conditions of use", "acceptable use", "imprint", "impressum")
+        )
 
         checks = [
             CheckResult("CNT-001", "frontend_ux", "failed" if placeholders else "passed"),

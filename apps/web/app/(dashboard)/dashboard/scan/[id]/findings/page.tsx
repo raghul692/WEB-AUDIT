@@ -30,6 +30,7 @@ export default function ScanScopedFindingsPage() {
   const scanId = params.id;
 
   const [findings, setFindings] = useState<FindingItem[]>([]);
+  const [findingsTotal, setFindingsTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -37,7 +38,15 @@ export default function ScanScopedFindingsPage() {
     setLoading(true);
     try {
       const data = await apiJson<unknown>(`/api/v1/findings?scan_id=${scanId}&limit=100`);
-      setFindings(normalizeList<FindingItem>(data));
+      const list = normalizeList<FindingItem>(data);
+      const totalVal =
+        typeof data === "object" &&
+        data !== null &&
+        typeof (data as { total?: unknown }).total === "number"
+          ? (data as { total: number }).total
+          : list.length;
+      setFindings(list);
+      setFindingsTotal(totalVal);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load findings for this scan");
@@ -50,7 +59,7 @@ export default function ScanScopedFindingsPage() {
     void loadFindings();
   }, [loadFindings]);
 
-  const subnav = buildScanSubnav(scanId, { findings: findings.length });
+  const subnav = buildScanSubnav(scanId, { findings: findingsTotal });
 
   return (
     <div className="space-y-6">
@@ -111,7 +120,10 @@ export default function ScanScopedFindingsPage() {
               {findings.map((f) => (
                 <tr key={f.id} className="hover:bg-interactive/40 transition-colors duration-quick">
                   <td className="py-3 px-4">
-                    <Link href={`/dashboard/findings/${f.id}`} className="font-medium text-sm text-ink-primary hover:text-accent">
+                    <Link
+                      href={`/dashboard/findings/${f.id}`}
+                      className="min-h-[36px] py-1 inline-flex items-center font-medium text-sm text-ink-primary hover:text-accent"
+                    >
                       {f.title}
                     </Link>
                     <div className="text-ink-muted font-mono mt-0.5">

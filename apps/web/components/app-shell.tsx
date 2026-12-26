@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
 import { normalizeList } from "@/lib/api-utils";
-import { clearStoredAuth, getStoredWorkspaceId, setStoredWorkspaceId } from "@/lib/auth";
+import { clearStoredAuth, getStoredWorkspaceId, purgeLegacyStoredToken, setStoredWorkspaceId } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CommandPalette } from "@/components/ui/command-palette";
@@ -213,12 +213,14 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     let active = true;
+    purgeLegacyStoredToken();
 
     async function hydrateSession() {
       try {
-        const res = await apiRequest("/api/v1/auth/me", { skipAuthRedirect: true });
+        const res = await apiRequest("/api/v1/auth/me");
         if (!active) return;
         if (!res.ok) {
+          setApiHealthy(res.status < 500);
           if (res.status === 401) {
             const currentPath =
               typeof window !== "undefined" ? window.location.pathname : "/dashboard";
@@ -231,6 +233,7 @@ export function AppShell({ children }: AppShellProps) {
         }
         const me = (await res.json()) as UserMe;
         if (!active) return;
+        setApiHealthy(true);
         setUser(me);
         setAuthError(null);
         if (!getStoredWorkspaceId()) {
@@ -245,21 +248,16 @@ export function AppShell({ children }: AppShellProps) {
           setAuthError("Could not refresh workspace list");
         }
       } catch {
-        if (active) setAuthError("Unable to reach API");
+        if (active) {
+          setApiHealthy(false);
+          setAuthError("Unable to reach API");
+        }
       } finally {
         if (active) setAuthLoading(false);
       }
     }
 
     hydrateSession();
-
-    apiRequest("/api/v1/scans?limit=1", { skipAuthRedirect: true })
-      .then((res) => {
-        if (active) setApiHealthy(res.status < 500);
-      })
-      .catch(() => {
-        if (active) setApiHealthy(false);
-      });
 
     return () => {
       active = false;
@@ -514,12 +512,12 @@ export function AppShell({ children }: AppShellProps) {
               {crumbs.map((crumb, idx) => (
                 <React.Fragment key={`${crumb.label}-${idx}`}>
                   {idx > 0 && (
-                    <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
+                    <ChevronRight className="hidden sm:inline-block w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
                   )}
                   {crumb.href ? (
                     <Link
                       href={crumb.href}
-                      className="inline-flex items-center min-h-[28px] px-1 rounded-[4px] hover:text-ink-primary truncate transition-colors duration-quick"
+                      className="hidden sm:inline-flex items-center min-h-[28px] px-1 rounded-[4px] hover:text-ink-primary truncate transition-colors duration-quick"
                     >
                       {crumb.label}
                     </Link>
@@ -591,7 +589,14 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-5 sm:px-7 sm:py-6 pb-12">
-          {children}
+          {authLoading || !user ? (
+            <div className="space-y-4" aria-label="Verifying session">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
 

@@ -68,6 +68,9 @@ BLOCKED_HOSTNAMES = {
 }
 
 
+_NAT64_NETWORK = ipaddress.ip_network("64:ff9b::/96")
+
+
 class EgressBlockedError(Exception):
     """Raised when destination or payload violates egress policy."""
 
@@ -87,9 +90,12 @@ def is_ip_blocked(ip_str: str) -> bool:
         ip = ipaddress.ip_address(ip_str.split("%", 1)[0])
     except ValueError:
         return True
-    candidates = [ip]
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        candidates.append(ip.ipv4_mapped)
+    if isinstance(ip, ipaddress.IPv6Address) and ip in _NAT64_NETWORK:
+        candidates = [ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)]
+    else:
+        candidates = [ip]
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+            candidates.append(ip.ipv4_mapped)
     for c in candidates:
         if c.is_private or c.is_loopback or c.is_link_local or c.is_multicast or c.is_reserved or c.is_unspecified:
             return True
@@ -125,7 +131,7 @@ def validate_host_port(host: str, port: int) -> str:
     ips = [info[4][0].split("%", 1)[0] for info in infos]
     if not ips or any(is_ip_blocked(ip) for ip in ips):
         raise EgressBlockedError(f"Destination IP blocked for {cleaned}: {ips}")
-    return ips[0]
+    return next((ip for ip in ips if "." in ip), ips[0])
 
 
 def resolve_and_pin(url: str) -> tuple[str, str, str, int]:
@@ -181,6 +187,16 @@ def fetch_with_egress_policy(
 
 class EgressProxyHandler(BaseHTTPRequestHandler):
     """HTTP/HTTPS forward proxy enforcing SSRF egress policy."""
+
+    server_version = ""
+    sys_version = ""
+
+    def version_string(self) -> str:
+        return ""
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self.log_request(code)
+        self.send_response_only(code, message)
 
     def do_GET(self) -> None:
         self._handle_http("GET")

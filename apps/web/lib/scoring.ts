@@ -171,6 +171,68 @@ export function computeCoverage(items: readonly CoverageInputItem[]): CoverageRe
   };
 }
 
+/**
+ * Engine-job progress coverage used ONLY while a scan is still in flight before
+ * backend rule-level `category_scores` is finalized. Never counts `failed` or
+ * `not_tested` engine runs as completed checks.
+ */
+export function computeEngineExecutionCoverage(items: readonly CoverageInputItem[]): CoverageResult {
+  let completedApplicable = 0;
+  let notApplicable = 0;
+  let notTested = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (const item of items) {
+    const state = item.status.trim().toLowerCase();
+    if (state === "not_applicable") {
+      notApplicable += 1;
+      continue;
+    }
+    if (state === "passed" || state === "completed") {
+      completedApplicable += 1;
+      continue;
+    }
+    if (state === "failed") {
+      failed += 1;
+      continue;
+    }
+    if (state === "skipped") {
+      skipped += 1;
+      continue;
+    }
+    notTested += 1;
+  }
+
+  const plannedApplicable = items.length - notApplicable;
+  if (plannedApplicable <= 0) {
+    return {
+      completedApplicable,
+      plannedApplicable: 0,
+      notApplicable,
+      notTested,
+      skipped,
+      failed,
+      percent: null,
+      label: "N/A",
+      isPartial: false,
+    };
+  }
+
+  const percent = Number(((100 * completedApplicable) / plannedApplicable).toFixed(1));
+  return {
+    completedApplicable,
+    plannedApplicable,
+    notApplicable,
+    notTested,
+    skipped,
+    failed,
+    percent,
+    label: `${percent.toFixed(1)}%`,
+    isPartial: completedApplicable < plannedApplicable,
+  };
+}
+
 export function computeCoverageFromCounts(
   completedApplicable: number,
   plannedApplicable: number
@@ -247,6 +309,3 @@ export function evaluateComparability(
 
   return { comparable: warnings.length === 0, warnings };
 }
-
-export const CRAWL_DEPTH_SPEC_NOTE =
-  "Master Spec internal note: Section II.J cites max crawl depth 3 while Table VI / runtime config cites depth 4. Always rely on the active scan profile snapshot.";

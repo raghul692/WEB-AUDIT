@@ -459,8 +459,11 @@ export default function DashboardReportsPage() {
             />
           </div>
           <Input
+            id="reports-share-passphrase"
+            name="passphrase"
             label="Optional passphrase"
             type="password"
+            autoComplete="new-password"
             placeholder="Leave empty for token-only link"
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}

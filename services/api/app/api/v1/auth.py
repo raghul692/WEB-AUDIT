@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 
 import httpx
 import pyotp
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,7 +59,7 @@ from app.schemas.auth import (
     UserResponse,
     VerifyEmailRequest,
 )
-from app.services.csrf import clear_csrf_cookie, issue_csrf_cookie
+from app.services.csrf import clear_csrf_cookie, issue_csrf_cookie, verify_csrf_if_cookie_auth
 from app.services.email import send_email
 from app.services.rate_limit import check_rate_limit
 from app.services.secret_broker import decrypt_secret, encrypt_secret
@@ -297,16 +297,24 @@ async def login(
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh_token_endpoint(
+    request: Request,
     response: Response,
-    token_request: RefreshTokenRequest,
+    token_request: Optional[RefreshTokenRequest] = Body(default=None),
     db: AsyncSession = Depends(get_db),
 ):
     """Rotate refresh token with replay/family-reuse detection (RFC 9700)."""
-    payload = decode_token(token_request.refresh_token)
+    body_refresh = token_request.refresh_token if token_request and token_request.refresh_token else None
+    if not body_refresh:
+        verify_csrf_if_cookie_auth(request)
+    raw_refresh = body_refresh or request.cookies.get("refresh_token")
+    if not raw_refresh:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token missing")
+
+    payload = decode_token(raw_refresh)
     if not payload or payload.get("type") != "refresh":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
 
-    token_digest = hash_token(token_request.refresh_token)
+    token_digest = hash_token(raw_refresh)
     sess = (
         await db.execute(select(UserSession).where(UserSession.refresh_token_hash == token_digest))
     ).scalar_one_or_none()
@@ -358,6 +366,7 @@ async def logout(
     current_user: Optional[dict] = Depends(get_current_user),
 ):
     """Revoke active access JTI and refresh session server-side, then clear cookies."""
+    verify_csrf_if_cookie_auth(request)
     now = _utc_now()
     if current_user and current_user.get("jti"):
         jti = str(current_user["jti"])

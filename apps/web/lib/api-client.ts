@@ -1,16 +1,24 @@
-import { clearStoredAuth, getStoredToken, getStoredWorkspaceId } from "./auth";
+import { clearStoredAuth, getCsrfToken, getStoredWorkspaceId, purgeLegacyStoredToken } from "./auth";
+
+export interface ApiFieldError {
+  field: string;
+  message: string;
+  type?: string;
+}
 
 export class ApiError extends Error {
   status: number;
   code: string;
   detail: string;
   retryAfterSeconds: number | null;
+  fieldErrors: ApiFieldError[];
 
   constructor(
     status: number,
     code: string,
     detail: string,
-    retryAfterSeconds: number | null = null
+    retryAfterSeconds: number | null = null,
+    fieldErrors: ApiFieldError[] = []
   ) {
     super(detail);
     this.name = "ApiError";
@@ -18,6 +26,7 @@ export class ApiError extends Error {
     this.code = code;
     this.detail = detail;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -39,6 +48,16 @@ export interface ApiRequestOptions extends RequestInit {
 }
 
 const RETRY_STATUSES = new Set([502, 503, 504]);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const NO_REFRESH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/register",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/logout",
+  "/api/v1/auth/google/callback",
+]);
+
+let refreshInFlight: Promise<boolean> | null = null;
 
 function resolveTimeoutMs(options: ApiRequestOptions): number {
   if (typeof options.timeoutMs === "number") return options.timeoutMs;
@@ -47,7 +66,24 @@ function resolveTimeoutMs(options: ApiRequestOptions): number {
   return method === "GET" ? 30_000 : 90_000;
 }
 
-function mapFriendlyHttpError(status: number, rawDetail?: unknown): { code: string; message: string } {
+export function extractFieldErrors(body: unknown): ApiFieldError[] {
+  if (typeof body !== "object" || body === null) return [];
+  const raw = (body as Record<string, unknown>).field_errors;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    .map((item) => ({
+      field: String(item.field || "request"),
+      message: String(item.message || "Invalid value"),
+      type: item.type ? String(item.type) : undefined,
+    }));
+}
+
+function mapFriendlyHttpError(
+  status: number,
+  rawDetail?: unknown,
+  fieldErrors: ApiFieldError[] = []
+): { code: string; message: string } {
   if (status === 504 || status === 502 || status === 503) {
     return {
       code: `HTTP_${status}`,
@@ -65,6 +101,14 @@ function mapFriendlyHttpError(status: number, rawDetail?: unknown): { code: stri
         typeof rawDetail === "string" ? rawDetail : "Permission denied or verified domain ownership required.",
     };
   }
+  if (fieldErrors.length > 0) {
+    const first = fieldErrors[0];
+    const cleanMsg = first.message.replace(/^Value error,\s*/i, "").trim();
+    return {
+      code: "VALIDATION_ERROR",
+      message: first.field && first.field !== "request" ? `${first.field}: ${cleanMsg}` : cleanMsg,
+    };
+  }
   if (typeof rawDetail === "object" && rawDetail !== null) {
     const rec = rawDetail as Record<string, unknown>;
     return {
@@ -78,18 +122,19 @@ function mapFriendlyHttpError(status: number, rawDetail?: unknown): { code: stri
   return { code: `HTTP_${status}`, message: `Request failed (HTTP ${status})` };
 }
 
-async function parseErrorResponse(response: Response): Promise<ApiError> {
+export async function parseErrorResponse(response: Response): Promise<ApiError> {
   const retryAfterSeconds =
     response.status === 429 ? parseRetryAfter(response.headers.get("retry-after")) : null;
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     const body = await response.json().catch(() => ({}));
+    const fieldErrors = extractFieldErrors(body);
     const rawDetail =
       (body as Record<string, unknown>).detail ??
       (body as Record<string, unknown>).message ??
       body;
-    const mapped = mapFriendlyHttpError(response.status, rawDetail);
-    return new ApiError(response.status, mapped.code, mapped.message, retryAfterSeconds);
+    const mapped = mapFriendlyHttpError(response.status, rawDetail, fieldErrors);
+    return new ApiError(response.status, mapped.code, mapped.message, retryAfterSeconds, fieldErrors);
   }
   const text = await response.text().catch(() => "");
   const isHtmlGatewayError = text.includes("<html") || response.status >= 502;
@@ -132,11 +177,10 @@ function createCombinedSignal(
   };
 }
 
-export async function apiRequest(
-  path: string,
-  options: ApiRequestOptions = {}
-): Promise<Response> {
-  const { timeoutMs: _t, heavy: _h, skipAuthRedirect, ...fetchOpts } = options;
+function buildRequestHeaders(
+  method: string,
+  fetchOpts: RequestInit
+): Record<string, string> {
   const headers: Record<string, string> = {
     ...(fetchOpts.headers as Record<string, string> | undefined),
   };
@@ -145,34 +189,82 @@ export async function apiRequest(
     headers["Content-Type"] = "application/json";
   }
 
-  const token = getStoredToken();
-  if (token && !headers["Authorization"]) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
   const workspaceId = getStoredWorkspaceId();
   if (workspaceId && !headers["X-Workspace-ID"]) {
     headers["X-Workspace-ID"] = workspaceId;
   }
 
-  const method = (fetchOpts.method || "GET").toUpperCase();
   if (
-    typeof document !== "undefined" &&
-    ["POST", "PUT", "PATCH", "DELETE"].includes(method) &&
+    MUTATING_METHODS.has(method) &&
     !headers["X-CSRF-Token"] &&
     !headers["Authorization"] &&
     !headers["X-API-Key"]
   ) {
-    const match = document.cookie.match(/(?:^|;\s*)wa_csrf=([^;]+)/);
-    if (match && match[1]) {
-      headers["X-CSRF-Token"] = decodeURIComponent(match[1]);
+    const csrf = getCsrfToken();
+    if (csrf) {
+      headers["X-CSRF-Token"] = csrf;
     }
   }
+  return headers;
+}
+
+function shouldAttemptSilentRefresh(path: string, skipAuthRedirect?: boolean): boolean {
+  if (skipAuthRedirect) return false;
+  const normalizedPath = path.split("?", 1)[0];
+  return !NO_REFRESH_PATHS.has(normalizedPath);
+}
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  refreshInFlight = (async () => {
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const csrf = getCsrfToken();
+      if (csrf) {
+        headers["X-CSRF-Token"] = csrf;
+      }
+      const res = await fetch("/api/v1/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: "{}",
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+function redirectToLoginOnDashboard(): void {
+  if (typeof window === "undefined") return;
+  clearStoredAuth();
+  if (window.location.pathname.startsWith("/dashboard")) {
+    const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.replace(`/login?returnTo=${returnTo}`);
+  }
+}
+
+export async function apiRequest(
+  path: string,
+  options: ApiRequestOptions = {}
+): Promise<Response> {
+  purgeLegacyStoredToken();
+  const { timeoutMs: _t, heavy: _h, skipAuthRedirect, ...fetchOpts } = options;
+  const method = (fetchOpts.method || "GET").toUpperCase();
   const maxAttempts = method === "GET" ? 3 : 1;
   const effectiveTimeout = resolveTimeoutMs(options);
 
   let lastError: unknown;
+  let refreshedOnce = false;
+
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const headers = buildRequestHeaders(method, fetchOpts);
     const combined = createCombinedSignal(effectiveTimeout, fetchOpts.signal);
 
     try {
@@ -185,10 +277,36 @@ export async function apiRequest(
       });
       combined.cleanup();
 
-      if (response.status === 401 && !skipAuthRedirect && typeof window !== "undefined") {
-        if (window.location.pathname.startsWith("/dashboard")) {
-          clearStoredAuth();
+      if (response.status === 401 && !refreshedOnce && shouldAttemptSilentRefresh(path, skipAuthRedirect)) {
+        refreshedOnce = true;
+        const refreshed = await tryRefreshSession();
+        if (refreshed) {
+          const retryHeaders = buildRequestHeaders(method, fetchOpts);
+          const retrySignal = createCombinedSignal(effectiveTimeout, fetchOpts.signal);
+          try {
+            const retryRes = await fetch(path, {
+              ...fetchOpts,
+              method,
+              credentials: "include",
+              headers: retryHeaders,
+              signal: retrySignal.signal,
+            });
+            retrySignal.cleanup();
+            if (retryRes.status === 401 && !skipAuthRedirect) {
+              redirectToLoginOnDashboard();
+            }
+            return retryRes;
+          } catch (retryErr) {
+            retrySignal.cleanup();
+            throw retryErr;
+          }
         }
+        redirectToLoginOnDashboard();
+        return response;
+      }
+
+      if (response.status === 401 && !skipAuthRedirect) {
+        clearStoredAuth();
       }
 
       if (RETRY_STATUSES.has(response.status) && attempt < maxAttempts - 1) {

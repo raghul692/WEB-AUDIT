@@ -307,8 +307,12 @@ async def _run_engine_step(
     scope_patterns: List[str],
     mode: str = "public",
     discovered_urls: Optional[List[str]] = None,
+    integration_context: Optional[Dict[str, Any]] = None,
     allowed_ports: Optional[Set[int]] = None,
     allow_local_hosts: Optional[Set[str]] = None,
+    max_pages: Optional[int] = None,
+    max_depth: Optional[int] = None,
+    max_requests: Optional[int] = None,
 ):
     if os.environ.get("DISTRIBUTED_ENGINE_WORKERS", "false").lower() == "true":
         queue_name = select_engine_queue(mode, engine_name)
@@ -321,8 +325,12 @@ async def _run_engine_step(
                 "scope_patterns": scope_patterns,
                 "mode": mode,
                 "discovered_urls": discovered_urls or [],
+                "integration_context": integration_context or {},
                 "allowed_ports": sorted(allowed_ports) if allowed_ports is not None else None,
                 "allow_local_hosts": sorted(allow_local_hosts) if allow_local_hosts is not None else None,
+                "max_pages": max_pages,
+                "max_depth": max_depth,
+                "max_requests": max_requests,
             },
             queue=queue_name,
         )
@@ -333,7 +341,7 @@ async def _run_engine_step(
                 celery_app.control.revoke(async_res.id, terminate=True)
                 raise TimeoutError(f"Engine '{engine_name}' timed out after 180s")
             await asyncio.sleep(0.5)
-        payload = async_res.get(propagate=True, disable_sync_subtasks=True)
+        payload = async_res.get(propagate=True, disable_sync_subtasks=False)
         return deserialize_engine_output(payload)
 
     return await execute_single_engine(
@@ -342,8 +350,12 @@ async def _run_engine_step(
         scope_patterns,
         mode=mode,
         discovered_urls=discovered_urls,
+        integration_context=integration_context,
         allowed_ports=allowed_ports,
         allow_local_hosts=allow_local_hosts,
+        max_pages=max_pages,
+        max_depth=max_depth,
+        max_requests=max_requests,
     )
 
 
@@ -431,6 +443,9 @@ async def execute_scan_pipeline(
         crawler_raw, crawler_findings = await _run_engine_step(
             scan_run.id, "crawler", target.url, scope_patterns, mode=scan_run.mode,
             allowed_ports=allowed_ports, allow_local_hosts=allow_local_hosts,
+            max_pages=budget.limits.max_pages,
+            max_depth=budget.limits.max_depth,
+            max_requests=budget.limits.max_requests,
         )
         discovered_urls: List[str] = []
         for asset in (crawler_raw.data or {}).get("assets", [])[: budget.limits.max_pages]:
@@ -464,6 +479,8 @@ async def execute_scan_pipeline(
         if scan_run.mode == "deep" and "deep_audit" not in selected_engines:
             selected_engines = list(selected_engines) + ["deep_audit"]
 
+        hydrated_snapshot = (crawler_raw.data or {}).get("hydrated_snapshot")
+        snapshot_engines = {"seo", "axe", "pwa", "privacy", "lighthouse"}
         all_findings = list(crawler_findings)
         all_checks = list(crawler_raw.checks)
         engine_versions: Dict[str, str] = {"crawler": crawler_raw.engine_version}
@@ -524,13 +541,18 @@ async def execute_scan_pipeline(
             job.state = "running"
             job.attempt_count = (job.attempt_count or 0) + 1
             job.started_at = datetime.now(timezone.utc)
-            await db.flush()
+            await db.commit()
 
             try:
+                eng_ctx = (
+                    {"hydrated_snapshot": hydrated_snapshot}
+                    if (hydrated_snapshot and eng_name in snapshot_engines)
+                    else None
+                )
                 raw, eng_findings = await _run_engine_step(
                     scan_run.id, eng_name, target.url, scope_patterns, mode=scan_run.mode,
-                    discovered_urls=discovered_urls, allowed_ports=allowed_ports,
-                    allow_local_hosts=allow_local_hosts,
+                    discovered_urls=discovered_urls, integration_context=eng_ctx,
+                    allowed_ports=allowed_ports, allow_local_hosts=allow_local_hosts,
                 )
                 job.state = raw.status
                 job.completed_at = raw.completed_at
@@ -549,6 +571,7 @@ async def execute_scan_pipeline(
                 job.completed_at = datetime.now(timezone.utc)
                 has_warnings = True
             await renew_scan_lease(db, scan_run.id, lease_owner)
+            await db.commit()
 
         scan_run.engine_versions_snapshot = engine_versions
         await db.commit()
@@ -674,6 +697,22 @@ def run_scan_pipeline(self, scan_run_id: str):
                     return await execute_scan_pipeline(session, UUID(scan_run_id))
                 except Exception as exc:
                     if getattr(self.request, "retries", 0) >= 2:
+                        try:
+                            from app.db.rls import resolve_scan_run_workspace, set_rls_context
+                            from app.models.scan_run import ScanRun
+
+                            sr_uuid = UUID(scan_run_id)
+                            ws_id = await resolve_scan_run_workspace(session, sr_uuid)
+                            if ws_id:
+                                await set_rls_context(session, workspace_id=ws_id)
+                                sr = (await session.execute(select(ScanRun).where(ScanRun.id == sr_uuid))).scalar_one_or_none()
+                                if sr and ScanState(sr.state) not in TERMINAL_STATES:
+                                    await _transition_scan(
+                                        session, ScanStateMachine(), sr, ScanState.FAILED,
+                                        f"Pipeline retries exhausted ({type(exc).__name__})",
+                                    )
+                        except Exception:
+                            logger.exception("Failed to transition exhausted scan %s to failed", scan_run_id)
                         await record_dlq_entry(
                             session,
                             queue_name="orchestrator",

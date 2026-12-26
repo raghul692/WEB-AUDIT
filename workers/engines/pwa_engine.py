@@ -18,6 +18,7 @@ from workers.engines._helpers import (
     safe_fetch,
     safe_url_check,
 )
+from workers.engines._snapshot import get_hydrated_snapshot
 
 _REQUIRED_MANIFEST_FIELDS = ("name", "short_name", "icons", "start_url", "display")
 _SW_REGISTER_RE = re.compile(r"navigator\.serviceWorker\.register\s*\(", re.IGNORECASE)
@@ -53,31 +54,46 @@ class PwaEngine(EngineAdapter):
                 [CheckResult("PWA-000", "frontend_ux", "not_tested", err)],
             )
 
-        try:
-            resp = await safe_fetch(plan.target_url, self.config)
-        except Exception as exc:
-            return build_raw_result(
-                self.engine_name, plan.target_url, "failed",
-                {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("PWA-000", "frontend_ux", "failed", str(exc))],
-            )
+        snap = get_hydrated_snapshot(self.config)
+        html_source = snap.get("rendered_html") if snap else None
+        if not html_source:
+            try:
+                resp = await safe_fetch(plan.target_url, self.config)
+                html_source = resp.text
+            except Exception as exc:
+                return build_raw_result(
+                    self.engine_name, plan.target_url, "failed",
+                    {"error": str(exc)}, [str(exc)], started_at,
+                    [CheckResult("PWA-000", "frontend_ux", "not_tested", str(exc))],
+                )
 
-        soup = BeautifulSoup(resp.text, "html.parser")
+        soup = BeautifulSoup(html_source, "html.parser")
         manifest_link = soup.find("link", attrs={"rel": lambda v: v and "manifest" in [x.lower() for x in (v if isinstance(v, list) else [v])]})
         origin = build_origin(plan.target_url)
-        manifest_url = urljoin(plan.target_url, manifest_link["href"]) if manifest_link and manifest_link.get("href") else urljoin(origin, "/manifest.webmanifest")
+        snap_manifest_href = snap.get("manifest_href") if snap else None
+        if manifest_link and manifest_link.get("href"):
+            candidate_manifests = [urljoin(plan.target_url, manifest_link["href"])]
+        elif snap_manifest_href:
+            candidate_manifests = [urljoin(plan.target_url, snap_manifest_href)]
+        else:
+            candidate_manifests = [urljoin(origin, "/manifest.webmanifest"), urljoin(origin, "/manifest.json")]
 
+        manifest_url = candidate_manifests[0]
         manifest_json: Dict[str, Any] | None = None
         manifest_status: int | None = None
-        try:
-            m_resp = await safe_fetch(manifest_url, self.config)
-            manifest_status = m_resp.status_code
-            if m_resp.status_code == 200:
-                manifest_json = json.loads(m_resp.text)
-        except Exception:
-            manifest_json = None
+        for cand_url in candidate_manifests:
+            try:
+                m_resp = await safe_fetch(cand_url, self.config)
+                manifest_status = m_resp.status_code
+                manifest_url = cand_url
+                if m_resp.status_code == 200:
+                    manifest_json = json.loads(m_resp.text)
+                    break
+            except Exception:
+                manifest_json = None
 
-        sw_detected = bool(_SW_REGISTER_RE.search(resp.text))
+        sw_regs = int((snap or {}).get("service_worker_registrations") or 0)
+        sw_detected = sw_regs > 0 or bool(_SW_REGISTER_RE.search(html_source))
         if manifest_json is None and not sw_detected:
             checks = [
                 CheckResult("PWA-001", "frontend_ux", "not_applicable", "Standard site without PWA manifest or service worker"),

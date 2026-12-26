@@ -37,6 +37,7 @@ from app.schemas.scan import (
 )
 from app.services.scope_snapshot import ScopeSnapshotService
 from app.services.secret_broker import store_secret
+from app.services.ssrf_validation import validate_target_url_ssrf
 from app.utils.canonicalization import canonicalize_host, canonicalize_url
 
 router = APIRouter()
@@ -77,9 +78,12 @@ async def create_scan(
         if existing:
             return existing
 
+    default_depth = 3 if scan_data.profile_name == "public-shallow" else settings.scan_max_depth
     profile_snapshot: dict = {
         "profile_name": scan_data.profile_name or "public-standard",
-        "max_depth": 3 if scan_data.profile_name == "public-shallow" else settings.scan_max_depth,
+        "max_depth": min(scan_data.max_depth, settings.scan_max_depth) if scan_data.max_depth else default_depth,
+        "max_pages": min(scan_data.max_pages, settings.scan_max_pages) if scan_data.max_pages else settings.scan_max_pages,
+        "max_requests": settings.scan_max_requests,
         "include_paths": scan_data.include_paths,
         "exclude_paths": scan_data.exclude_paths,
         "rate_limit_rps": min(scan_data.rate_limit_rps or 10, 50),
@@ -119,17 +123,7 @@ async def create_scan(
 
 
 def _normalize_quick_url(raw_url: str) -> tuple[str, str]:
-    candidate = raw_url.strip()
-    if "://" not in candidate:
-        candidate = f"https://{candidate}"
-    try:
-        canonical = canonicalize_url(candidate)
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
-    parsed = urlparse(canonical)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Only http/https website URLs are supported")
-    return canonical, canonicalize_host(parsed.hostname)
+    return validate_target_url_ssrf(raw_url)
 
 
 async def _get_or_create_quick_project(db: AsyncSession, workspace_id: UUID) -> Project:
@@ -217,6 +211,11 @@ async def quick_start_scan(
                 target_id=existing.target_id, status_url=f"/api/v1/scans/{existing.id}",
             )
 
+    max_pages = (
+        min(payload.max_pages, settings.scan_max_pages)
+        if payload.max_pages
+        else settings.scan_max_pages
+    )
     scan_run = ScanRun(
         id=uuid.uuid4(),
         workspace_id=membership.workspace_id,
@@ -229,6 +228,7 @@ async def quick_start_scan(
         profile_snapshot={
             "profile_name": "public-standard" if payload.mode.value == "public" else "deep-authorized",
             "max_depth": settings.scan_max_depth,
+            "max_pages": max_pages,
         },
         authorization_record={"authorized": True, "actor_id": str(membership.user_id), "quick_start": True},
     )
@@ -286,6 +286,25 @@ async def get_scan_status(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan run not found")
     cov = float(scan_run.coverage_pct) if scan_run.coverage_pct is not None else None
     cov_status = (scan_run.category_scores or {}).get("coverage_status") or ("measured" if cov is not None else "not_applicable")
+    assets_count = (
+        await db.execute(
+            select(func.count()).select_from(ScanAsset).where(
+                ScanAsset.scan_run_id == scan_id,
+                ScanAsset.workspace_id == membership.workspace_id,
+            )
+        )
+    ).scalar_one()
+    jobs = (
+        await db.execute(
+            select(EngineJob).where(
+                EngineJob.scan_run_id == scan_id,
+                EngineJob.workspace_id == membership.workspace_id,
+            )
+        )
+    ).scalars().all()
+    done_states = {"completed", "passed", "failed", "skipped", "not_tested", "not_applicable"}
+    engines_completed = sum(1 for j in jobs if str(j.state).lower() in done_states)
+    active_job = next((j.engine for j in jobs if str(j.state).lower() == "running"), None)
     return ScanRunStatusResponse(
         id=scan_run.id,
         state=scan_run.state,
@@ -296,6 +315,10 @@ async def get_scan_status(
         formula_version=scan_run.formula_version,
         stop_reason=scan_run.stop_reason,
         completed_at=scan_run.completed_at,
+        assets_discovered=int(assets_count or 0),
+        engines_completed=engines_completed,
+        engines_total=len(jobs),
+        active_engine=active_job,
     )
 
 

@@ -645,7 +645,7 @@ function FindingsExplorerContent() {
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => openDrawer(f.id)}
-                          className="min-h-[24px] w-full text-left block hover:text-accent transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
+                          className="min-h-[36px] py-1 w-full text-left block hover:text-accent transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
                         >
                           <div className="font-medium text-ink-primary">{f.title}</div>
                           <div className="font-mono text-xs text-ink-muted mt-0.5 truncate max-w-md">

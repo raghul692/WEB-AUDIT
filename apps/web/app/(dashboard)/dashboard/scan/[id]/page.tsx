@@ -14,7 +14,7 @@ import {
   normalizeList,
 } from "@/lib/api-utils";
 import { downloadBlobSafe } from "@/lib/download";
-import { computeCoverage } from "@/lib/scoring";
+import { computeEngineExecutionCoverage } from "@/lib/scoring";
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,19 @@ interface ScanStatus {
   id: string;
   state: string;
   coverage_pct: number | null;
+  coverage_status?: string;
   risk_score: number | null;
   formula_version: string;
   stop_reason?: string | null;
+  assets_discovered?: number;
+  engines_completed?: number;
+  engines_total?: number;
+  active_engine?: string | null;
+  category_scores?: {
+    completed_applicable?: number;
+    planned_applicable?: number;
+    coverage_pct?: number | null;
+  };
 }
 
 interface EngineJob {
@@ -148,6 +158,7 @@ export default function ScanDetailPage() {
   const [engines, setEngines] = useState<EngineJob[]>([]);
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const [findings, setFindings] = useState<FindingItem[]>([]);
+  const [findingsTotal, setFindingsTotal] = useState<number>(0);
   const [reportInfo, setReportInfo] = useState<ReportSummary | null>(null);
   const [widgetWarnings, setWidgetWarnings] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
@@ -202,7 +213,15 @@ export default function ScanDetailPage() {
 
     if (fndsRes.status === "fulfilled") {
       try {
-        setFindings(normalizeList<FindingItem>(fndsRes.value));
+        const list = normalizeList<FindingItem>(fndsRes.value);
+        setFindings(list);
+        const totalVal =
+          typeof fndsRes.value === "object" &&
+          fndsRes.value !== null &&
+          typeof (fndsRes.value as { total?: unknown }).total === "number"
+            ? (fndsRes.value as { total: number }).total
+            : list.length;
+        setFindingsTotal(totalVal);
       } catch {
         warnings.push("Findings preview unavailable.");
       }
@@ -319,16 +338,30 @@ export default function ScanDetailPage() {
 
   const isTerminal = status ? TERMINAL_STATES.has(status.state) : false;
   const currentStage = stageIndexForState(status?.state || "queued");
-  const coverage = computeCoverage(engines.map((e) => ({ status: e.state })));
-  const unexecutedCount = coverage.notTested + coverage.skipped;
+  const engineCoverage = computeEngineExecutionCoverage(engines.map((e) => ({ status: e.state })));
+  const backendPlanned = status?.category_scores?.planned_applicable ?? 0;
+  const backendCompleted = status?.category_scores?.completed_applicable ?? 0;
+  const useBackendRuleCoverage = backendPlanned > 0 || (isTerminal && status?.coverage_pct !== null);
+  const effectiveCoveragePct = useBackendRuleCoverage
+    ? status?.coverage_pct ?? null
+    : engines.length > 0
+    ? engineCoverage.percent
+    : status?.coverage_pct ?? null;
+  const effectiveCompleted = useBackendRuleCoverage
+    ? backendCompleted
+    : engineCoverage.completedApplicable;
+  const effectivePlanned = useBackendRuleCoverage
+    ? backendPlanned
+    : engineCoverage.plannedApplicable;
+  const unexecutedCount = useBackendRuleCoverage
+    ? Math.max(0, effectivePlanned - effectiveCompleted)
+    : engineCoverage.notTested + engineCoverage.skipped + engineCoverage.failed;
   const stopReason = status ? resolveStopReason(status, events, engines) : null;
   const reportReady = !reportInfo?.status || reportInfo.status.toLowerCase() === "ready";
-  const effectiveCoveragePct =
-    engines.length > 0 ? coverage.percent : status?.coverage_pct ?? null;
 
   const subnav = buildScanSubnav(scanId, {
     engines: engines.length,
-    findings: findings.length,
+    findings: findingsTotal,
   });
 
   return (
@@ -438,13 +471,15 @@ export default function ScanDetailPage() {
       {unexecutedCount > 0 && (
         <PartialCoverageBanner
           notTestedCount={unexecutedCount}
-          message={`${coverage.completedApplicable} of ${coverage.plannedApplicable} applicable engines completed (${coverage.label}). ${unexecutedCount} marked Not tested or skipped.`}
+          message={`${effectiveCompleted} of ${effectivePlanned} applicable checks completed (${
+            typeof effectiveCoveragePct === "number" ? `${effectiveCoveragePct.toFixed(1)}%` : "N/A"
+          }). ${unexecutedCount} marked Not tested or skipped.`}
           actionHref={`/dashboard/scan/${scanId}/coverage`}
           actionLabel="Inspect coverage math"
         />
       )}
 
-      <section className="rounded-lg bg-sheet border border-subtle p-4">
+      <section className="rounded-lg bg-sheet border border-subtle p-4 space-y-3">
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
           {PIPELINE_STAGES.map((stage, idx) => {
             const done = idx < currentStage || (isTerminal && idx === 6 && status?.state === "completed");
@@ -466,6 +501,23 @@ export default function ScanDetailPage() {
             );
           })}
         </div>
+        {status && !isTerminal && (
+          <div
+            role="status"
+            className="text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-subtle tabular-nums"
+          >
+            <span>
+              {status.state === "discovering"
+                ? `Discovering same-origin pages (${status.assets_discovered ?? 0} found so far)…`
+                : status.active_engine
+                ? `Running ${formatEngineName(status.active_engine)} · ${status.assets_discovered ?? 0} page(s) crawled`
+                : `Stage: ${formatScanStatus(status.state)} · ${status.assets_discovered ?? 0} page(s) crawled`}
+            </span>
+            <span className="font-mono text-accent">
+              {status.engines_completed ?? 0}/{Math.max(status.engines_total ?? 0, engines.length)} engines finished
+            </span>
+          </div>
+        )}
       </section>
 
       {!status ? (
@@ -478,8 +530,8 @@ export default function ScanDetailPage() {
           <ScoreGauge score={status.risk_score} formulaVersion={status.formula_version} />
           <CoverageMeter
             coveragePct={effectiveCoveragePct}
-            completedApplicable={coverage.completedApplicable}
-            plannedApplicable={coverage.plannedApplicable}
+            completedApplicable={effectiveCompleted}
+            plannedApplicable={effectivePlanned}
           />
         </div>
       )}
@@ -522,7 +574,7 @@ export default function ScanDetailPage() {
           <div className="rounded-lg bg-sheet border border-subtle p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ink-primary tabular-nums">
-                Findings detected ({findings.length})
+                Findings detected ({findingsTotal})
               </h2>
               <Link
                 href={`/dashboard/scan/${scanId}/findings`}

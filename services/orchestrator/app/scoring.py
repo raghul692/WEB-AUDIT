@@ -133,18 +133,68 @@ def compute_coverage(checks: Iterable[Any]) -> tuple[Optional[float], str, int, 
     return pct, "measured", completed_applicable, planned_applicable
 
 
-def compute_category_burden(findings: Iterable[Any]) -> float:
-    """Compute sum(w_i * c_i * v_i) for active findings in a category."""
+def _finding_raw_burden(f: Any) -> float:
+    wf_status = str(_get_field(f, "status", "new")).lower()
+    if wf_status in CLOSED_FINDING_STATUSES:
+        return 0.0
+    sev = str(_get_field(f, "severity", "informational")).lower()
+    conf = str(_get_field(f, "confidence", "medium")).lower()
+    ver = str(_get_field(f, "verification", "not_tested")).lower()
+    return SEVERITY_WEIGHTS.get(sev, 0.25) * CONFIDENCE_FACTORS.get(conf, 0.7) * VERIFICATION_FACTORS.get(ver, 0.0)
+
+
+def _deduplicated_asset_burden(asset_findings: List[Any]) -> float:
+    """Apply proportional weighting so one subresource failure is not triple-counted across BRW/CMP."""
+    active = [(f, _finding_raw_burden(f)) for f in asset_findings]
+    active = [(f, b) for f, b in active if b > 0.0]
+    if not active:
+        return 0.0
+
+    has_brw_network = any(str(_get_field(f, "rule_id", "")).upper() == "BRW-004" for f, _ in active)
+    has_brw_core = any(
+        str(_get_field(f, "rule_id", "")).upper() in {"BRW-002", "BRW-003", "BRW-004", "BRW-006"}
+        for f, _ in active
+    )
+    cmp_burdens: List[float] = []
     total = 0.0
-    for f in findings:
-        wf_status = str(_get_field(f, "status", "new")).lower()
-        if wf_status in CLOSED_FINDING_STATUSES:
+    for f, burden in active:
+        rule_id = str(_get_field(f, "rule_id", "")).upper()
+        if rule_id.startswith("CMP-"):
+            cmp_burdens.append(burden)
             continue
-        sev = str(_get_field(f, "severity", "informational")).lower()
-        conf = str(_get_field(f, "confidence", "medium")).lower()
-        ver = str(_get_field(f, "verification", "not_tested")).lower()
-        total += SEVERITY_WEIGHTS.get(sev, 0.25) * CONFIDENCE_FACTORS.get(conf, 0.7) * VERIFICATION_FACTORS.get(ver, 0.0)
+        if rule_id == "BRW-002" and has_brw_network:
+            total += burden * 0.25
+            continue
+        total += burden
+
+    if cmp_burdens:
+        max_cmp = max(cmp_burdens)
+        total += (max_cmp * 0.25) if has_brw_core else max_cmp
+    return total
+
+
+def compute_category_burden(findings: Iterable[Any]) -> float:
+    """Compute sum(w_i * c_i * v_i) for active findings with frontend_ux cross-engine dedup."""
+    by_asset: Dict[str, List[Any]] = {}
+    for f in findings:
+        if str(_get_field(f, "status", "new")).lower() in CLOSED_FINDING_STATUSES:
+            continue
+        asset_key = str(_get_field(f, "affected_asset", "") or _get_field(f, "target_url", "") or "")
+        by_asset.setdefault(asset_key, []).append(f)
+
+    total = sum(_deduplicated_asset_burden(group) for group in by_asset.values())
     return round(total, 4)
+
+
+def _has_critical_tls_block(findings: List[Any], scored_categories: int) -> bool:
+    """Return True when a critical TLS failure blocked page loading across non-TLS categories."""
+    if scored_categories > 1:
+        return False
+    return any(
+        str(_get_field(f, "rule_id", "")).upper() == "TLS-003"
+        and str(_get_field(f, "verification", "")).lower() == "confirmed"
+        for f in findings
+    )
 
 
 def compute_ieee_scores(
@@ -157,6 +207,7 @@ def compute_ieee_scores(
     categories_out: Dict[str, CategoryScoreResult] = {}
     weighted_sum = 0.0
     active_weight_sum = 0.0
+    scored_categories = 0
 
     for category, weight in CATEGORY_WEIGHTS.items():
         cat_checks = [c for c in checks if str(_get_field(c, "category", "")).lower() == category]
@@ -189,8 +240,14 @@ def compute_ieee_scores(
         )
         weighted_sum += s_k * weight
         active_weight_sum += weight
+        scored_categories += 1
 
-    overall_score = round(weighted_sum / active_weight_sum, 2) if active_weight_sum > 0 else None
+    majority_untested = overall_cov is not None and overall_cov < 50.0
+    tls_blocked = _has_critical_tls_block(findings, scored_categories)
+    if active_weight_sum <= 0 or majority_untested or tls_blocked:
+        overall_score = None
+    else:
+        overall_score = round(weighted_sum / active_weight_sum, 2)
 
     return ScanScoreResult(
         formula_version=FORMULA_VERSION,

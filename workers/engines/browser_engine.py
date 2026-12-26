@@ -14,6 +14,7 @@ from workers.engines._helpers import (
     redact_evidence,
     safe_url_check,
 )
+from workers.engines._snapshot import is_benign_aborted_request, navigate_and_settle
 
 
 async def _inspect_viewport(page, viewport: Dict[str, int]) -> Dict[str, Any]:
@@ -87,14 +88,16 @@ class BrowserEngine(EngineAdapter):
                 context = await browser.new_context(viewport={"width": 1440, "height": 900})
                 page = await context.new_page()
 
+                def _on_request_failed(req) -> None:
+                    reason = str(req.failure or "failed")
+                    if not is_benign_aborted_request(req.url, reason):
+                        failed_requests.append({"url": req.url, "reason": reason})
+
                 page.on("console", lambda msg: console_errors.append(msg.text[:300]) if msg.type == "error" else None)
                 page.on("pageerror", lambda exc: page_errors.append(str(exc)[:300]))
-                page.on(
-                    "requestfailed",
-                    lambda req: failed_requests.append({"url": req.url, "reason": req.failure or "failed"}),
-                )
+                page.on("requestfailed", _on_request_failed)
 
-                response = await page.goto(plan.target_url, wait_until="domcontentloaded", timeout=30000)
+                response = await navigate_and_settle(page, plan.target_url, timeout_ms=25000, settle_ms=1200)
                 desktop_metrics = await _inspect_viewport(page, {"width": 1440, "height": 900})
                 mobile_metrics = await _inspect_viewport(page, {"width": 375, "height": 812})
                 screenshot_bytes = await page.screenshot(full_page=False)

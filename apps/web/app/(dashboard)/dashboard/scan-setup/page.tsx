@@ -6,10 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Lock, ShieldCheck } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { normalizeList } from "@/lib/api-utils";
-import { CRAWL_DEPTH_SPEC_NOTE } from "@/lib/scoring";
 import { quickUrlSchema } from "@/lib/validators";
-import { DeepAuditWizards } from "@/components/deep-audit-wizards";
-import { PreviewBanner } from "@/components/preview-banner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -40,6 +37,13 @@ const PROFILES = [
     name: "Deep Authorized Audit",
     meta: "Verified domain + SAST/RLS/API · ~8 min",
   },
+] as const;
+
+const MAX_PAGES_OPTIONS = [
+  { value: "10", label: "10 pages (Fast spot-check)" },
+  { value: "25", label: "25 pages (Recommended default)" },
+  { value: "50", label: "50 pages (Extended crawl)" },
+  { value: "100", label: "100 pages (Maximum bounded)" },
 ] as const;
 
 function renderProfileIcon(
@@ -80,8 +84,8 @@ function ScanSetupContent() {
   const targetIdParam = searchParams.get("target_id") || "";
 
   const targetSelectId = useId();
+  const maxPagesSelectId = useId();
   const rateSelectId = useId();
-  const authHeaderToggleId = useId();
   const authorizedCheckboxId = useId();
 
   const [targets, setTargets] = useState<TargetOption[]>([]);
@@ -90,10 +94,9 @@ function ScanSetupContent() {
   const [targetId, setTargetId] = useState(targetIdParam);
   const [customUrl, setCustomUrl] = useState(quickUrlParam);
   const [profileId, setProfileId] = useState<string>("public-standard");
+  const [maxPages, setMaxPages] = useState<string>("25");
   const [excludedPaths, setExcludedPaths] = useState("/admin/*, /logout");
   const [rateLimit, setRateLimit] = useState("25");
-  const [includeAuthHeader, setIncludeAuthHeader] = useState(false);
-  const [authHeaderName, setAuthHeaderName] = useState("X-Audit-ReadOnly");
   const [authorized, setAuthorized] = useState(false);
   const [error, setError] = useState("");
   const [launching, setLaunching] = useState(false);
@@ -125,6 +128,7 @@ function ScanSetupContent() {
   const selectedProfile = PROFILES.find((p) => p.id === profileId) || PROFILES[0];
   const mode = selectedProfile.mode;
   const useCustomQuickUrl = Boolean(customUrl.trim()) && !selectedTarget;
+  const parsedMaxPages = Number.parseInt(maxPages, 10) || 25;
 
   async function handleLaunch(e: React.FormEvent) {
     e.preventDefault();
@@ -148,6 +152,7 @@ function ScanSetupContent() {
           body: JSON.stringify({
             url: parsed.data.url,
             mode,
+            max_pages: parsedMaxPages,
             confirmation: { authorized: true },
           }),
         });
@@ -169,13 +174,12 @@ function ScanSetupContent() {
           target_id: selectedTarget.id,
           mode,
           profile_name: profileId,
+          max_pages: parsedMaxPages,
           exclude_paths: excludedPaths
             .split(",")
             .map((p) => p.trim())
             .filter(Boolean),
           rate_limit_rps: Number.parseInt(rateLimit, 10) || 10,
-          include_auth_header: includeAuthHeader,
-          auth_header_name: includeAuthHeader ? authHeaderName.trim() || undefined : undefined,
           confirmation: {
             authorized: true,
             attestation: "Authorized operator attestation via guided scan setup",
@@ -196,7 +200,7 @@ function ScanSetupContent() {
         <div>
           <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">New scan</h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Single-page guided setup for target selection, scan profile, scope guard, and authorization.
+            Configure target, scan profile, bounded page budget, and authorization before launch.
           </p>
         </div>
         <Link
@@ -229,7 +233,6 @@ function ScanSetupContent() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Clean hairline form sections */}
         <div className="lg:col-span-8 space-y-5">
           {/* 1. Target Domain */}
           <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">
@@ -273,6 +276,8 @@ function ScanSetupContent() {
 
             {!targetId && (
               <Input
+                id="scan-setup-custom-url"
+                name="url"
                 label="Public website URL"
                 type="text"
                 placeholder="https://example.com"
@@ -329,90 +334,74 @@ function ScanSetupContent() {
             </div>
           </section>
 
-          {/* 3. Scope & Rate Guard */}
+          {/* 3. Crawl Budget & Scope Guard */}
           <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-ink-primary">3. Scope &amp; rate guard</h2>
-                <p className="text-xs text-ink-secondary mt-0.5">
-                  Configure preferred path exclusions and request pacing for this scan profile.
-                </p>
-              </div>
-              <span className="px-2 py-0.5 rounded-tag bg-accent-soft border border-accent-border text-[11px] font-medium text-accent">
-                Preview overrides
-              </span>
-            </div>
-
-            <PreviewBanner message="Preview mode · Excluded paths, rate override, and custom read-only header fields stay in this session until backend scan-launch payload accepts per-run overrides. Live API uses workspace target scope policy." />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                label="Excluded paths (preview only)"
-                value={excludedPaths}
-                onChange={(e) => setExcludedPaths(e.target.value)}
-                className="font-mono"
-                hint="Exclusions override includes deterministically once connected."
-              />
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={rateSelectId}
-                  className="block text-xs font-medium text-ink-secondary"
-                >
-                  Preferred request rate (preview only)
-                </label>
-                <select
-                  id={rateSelectId}
-                  value={rateLimit}
-                  onChange={(e) => setRateLimit(e.target.value)}
-                  className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control bg-code border border-strong text-sm text-ink-primary focus:border-focus"
-                >
-                  <option value="15">15 requests / second (Conservative)</option>
-                  <option value="25">25 requests / second (Default)</option>
-                  <option value="50">50 requests / second (Burst · Verified only)</option>
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* 4. Authenticated Context */}
-          <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-3">
             <div>
-              <h2 className="text-base font-semibold text-ink-primary">4. Authenticated context (preview only)</h2>
+              <h2 className="text-base font-semibold text-ink-primary">3. Crawl budget &amp; scope guard</h2>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Optional read-only test header label. Not yet transmitted in current live scan payload.
+                Bound the maximum same-origin pages crawled and request pacing for this run.
               </p>
             </div>
 
-            <label
-              htmlFor={authHeaderToggleId}
-              className="flex items-center gap-2.5 min-h-[44px] sm:min-h-[32px] text-sm text-ink-primary cursor-pointer w-fit"
-            >
-              <input
-                id={authHeaderToggleId}
-                type="checkbox"
-                checked={includeAuthHeader}
-                onChange={(e) => setIncludeAuthHeader(e.target.checked)}
-                className="h-4 w-4 rounded-tag border border-strong bg-code accent-action shrink-0"
-              />
-              <span>Include read-only test header</span>
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor={maxPagesSelectId}
+                  className="block text-xs font-medium text-ink-secondary"
+                >
+                  Max pages
+                </label>
+                <select
+                  id={maxPagesSelectId}
+                  value={maxPages}
+                  onChange={(e) => setMaxPages(e.target.value)}
+                  className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control bg-code border border-strong text-sm text-ink-primary focus:border-focus"
+                >
+                  {MAX_PAGES_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {includeAuthHeader && (
+              {selectedTarget && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={rateSelectId}
+                    className="block text-xs font-medium text-ink-secondary"
+                  >
+                    Request rate limit
+                  </label>
+                  <select
+                    id={rateSelectId}
+                    value={rateLimit}
+                    onChange={(e) => setRateLimit(e.target.value)}
+                    className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control bg-code border border-strong text-sm text-ink-primary focus:border-focus"
+                  >
+                    <option value="15">15 requests / second (Conservative)</option>
+                    <option value="25">25 requests / second (Default)</option>
+                    <option value="50">50 requests / second (Burst · Verified only)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {selectedTarget && (
               <Input
-                label="Header name"
-                value={authHeaderName}
-                onChange={(e) => setAuthHeaderName(e.target.value)}
+                id="scan-setup-exclude-paths"
+                name="exclude_paths"
+                label="Excluded paths"
+                value={excludedPaths}
+                onChange={(e) => setExcludedPaths(e.target.value)}
                 className="font-mono"
-                hint="Secret values are encrypted and masked before storage once backend vault is connected."
+                hint="Comma-separated paths excluded from crawl scope (exclusions always win)."
               />
             )}
           </section>
-
-          {/* 5. Deep Audit Setup Wizards */}
-          <DeepAuditWizards />
         </div>
 
-        {/* Right: Sticky Summary + Attestation + Primary Launch CTA above the fold */}
+        {/* Right: Sticky Summary + Attestation + Primary Launch CTA */}
         <aside className="lg:col-span-4 lg:sticky lg:top-6 rounded-inner bg-elevated border border-strong p-5 space-y-4">
           <div>
             <span className="section-label">Run summary</span>
@@ -431,20 +420,22 @@ function ScanSetupContent() {
               <dd className="text-ink-primary font-medium">{selectedProfile.name}</dd>
             </div>
             <div className="py-2 flex items-center justify-between gap-2">
-              <dt className="text-ink-muted">Rate limit</dt>
-              <dd className="text-ink-primary tabular-nums">{rateLimit} req/s</dd>
+              <dt className="text-ink-muted">Max pages</dt>
+              <dd className="text-ink-primary tabular-nums">{parsedMaxPages} pages</dd>
             </div>
+            {selectedTarget && (
+              <div className="py-2 flex items-center justify-between gap-2">
+                <dt className="text-ink-muted">Rate limit</dt>
+                <dd className="text-ink-primary tabular-nums">{rateLimit} req/s</dd>
+              </div>
+            )}
             <div className="py-2 flex items-center justify-between gap-2">
               <dt className="text-ink-muted">Safety bounds</dt>
               <dd className="text-ink-secondary text-right">
-                100 pages · Profile snapshot depth · 15 min cap
+                {parsedMaxPages} pages · 15 min cap
               </dd>
             </div>
           </dl>
-
-          <p className="text-[11px] text-ink-muted leading-relaxed">
-            {CRAWL_DEPTH_SPEC_NOTE}
-          </p>
 
           <p className="text-xs text-ink-muted leading-relaxed">
             Immutable scope rules and private-network blocking lock automatically before worker dispatch.

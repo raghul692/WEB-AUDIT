@@ -20,7 +20,7 @@ from app.models.target import Target
 from app.schemas.project import ProjectCreate, ProjectListResponse, ProjectResponse, ProjectUpdate
 from app.schemas.scan import FindingListResponse, ScanRunListResponse
 from app.schemas.target import TargetCreate, TargetResponse
-from app.utils.canonicalization import canonicalize_host, canonicalize_url
+from app.services.ssrf_validation import validate_target_url_ssrf
 
 router = APIRouter()
 
@@ -128,10 +128,7 @@ async def create_project_target(
     if not proj_res.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
-    canon_url = canonicalize_url(str(target_data.url))
-    from urllib.parse import urlparse
-    parsed = urlparse(canon_url)
-    canon_host = canonicalize_host(target_data.domain or parsed.hostname or "")
+    canon_url, canon_host = validate_target_url_ssrf(str(target_data.url), target_data.domain)
 
     existing = await db.execute(
         select(Target).where(Target.project_id == project_id, Target.domain == canon_host)

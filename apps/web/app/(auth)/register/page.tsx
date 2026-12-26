@@ -4,8 +4,8 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Globe } from "lucide-react";
-import { apiRequest, ApiError } from "@/lib/api-client";
-import { setStoredToken } from "@/lib/auth";
+import { apiRequest, parseErrorResponse } from "@/lib/api-client";
+import { purgeLegacyStoredToken } from "@/lib/auth";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { registerSchema } from "@/lib/validators";
@@ -45,6 +45,7 @@ function RegisterFormContent() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    purgeLegacyStoredToken();
     const draft = loadDraft<{ email?: string; workspaceName?: string; workspaceSlug?: string }>("register");
     if (!draft) return;
     if (draft.email) setEmail(draft.email);
@@ -99,17 +100,20 @@ function RegisterFormContent() {
         body: JSON.stringify(parsed.data),
       });
       if (!response.ok) {
-        const errData = (await response.json().catch(() => null)) as { detail?: string } | null;
-        throw new ApiError(
-          response.status,
-          "REGISTER_FAILED",
-          errData?.detail || "Registration failed"
-        );
+        const apiErr = await parseErrorResponse(response);
+        if (apiErr.fieldErrors.length > 0) {
+          const nextFieldErrs: Record<string, string> = {};
+          for (const fe of apiErr.fieldErrors) {
+            const cleanMsg = fe.message.replace(/^Value error,\s*/i, "").trim();
+            if (fe.field && fe.field !== "request") {
+              nextFieldErrs[fe.field] = cleanMsg;
+            }
+          }
+          setFieldErrors(nextFieldErrs);
+        }
+        throw apiErr;
       }
-      const data = (await response.json()) as { access_token?: string };
-      if (data.access_token) {
-        setStoredToken(data.access_token);
-      }
+      await response.json().catch(() => null);
       clearDraft("register");
       const pending =
         quickUrl ||
@@ -174,8 +178,10 @@ function RegisterFormContent() {
       <form onSubmit={handleRegister} className="space-y-3" noValidate>
         <Input
           id="reg-ws-name"
+          name="workspace_name"
           label="Workspace name"
           type="text"
+          autoComplete="organization"
           value={workspaceName}
           error={fieldErrors.workspace_name}
           onChange={(e) => autoSlug(e.target.value)}
@@ -183,8 +189,10 @@ function RegisterFormContent() {
         />
         <Input
           id="reg-ws-slug"
+          name="workspace_slug"
           label="Workspace slug"
           type="text"
+          autoComplete="off"
           value={workspaceSlug}
           error={fieldErrors.workspace_slug}
           onChange={(e) => setWorkspaceSlug(e.target.value.toLowerCase())}
@@ -193,6 +201,7 @@ function RegisterFormContent() {
         />
         <Input
           id="reg-email"
+          name="email"
           label="Work email"
           type="email"
           autoComplete="email"
@@ -203,6 +212,7 @@ function RegisterFormContent() {
         />
         <Input
           id="reg-password"
+          name="password"
           label="Password"
           type="password"
           autoComplete="new-password"

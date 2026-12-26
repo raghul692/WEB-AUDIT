@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -21,6 +21,14 @@ export function ContextSubnav({
   ariaLabel = "Contextual navigation",
 }: ContextSubnavProps) {
   const pathname = usePathname();
+  const activeTabRef = useRef<HTMLAnchorElement | null>(null);
+
+  useEffect(() => {
+    const el = activeTabRef.current;
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }, [pathname]);
 
   return (
     <div className="relative border-b border-subtle">
@@ -35,6 +43,7 @@ export function ContextSubnav({
           return (
             <Link
               key={item.href}
+              ref={isActive ? activeTabRef : undefined}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={`min-h-[44px] sm:min-h-[40px] py-2.5 text-[13.5px] whitespace-nowrap border-b-2 transition-colors duration-quick inline-flex items-center gap-1.5 shrink-0 ${

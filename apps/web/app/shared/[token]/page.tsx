@@ -60,11 +60,55 @@ export default function PublicSharedReportPage({
         }
         return;
       }
+      const errBody = (await res.json().catch(() => null)) as { detail?: string; message?: string } | null;
+      const errMsg = String(errBody?.detail || errBody?.message || "");
       if (res.status === 410) {
-        setError("This share link has expired or reached its maximum download limit.");
+        if (errMsg.toLowerCase().includes("revoked")) {
+          setError("This share link has been revoked by the workspace owner.");
+        } else if (errMsg.toLowerCase().includes("limit")) {
+          setError("This share link has reached its maximum download limit.");
+        } else {
+          setError("This share link has expired.");
+        }
         return;
       }
-      setError("Share link is invalid or has been revoked by the workspace owner.");
+      setError("Share link is invalid or unavailable.");
+    } catch {
+      setError("Unable to reach the report verification service.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function inspectShareLink() {
+    setChecking(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/v1/reports/shared/${encodeURIComponent(token)}/info`, {
+        method: "GET",
+      });
+      if (res.ok) {
+        const info = (await res.json()) as { has_passphrase?: boolean };
+        if (!info.has_passphrase) {
+          await tryFetchSharedReport();
+          return;
+        }
+        setViewMode("gate");
+        return;
+      }
+      const errBody = (await res.json().catch(() => null)) as { detail?: string; message?: string } | null;
+      const errMsg = String(errBody?.detail || errBody?.message || "");
+      if (res.status === 410) {
+        if (errMsg.toLowerCase().includes("revoked")) {
+          setError("This share link has been revoked by the workspace owner.");
+        } else if (errMsg.toLowerCase().includes("limit")) {
+          setError("This share link has reached its maximum download limit.");
+        } else {
+          setError("This share link has expired.");
+        }
+        return;
+      }
+      setError("Share link is invalid or unavailable.");
     } catch {
       setError("Unable to reach the report verification service.");
     } finally {
@@ -74,7 +118,7 @@ export default function PublicSharedReportPage({
 
   useEffect(() => {
     if (!isDemo) {
-      tryFetchSharedReport();
+      void inspectShareLink();
     }
     return () => {
       if (pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl);
@@ -188,13 +232,25 @@ export default function PublicSharedReportPage({
             </div>
 
             <form onSubmit={handleUnlockSubmit} className="space-y-3.5">
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                value={token}
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div className="space-y-1.5">
                 <label htmlFor="guest-pass" className="block text-[13px] font-medium text-ink-secondary">
                   Report Passphrase
                 </label>
                 <input
                   id="guest-pass"
+                  name="passphrase"
                   type="password"
+                  autoComplete="current-password"
                   value={passphrase}
                   onChange={(e) => {
                     setPassphrase(e.target.value);

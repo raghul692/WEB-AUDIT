@@ -6,23 +6,29 @@ export const ROLES = {
   VIEWER: "viewer",
 } as const;
 
-const TOKEN_KEY = "wa_access_token";
+const LEGACY_TOKEN_KEY = "wa_access_token";
 const WORKSPACE_KEY = "wa_workspace_id";
+const CSRF_COOKIE_NAME = "wa_csrf";
 
-export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
-}
-
-export function setStoredToken(token: string): void {
+export function purgeLegacyStoredToken(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(TOKEN_KEY, token);
+  window.localStorage.removeItem(LEGACY_TOKEN_KEY);
 }
 
 export function clearStoredAuth(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(LEGACY_TOKEN_KEY);
   window.localStorage.removeItem(WORKSPACE_KEY);
+}
+
+export function getCsrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${CSRF_COOKIE_NAME}=([^;]+)`));
+  return match && match[1] ? decodeURIComponent(match[1]) : null;
+}
+
+export function hasSessionCookie(): boolean {
+  return Boolean(getCsrfToken());
 }
 
 export function getStoredWorkspaceId(): string | null {

@@ -66,9 +66,9 @@ export function CodeWell({ lines, label, copyable = true }: CodeWellProps) {
 
           const parts = line.text.split(REDACTED_SPLIT_REGEX);
           return (
-            <div key={i} className={`grid grid-cols-[24px_1fr] gap-2 px-1.5 py-0.5 ${rowClass}`}>
+            <div key={i} className={`grid grid-cols-[24px_minmax(0,1fr)] gap-2 px-1.5 py-0.5 min-w-0 ${rowClass}`}>
               <span className="text-ink-muted select-none">{i + 1}</span>
-              <span className="whitespace-pre-wrap break-words">
+              <span className="min-w-0 whitespace-pre-wrap break-all [overflow-wrap:anywhere]">
                 {parts.map((part, pIdx) =>
                   part.toLowerCase() === "[redacted]" ? (
                     <span

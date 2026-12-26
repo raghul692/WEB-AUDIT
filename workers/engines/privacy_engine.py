@@ -15,6 +15,7 @@ from workers.engines._helpers import (
     safe_fetch,
     safe_url_check,
 )
+from workers.engines._snapshot import get_hydrated_snapshot
 
 TRACKER_DOMAINS = (
     "google-analytics.com",
@@ -68,18 +69,26 @@ class PrivacyEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("PRV-000", "privacy", "failed", str(exc))],
+                [CheckResult("PRV-000", "privacy", "not_tested", str(exc))],
             )
 
-        soup = BeautifulSoup(resp.text, "html.parser")
+        snap = get_hydrated_snapshot(self.config)
+        html_source = (snap.get("rendered_html") if snap else None) or resp.text
+        soup = BeautifulSoup(html_source, "html.parser")
         set_cookies = resp.headers.get_list("set-cookie") if hasattr(resp.headers, "get_list") else []
         cookie_names = [c.split("=", 1)[0].strip() for c in set_cookies]
 
         trackers: List[str] = []
         for s in soup.find_all("script", src=True):
-            src = s["src"].lower()
-            if any(td in src for td in TRACKER_DOMAINS):
-                trackers.append(s["src"])
+            src = s["src"]
+            if any(td in src.lower() for td in TRACKER_DOMAINS) and src not in trackers:
+                trackers.append(src)
+        for src in (snap or {}).get("script_srcs", []):
+            if any(td in str(src).lower() for td in TRACKER_DOMAINS) and src not in trackers:
+                trackers.append(str(src))
+        for host in (snap or {}).get("network_hosts", []):
+            if any(td in str(host).lower() for td in TRACKER_DOMAINS) and host not in trackers:
+                trackers.append(str(host))
 
         text_lower = soup.get_text(" ", strip=True).lower()
         has_consent_marker = any(marker in text_lower for marker in _CONSENT_MARKERS)

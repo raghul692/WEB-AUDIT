@@ -78,7 +78,7 @@ class BackendRuntimeEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("BCK-000", "security", "failed", str(exc))],
+                [CheckResult("BCK-000", "security", "not_tested", str(exc))],
             )
 
         server_hdr = resp.headers.get("server", "")

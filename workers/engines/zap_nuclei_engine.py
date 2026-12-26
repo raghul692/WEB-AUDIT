@@ -88,7 +88,7 @@ class ZapNucleiEngine(EngineAdapter):
             return build_raw_result(
                 self.engine_name, plan.target_url, "failed",
                 {"error": str(exc)}, [str(exc)], started_at,
-                [CheckResult("SEC-ZN-000", "security", "failed", str(exc))],
+                [CheckResult("SEC-ZN-000", "security", "not_tested", str(exc))],
             )
 
         dir_listing = bool(_DIR_LISTING_RE.search(resp.text))
