@@ -30,6 +30,14 @@ class CiGateCreate(BaseModel):
     block_on_incomplete: bool = True
 
 
+class CiGateUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    max_critical: Optional[int] = Field(default=None, ge=0)
+    max_high: Optional[int] = Field(default=None, ge=0)
+    min_coverage_pct: Optional[int] = Field(default=None, ge=0, le=100)
+    block_on_incomplete: Optional[bool] = None
+
+
 class CiGateEvaluateRequest(BaseModel):
     policy_id: UUID
     scan_run_id: UUID
@@ -76,7 +84,77 @@ async def create_ci_gate(
     )
     db.add(policy)
     await db.commit()
-    return {"id": str(policy.id), "name": policy.name}
+    return {
+        "id": str(policy.id),
+        "name": policy.name,
+        "project_id": str(policy.project_id) if policy.project_id else None,
+        "max_critical": policy.max_critical,
+        "max_high": policy.max_high,
+        "min_coverage_pct": policy.min_coverage_pct,
+        "block_on_incomplete": policy.block_on_incomplete,
+    }
+
+
+@router.patch("/{policy_id}")
+async def update_ci_gate(
+    policy_id: UUID,
+    payload: CiGateUpdate,
+    db: AsyncSession = Depends(get_db),
+    membership: ActiveMembership = Depends(get_current_membership),
+    _: dict = Depends(require_role(["owner", "admin", "analyst"])),
+):
+    policy = (
+        await db.execute(
+            select(CiGatePolicy).where(
+                CiGatePolicy.id == policy_id,
+                CiGatePolicy.workspace_id == membership.workspace_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not policy:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CI gate policy not found")
+    if payload.name is not None:
+        policy.name = payload.name.strip()
+    if payload.max_critical is not None:
+        policy.max_critical = payload.max_critical
+    if payload.max_high is not None:
+        policy.max_high = payload.max_high
+    if payload.min_coverage_pct is not None:
+        policy.min_coverage_pct = payload.min_coverage_pct
+    if payload.block_on_incomplete is not None:
+        policy.block_on_incomplete = payload.block_on_incomplete
+    await db.commit()
+    return {
+        "id": str(policy.id),
+        "name": policy.name,
+        "project_id": str(policy.project_id) if policy.project_id else None,
+        "max_critical": policy.max_critical,
+        "max_high": policy.max_high,
+        "min_coverage_pct": policy.min_coverage_pct,
+        "block_on_incomplete": policy.block_on_incomplete,
+    }
+
+
+@router.delete("/{policy_id}")
+async def delete_ci_gate(
+    policy_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    membership: ActiveMembership = Depends(get_current_membership),
+    _: dict = Depends(require_role(["owner", "admin", "analyst"])),
+):
+    policy = (
+        await db.execute(
+            select(CiGatePolicy).where(
+                CiGatePolicy.id == policy_id,
+                CiGatePolicy.workspace_id == membership.workspace_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not policy:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CI gate policy not found")
+    await db.delete(policy)
+    await db.commit()
+    return {"deleted": True, "id": str(policy_id)}
 
 
 @router.post("/evaluate")

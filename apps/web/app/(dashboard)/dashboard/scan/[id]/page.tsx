@@ -9,6 +9,7 @@ import {
   formatCheckState,
   formatDateUtc,
   formatEngineName,
+  formatEngineOutcome,
   formatScanStatus,
   formatStopReason,
   normalizeList,
@@ -63,6 +64,7 @@ interface ScanEvent {
 interface FindingItem {
   id: string;
   rule_id: string;
+  engine?: string;
   title: string;
   severity: string;
   verification?: string;
@@ -123,9 +125,13 @@ function resolveFailureReason(events: ScanEvent[], engines: EngineJob[]): string
 }
 
 function resolveStopReason(status: ScanStatus, events: ScanEvent[], engines: EngineJob[]): string | null {
-  const explicit = formatStopReason(status.stop_reason);
-  if (explicit) return explicit;
   const s = status.state.toLowerCase();
+  if (s === "completed") return null;
+  const rawStop = (status.stop_reason || "").trim().toLowerCase();
+  if (rawStop && !rawStop.includes("completed")) {
+    const explicit = formatStopReason(status.stop_reason);
+    if (explicit) return explicit;
+  }
   if (STOP_REASONS[s]) return STOP_REASONS[s];
   if (s !== "failed") return null;
   return resolveFailureReason(events, engines);
@@ -548,20 +554,26 @@ export default function ScanDetailPage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-            {engines.map((e) => (
-              <div
-                key={e.id}
-                className="rounded-md bg-sheet border border-subtle p-3 space-y-1"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-primary">
-                  <span className="truncate">{formatEngineName(e.engine)}</span>
-                  {renderEngineStateIcon(e.state)}
+            {engines.map((e) => {
+              const engineFindingsCount = findings.filter((f) => f.engine === e.engine).length;
+              return (
+                <div
+                  key={e.id}
+                  className="rounded-md bg-sheet border border-subtle p-3 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-primary">
+                    <span className="truncate">{formatEngineName(e.engine)}</span>
+                    {renderEngineStateIcon(e.state)}
+                  </div>
+                  <div className="text-xs text-ink-muted tabular-nums font-mono">
+                    v{e.engine_version}{" "}
+                    <span className="font-sans">
+                      · {formatEngineOutcome(e.state, e.state === "completed" ? engineFindingsCount : undefined)}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-xs text-ink-muted tabular-nums font-mono">
-                  v{e.engine_version} <span className="font-sans">· {formatCheckState(e.state)}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
             {engines.length === 0 && (
               <div className="col-span-full py-6 text-center text-sm text-ink-muted rounded-lg border border-subtle bg-sheet">
                 Waiting for orchestrator to dispatch engine jobs…

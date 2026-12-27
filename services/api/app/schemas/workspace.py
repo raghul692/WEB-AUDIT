@@ -21,6 +21,9 @@ class WorkspaceUpdate(BaseModel):
     """Tenant-editable workspace fields only (plan/status are server-controlled)."""
 
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    data_region: Optional[str] = Field(default=None, pattern="^(ap-south-1|us-east-1|eu-central-1)$")
+    require_mfa: Optional[bool] = None
+    enforce_sso: Optional[bool] = None
     expected_version: Optional[int] = Field(default=None, ge=1)
 
 
@@ -31,6 +34,10 @@ class WorkspaceResponse(BaseModel):
     plan: str
     status: str = "active"
     data_region: str = "us-east-1"
+    settings: dict = Field(default_factory=dict)
+    require_mfa: bool = False
+    enforce_sso: bool = False
+    role: Optional[str] = None
     version: int = 1
     created_at: datetime
     updated_at: datetime

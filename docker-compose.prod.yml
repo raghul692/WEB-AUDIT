@@ -162,8 +162,8 @@ services:
       ACCESS_TOKEN_EXPIRE_MINUTES: "30"
       REFRESH_TOKEN_EXPIRE_DAYS: "7"
       BCRYPT_ROUNDS: "12"
-      # Keep single worker until rate_limit.py moves from in-process memory to Redis.
-      UVICORN_WORKERS: "1"
+      # Rate limiter is backed by Redis sliding windows; increase UVICORN_WORKERS as needed.
+      UVICORN_WORKERS: "${UVICORN_WORKERS:-2}"
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.28.0.0/24}
     networks:
       - app_net

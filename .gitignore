@@ -37,6 +37,7 @@ logs/
 *.log
 *.tmp
 npm-debug.log*
+recording*.mp4
 
 # Docker
 .docker/
@@ -52,6 +53,9 @@ playwright-report/
 test-results/
 test_*.db
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 

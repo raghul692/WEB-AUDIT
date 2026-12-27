@@ -6,7 +6,6 @@ import { AlertCircle, Check, Copy, RefreshCw, UserPlus, Users } from "lucide-rea
 import { apiJson } from "@/lib/api-client";
 import { normalizeList } from "@/lib/api-utils";
 import { copyTextSafe } from "@/lib/clipboard";
-import { PreviewBanner } from "@/components/preview-banner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableRowsSkeleton } from "@/components/ui/skeleton";
@@ -26,8 +25,8 @@ export default function DashboardTeamPage() {
   const [inviteRole, setInviteRole] = useState("analyst");
   const [inviteToken, setInviteToken] = useState("");
   const [copiedToken, setCopiedToken] = useState<"idle" | "copied" | "error">("idle");
-  const [transferNotice, setTransferNotice] = useState("");
-  const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
+  const [statusMsg, setStatusMsg] = useState("");
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -94,20 +93,47 @@ export default function DashboardTeamPage() {
     setTimeout(() => setCopiedToken("idle"), 2000);
   }
 
-  const activeMembers = members.filter((m) => !removedIds.has(m.user_id));
-  const ownerCount = activeMembers.filter((m) => m.role === "owner").length;
+  const ownerCount = members.filter((m) => m.role === "owner").length;
 
-  function handleRemoveMember(m: MemberItem) {
+  async function handleRemoveMember(m: MemberItem) {
+    if (!workspaceId) return;
     if (m.role === "owner" && ownerCount <= 1) {
       setError("Last-owner guard: transfer ownership to another member before removing the sole Owner.");
       return;
     }
-    setRemovedIds((prev) => new Set([...prev, m.user_id]));
-    setTransferNotice(`Preview: removed ${m.email || m.user_id} in this session only.`);
+    setBusyUserId(m.user_id);
+    setError("");
+    setStatusMsg("");
+    try {
+      await apiJson(`/api/v1/workspaces/${workspaceId}/members/${m.user_id}`, {
+        method: "DELETE",
+      });
+      setStatusMsg(`Removed ${m.email || m.user_id} from workspace.`);
+      await loadTeam();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to remove member");
+    } finally {
+      setBusyUserId(null);
+    }
   }
 
-  function handleTransferOwnership(m: MemberItem) {
-    setTransferNotice(`Preview: ownership transfer request staged for ${m.email || m.user_id} (requires Owner confirmation once backend is connected).`);
+  async function handleTransferOwnership(m: MemberItem) {
+    if (!workspaceId) return;
+    setBusyUserId(m.user_id);
+    setError("");
+    setStatusMsg("");
+    try {
+      await apiJson(`/api/v1/workspaces/${workspaceId}/transfer-ownership`, {
+        method: "POST",
+        body: JSON.stringify({ new_owner_user_id: m.user_id }),
+      });
+      setStatusMsg(`Transferred workspace ownership to ${m.email || m.user_id}.`);
+      await loadTeam();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ownership transfer failed");
+    } finally {
+      setBusyUserId(null);
+    }
   }
 
   return (
@@ -212,9 +238,12 @@ export default function DashboardTeamPage() {
         </div>
       </form>
 
-      {transferNotice && (
-        <div role="status" className="space-y-2">
-          <PreviewBanner message={transferNotice} />
+      {statusMsg && (
+        <div
+          role="status"
+          className="rounded-md bg-status-verified-bg border border-status-verified-border px-3.5 py-2.5 text-sm text-status-verified-fg"
+        >
+          {statusMsg}
         </div>
       )}
 
@@ -228,11 +257,11 @@ export default function DashboardTeamPage() {
                 <th className="py-2.5 px-4 font-medium">Member</th>
                 <th className="py-2.5 px-4 font-medium">Status</th>
                 <th className="py-2.5 px-4 font-medium text-right">RBAC Role</th>
-                <th className="py-2.5 px-4 font-medium text-right">Governance (Preview)</th>
+                <th className="py-2.5 px-4 font-medium text-right">Governance</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-subtle text-sm">
-              {activeMembers.map((m) => (
+              {members.map((m) => (
                 <tr key={m.id} className="hover:bg-elevated transition-colors duration-quick">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2.5 text-ink-primary">
@@ -260,11 +289,23 @@ export default function DashboardTeamPage() {
                   <td className="py-3 px-4 text-right">
                     <div className="inline-flex items-center gap-2">
                       {m.role !== "owner" && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => handleTransferOwnership(m)}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          loading={busyUserId === m.user_id}
+                          onClick={() => void handleTransferOwnership(m)}
+                        >
                           Transfer ownership
                         </Button>
                       )}
-                      <Button type="button" size="sm" variant="outline" onClick={() => handleRemoveMember(m)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        loading={busyUserId === m.user_id}
+                        onClick={() => void handleRemoveMember(m)}
+                      >
                         Remove
                       </Button>
                     </div>

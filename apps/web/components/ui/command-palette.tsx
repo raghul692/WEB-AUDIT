@@ -35,7 +35,6 @@ const QUICK_NAV: readonly QuickNavItem[] = [
   { label: "Evidence Vault", category: "Advanced", href: "/dashboard/evidence" },
   { label: "On-Call Monitor", category: "Advanced", href: "/dashboard/on-call" },
   { label: "API Playground", category: "Advanced", href: "/dashboard/api-playground" },
-  { label: "Workers", category: "Advanced", href: "/dashboard/workers" },
 ];
 
 interface PaletteFinding {
@@ -57,6 +56,7 @@ interface PaletteOption {
 export interface CommandPaletteProps {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly isPlatformAdmin?: boolean;
 }
 
 function buildOptions(
@@ -100,7 +100,7 @@ function buildOptions(
   return options;
 }
 
-export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, isPlatformAdmin = false }: CommandPaletteProps) {
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -159,15 +159,16 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       .slice(0, 6);
   }, [findings, qLower, trimmed]);
 
-  const filteredNav = useMemo(
-    () =>
-      QUICK_NAV.filter(
-        (item) =>
-          item.label.toLowerCase().includes(qLower) ||
-          item.category.toLowerCase().includes(qLower)
-      ),
-    [qLower]
-  );
+  const filteredNav = useMemo(() => {
+    const base = isPlatformAdmin
+      ? [...QUICK_NAV, { label: "Workers (Platform Ops)", category: "Ops", href: "/dashboard/workers" }]
+      : QUICK_NAV;
+    return base.filter(
+      (item) =>
+        item.label.toLowerCase().includes(qLower) ||
+        item.category.toLowerCase().includes(qLower)
+    );
+  }, [qLower, isPlatformAdmin]);
 
   const options = useMemo(
     () => buildOptions(trimmed, looksLikeUrl, filteredFindings, filteredNav),

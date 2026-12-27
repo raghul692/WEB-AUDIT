@@ -22,6 +22,7 @@ export interface ReportPreviewAppendixProps {
   readonly scanId: string;
   readonly score: number | null;
   readonly coveragePct: number | null;
+  readonly formulaVersion?: string;
   readonly mode?: string;
   readonly shareLinks?: readonly LiveShareLinkRecord[];
   readonly loadingLinks?: boolean;
@@ -42,6 +43,7 @@ export function ReportPreviewAppendix({
   scanId,
   score,
   coveragePct,
+  formulaVersion = CURRENT_FORMULA_VERSION,
   mode = "public",
   shareLinks = [],
   loadingLinks = false,
@@ -60,7 +62,7 @@ export function ReportPreviewAppendix({
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag bg-elevated border border-subtle text-xs font-mono text-ink-secondary">
             <FileCheck2 className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-            Formula {CURRENT_FORMULA_VERSION}
+            Formula {formulaVersion}
           </span>
         </div>
 
@@ -70,11 +72,11 @@ export function ReportPreviewAppendix({
             <p className="text-ink-muted tabular-nums">
               Security Posture Index:{" "}
               <strong className="text-ink-primary">
-                {typeof score === "number" ? `${score}/100` : "Not scored"}
+                {typeof score === "number" ? `${Math.round(score)}/100` : "Not scored"}
               </strong>{" "}
               · Coverage:{" "}
               <strong className="text-ink-primary">
-                {typeof coveragePct === "number" ? `${coveragePct}%` : "N/A"}
+                {typeof coveragePct === "number" ? `${coveragePct.toFixed(1)}%` : "N/A"}
               </strong>
             </p>
           </div>

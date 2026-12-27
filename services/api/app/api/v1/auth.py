@@ -55,6 +55,7 @@ from app.schemas.auth import (
     RefreshTokenRequest,
     ResetPasswordRequest,
     TokenResponse,
+    UserPreferencesUpdate,
     UserRegister,
     UserResponse,
     VerifyEmailRequest,
@@ -398,6 +399,28 @@ async def logout(
     return {"detail": "Logged out successfully"}
 
 
+def _build_user_response(user: User, workspace: Workspace, role: str) -> UserResponse:
+    ws_settings = dict(workspace.settings or {})
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        role=role,
+        workspace_id=workspace.id,
+        workspace_name=workspace.name,
+        workspace_slug=workspace.slug,
+        workspace_status=workspace.status,
+        workspace_data_region=workspace.data_region,
+        workspace_require_mfa=bool(ws_settings.get("require_mfa", False)),
+        workspace_enforce_sso=bool(ws_settings.get("enforce_sso", False)),
+        email_verified=bool(user.is_verified),
+        mfa_enabled=bool(user.mfa_enabled),
+        is_platform_admin=bool(user.is_platform_admin),
+        scan_deep_enabled=bool(settings.scan_deep_enabled),
+        preferences=dict(user.preferences or {}),
+    )
+
+
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(
     membership: ActiveMembership = Depends(get_current_membership),
@@ -408,19 +431,36 @@ async def get_current_user_info(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     workspace = (await db.execute(select(Workspace).where(Workspace.id == membership.workspace_id))).scalar_one()
+    return _build_user_response(user, workspace, membership.role)
 
-    return UserResponse(
-        id=user.id,
-        email=user.email,
-        role=membership.role,
-        workspace_id=workspace.id,
-        workspace_name=workspace.name,
-        workspace_slug=workspace.slug,
-        workspace_status=workspace.status,
-        email_verified=bool(user.is_verified),
-        mfa_enabled=bool(user.mfa_enabled),
-        is_platform_admin=bool(user.is_platform_admin),
-    )
+
+@router.patch("/me/preferences", response_model=UserResponse)
+async def update_current_user_preferences(
+    payload: UserPreferencesUpdate,
+    membership: ActiveMembership = Depends(get_current_membership),
+    db: AsyncSession = Depends(get_db),
+):
+    """Persist personal account display and notification preferences."""
+    user = (await db.execute(select(User).where(User.id == membership.user_id))).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    workspace = (await db.execute(select(Workspace).where(Workspace.id == membership.workspace_id))).scalar_one()
+
+    prefs = dict(user.preferences or {})
+    if payload.display_name is not None:
+        user.display_name = payload.display_name.strip() or None
+    if payload.timezone is not None:
+        prefs["timezone"] = payload.timezone
+    if payload.landing_route is not None:
+        prefs["landing_route"] = payload.landing_route
+    if payload.critical_alerts is not None:
+        prefs["critical_alerts"] = payload.critical_alerts
+    if payload.scan_digest is not None:
+        prefs["scan_digest"] = payload.scan_digest
+    user.preferences = prefs
+    await db.commit()
+    await db.refresh(user)
+    return _build_user_response(user, workspace, membership.role)
 
 
 @router.post("/forgot-password")

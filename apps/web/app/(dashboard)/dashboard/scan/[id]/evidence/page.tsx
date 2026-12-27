@@ -59,6 +59,9 @@ const SECURITY_ENGINES = new Set([
   "nuclei",
   "nuclei_bounded",
   "semgrep",
+  "backend_runtime",
+  "deep_audit",
+  "cloud_iac",
 ]);
 const BROWSER_ENGINES = new Set([
   "browser",
@@ -69,25 +72,26 @@ const BROWSER_ENGINES = new Set([
   "compatibility",
   "pwa",
   "crawler",
+  "reliability",
 ]);
 
-function isSecurityItem(i: FindingEvidenceSource): boolean {
-  return SECURITY_ENGINES.has(i.engine) || i.category === "security";
-}
-
-function isBrowserItem(i: FindingEvidenceSource): boolean {
-  return BROWSER_ENGINES.has(i.engine);
-}
-
-function isA11yItem(i: FindingEvidenceSource): boolean {
-  return i.engine === "axe" || i.engine === "quality_axe" || i.category === "accessibility";
+function classifyEvidenceItem(i: FindingEvidenceSource): Exclude<EvidenceFilter, "all"> {
+  if (i.engine === "axe" || i.engine === "quality_axe" || i.category === "accessibility") {
+    return "a11y";
+  }
+  if (SECURITY_ENGINES.has(i.engine) || i.category === "security") {
+    return "security";
+  }
+  if (BROWSER_ENGINES.has(i.engine)) {
+    return "browser";
+  }
+  // Content, trust, and privacy observations belong in DOM, A11y & Content
+  return "a11y";
 }
 
 function matchesEvidenceFilter(item: FindingEvidenceSource, filter: EvidenceFilter): boolean {
   if (filter === "all") return true;
-  if (filter === "security") return isSecurityItem(item);
-  if (filter === "browser") return isBrowserItem(item);
-  return isA11yItem(item);
+  return classifyEvidenceItem(item) === filter;
 }
 
 export default function ScanEvidencePage() {
@@ -139,9 +143,9 @@ export default function ScanEvidencePage() {
     void loadEvidence();
   }, [loadEvidence]);
 
-  const securityCount = items.filter(isSecurityItem).length;
-  const browserCount = items.filter(isBrowserItem).length;
-  const a11yCount = items.filter(isA11yItem).length;
+  const securityCount = items.filter((i) => classifyEvidenceItem(i) === "security").length;
+  const browserCount = items.filter((i) => classifyEvidenceItem(i) === "browser").length;
+  const a11yCount = items.filter((i) => classifyEvidenceItem(i) === "a11y").length;
   const visible = items.filter((i) => matchesEvidenceFilter(i, filter));
   const selected = visible.find((i) => i.id === selectedId) || visible[0];
 
@@ -190,8 +194,8 @@ export default function ScanEvidencePage() {
   const filterTabs: { id: EvidenceFilter; label: string; count: number }[] = [
     { id: "all", label: "All", count: items.length },
     { id: "security", label: "Headers & Security", count: securityCount },
-    { id: "browser", label: "Browser & Perf", count: browserCount },
-    { id: "a11y", label: "DOM & A11y", count: a11yCount },
+    { id: "browser", label: "Browser, Perf & SEO", count: browserCount },
+    { id: "a11y", label: "A11y, Privacy & Content", count: a11yCount },
   ];
 
   return (

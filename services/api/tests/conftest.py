@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import tempfile
+from pathlib import Path
 from typing import AsyncGenerator, Dict
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -16,7 +18,7 @@ import app.models  # noqa: F401 - register all tables
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "sqlite+aiosqlite:///./test_api_suite.db",
+    f"sqlite+aiosqlite:///{(Path(tempfile.gettempdir()) / 'website_audit_test_api_suite.db').as_posix()}",
 )
 
 

@@ -31,16 +31,33 @@ class TokenResponse(BaseModel):
 class UserResponse(BaseModel):
     id: UUID
     email: EmailStr
+    display_name: Optional[str] = None
     role: str
     workspace_id: UUID
     workspace_name: str
     workspace_slug: str
     workspace_status: str = "active"
+    workspace_data_region: str = "us-east-1"
+    workspace_require_mfa: bool = False
+    workspace_enforce_sso: bool = False
     email_verified: bool = False
     mfa_enabled: bool = False
     is_platform_admin: bool = False
+    scan_deep_enabled: bool = False
+    preferences: dict = Field(default_factory=dict)
 
     model_config = {"from_attributes": True}
+
+
+class UserPreferencesUpdate(BaseModel):
+    display_name: Optional[str] = Field(default=None, max_length=255)
+    timezone: Optional[str] = Field(default=None, max_length=64)
+    landing_route: Optional[str] = Field(
+        default=None,
+        pattern="^/dashboard(/(findings|scans|projects|reports))?$",
+    )
+    critical_alerts: Optional[bool] = None
+    scan_digest: Optional[bool] = None
 
 
 class RefreshTokenRequest(BaseModel):

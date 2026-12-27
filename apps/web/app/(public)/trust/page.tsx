@@ -11,8 +11,8 @@ const TRUST_PILLARS = [
 
 const RETENTION_ROWS = [
   { cls: "Ephemeral Worker Containers", ttl: "0s post-run", method: "Immediate teardown" },
-  { cls: "Sanitized Finding Evidence", ttl: "365 days", method: "Cryptographic erasure" },
-  { cls: "Guest Shared Reports", ttl: "Custom (max 30d)", method: "Auto-revoked link" },
+  { cls: "Sanitized Finding Evidence", ttl: "90 days default (configurable 30–365d)", method: "Cryptographic erasure" },
+  { cls: "Guest Shared Reports", ttl: "Custom (max 7d)", method: "Auto-revoked link" },
 ] as const;
 
 export default function TrustCenterPage() {

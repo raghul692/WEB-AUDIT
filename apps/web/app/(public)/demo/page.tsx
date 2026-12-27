@@ -63,43 +63,54 @@ export default function InteractiveDemoPage() {
 
         {/* Full 15-Engine Catalog Strip */}
         <section aria-label="All 15 audit engines" className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="section-label">All 15 Audit Engines (Master Spec Section II.P)</span>
-            <span className="text-xs text-ink-muted">{DEMO_ENGINES.length} active in sample run · remainder labeled Not tested</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            {AUDIT_ENGINES.map((engine) => {
+          {(() => {
+            const engineStates = AUDIT_ENGINES.map((engine) => {
               const demoMatch = DEMO_ENGINES.find((d) =>
                 d.name.toLowerCase().includes(engine.shortName.split(" ")[0].toLowerCase())
               );
               const isUntested = demoMatch?.status === "untested" || engine.mode === "deep";
-              return (
-                <div
-                  key={engine.id}
-                  className="rounded-control bg-rail border border-subtle px-3 py-2.5 space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-mono text-[11px] text-accent">
-                      #{String(engine.number).padStart(2, "0")}
-                    </span>
-                    <span className="text-[11px] text-ink-muted uppercase">
-                      {engine.mode === "deep" ? "Deep" : "Public"}
-                    </span>
-                  </div>
-                  <div className="text-xs font-medium text-ink-primary truncate" title={engine.name}>
-                    {engine.shortName}
-                  </div>
-                  <div
-                    className={`text-xs tabular-nums ${
-                      isUntested ? "text-status-untested-fg" : "text-status-verified-fg"
-                    }`}
-                  >
-                    {demoMatch?.time || (isUntested ? "Not tested" : "Sampled")}
-                  </div>
+              return { engine, demoMatch, isUntested };
+            });
+            const sampledCount = engineStates.filter((e) => !e.isUntested).length;
+            const notTestedCount = engineStates.length - sampledCount;
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="section-label">All {AUDIT_ENGINES.length} Audit Engines</span>
+                  <span className="text-xs text-ink-muted tabular-nums">
+                    {sampledCount} sampled in demo run · {notTestedCount} marked Not tested
+                  </span>
                 </div>
-              );
-            })}
-          </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                  {engineStates.map(({ engine, demoMatch, isUntested }) => (
+                    <div
+                      key={engine.id}
+                      className="rounded-control bg-rail border border-subtle px-3 py-2.5 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono text-[11px] text-accent">
+                          #{String(engine.number).padStart(2, "0")}
+                        </span>
+                        <span className="text-[11px] text-ink-muted uppercase">
+                          {engine.mode === "deep" ? "Deep" : "Public"}
+                        </span>
+                      </div>
+                      <div className="text-xs font-medium text-ink-primary truncate" title={engine.name}>
+                        {engine.shortName}
+                      </div>
+                      <div
+                        className={`text-xs tabular-nums ${
+                          isUntested ? "text-status-untested-fg" : "text-status-verified-fg"
+                        }`}
+                      >
+                        {demoMatch?.time || (isUntested ? "Not tested" : "Sampled")}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
         </section>
 
         {/* Split Triage Sandbox */}

@@ -44,6 +44,27 @@ async def list_notifications(
     ]
 
 
+@router.post("/read-all")
+async def mark_all_notifications_read(
+    db: AsyncSession = Depends(get_db),
+    membership: ActiveMembership = Depends(get_current_membership),
+):
+    rows = (
+        await db.execute(
+            select(Notification).where(
+                Notification.workspace_id == membership.workspace_id,
+                or_(Notification.user_id.is_(None), Notification.user_id == membership.user_id),
+                Notification.read_at.is_(None),
+            )
+        )
+    ).scalars().all()
+    now = datetime.now(timezone.utc)
+    for row in rows:
+        row.read_at = now
+    await db.commit()
+    return {"marked_read": len(rows)}
+
+
 @router.post("/{notification_id}/read")
 async def mark_notification_read(
     notification_id: UUID,

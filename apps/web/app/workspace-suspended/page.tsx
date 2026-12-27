@@ -1,12 +1,27 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { PreviewBanner } from "@/components/preview-banner";
+import { apiJson } from "@/lib/api-client";
 import { BrandMark } from "@/components/ui/brand-mark";
 
+interface MeSummary {
+  workspace_id: string;
+  workspace_name: string;
+  workspace_slug: string;
+  workspace_status: string;
+}
+
 export default function WorkspaceSuspendedPage() {
+  const [me, setMe] = useState<MeSummary | null>(null);
+
+  useEffect(() => {
+    apiJson<MeSummary>("/api/v1/auth/me", { skipAuthRedirect: true })
+      .then((data) => setMe(data))
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-screen bg-canvas text-ink-primary flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg rounded-inner bg-sheet border border-subtle border-t-2 border-t-status-medium-fg p-7 space-y-5 shadow-grounded">
@@ -24,7 +39,7 @@ export default function WorkspaceSuspendedPage() {
           <div className="flex items-center gap-2 text-status-medium-fg">
             <ShieldAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
             <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-              Access to this workspace is paused
+              Access to {me?.workspace_name || "this workspace"} is paused
             </h1>
           </div>
           <p className="text-sm text-ink-secondary leading-relaxed">
@@ -32,12 +47,14 @@ export default function WorkspaceSuspendedPage() {
           </p>
         </div>
 
-        <PreviewBanner message="Preview mode · suspension status boundary illustrated locally; contact your workspace Owner or platform administrator for live status." />
-
         <div className="rounded-control bg-code border border-subtle p-3.5 text-xs space-y-1.5">
           <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Reference</span>
-            <span className="font-mono text-ink-primary">SUSP-POLICY-PREVIEW</span>
+            <span className="text-ink-muted">Workspace slug</span>
+            <span className="font-mono text-ink-primary">{me?.workspace_slug || "N/A"}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-ink-muted">Status</span>
+            <span className="font-mono text-status-medium-fg">{me?.workspace_status || "suspended"}</span>
           </div>
           <div className="flex justify-between gap-2">
             <span className="text-ink-muted">Data preservation</span>

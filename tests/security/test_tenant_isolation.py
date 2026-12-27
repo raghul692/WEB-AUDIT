@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import uuid
+from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
@@ -21,7 +23,7 @@ def _effective_db_url() -> str:
     url = os.environ.get("DATABASE_URL", "")
     if url.startswith("postgresql"):
         return url
-    return "sqlite+aiosqlite:///./test_tenant_iso.db"
+    return f"sqlite+aiosqlite:///{(Path(tempfile.gettempdir()) / 'website_audit_test_tenant_iso.db').as_posix()}"
 
 
 @pytest.fixture

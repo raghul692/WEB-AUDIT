@@ -168,6 +168,73 @@
         "title": "CiGateEvaluateRequest",
         "type": "object"
       },
+      "CiGateUpdate": {
+        "properties": {
+          "block_on_incomplete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block On Incomplete"
+          },
+          "max_critical": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Critical"
+          },
+          "max_high": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max High"
+          },
+          "min_coverage_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Coverage Pct"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "CiGateUpdate",
+        "type": "object"
+      },
       "CircuitBreakerUpsert": {
         "properties": {
           "reason": {
@@ -2137,6 +2204,61 @@
         "title": "ScheduleCreate",
         "type": "object"
       },
+      "ScheduleUpdate": {
+        "properties": {
+          "cron_expression": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 5,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cron Expression"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "ScheduleUpdate",
+        "type": "object"
+      },
       "ScopeRuleInput": {
         "properties": {
           "is_include": {
@@ -2612,6 +2734,70 @@
         "title": "TokenResponse",
         "type": "object"
       },
+      "UserPreferencesUpdate": {
+        "properties": {
+          "critical_alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical Alerts"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "landing_route": {
+            "anyOf": [
+              {
+                "pattern": "^/dashboard(/(findings|scans|projects|reports))?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing Route"
+          },
+          "scan_digest": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Digest"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "UserPreferencesUpdate",
+        "type": "object"
+      },
       "UserRegister": {
         "properties": {
           "email": {
@@ -2649,6 +2835,17 @@
       },
       "UserResponse": {
         "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "email": {
             "format": "email",
             "title": "Email",
@@ -2674,9 +2871,29 @@
             "title": "Mfa Enabled",
             "type": "boolean"
           },
+          "preferences": {
+            "additionalProperties": true,
+            "title": "Preferences",
+            "type": "object"
+          },
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "scan_deep_enabled": {
+            "default": false,
+            "title": "Scan Deep Enabled",
+            "type": "boolean"
+          },
+          "workspace_data_region": {
+            "default": "us-east-1",
+            "title": "Workspace Data Region",
+            "type": "string"
+          },
+          "workspace_enforce_sso": {
+            "default": false,
+            "title": "Workspace Enforce Sso",
+            "type": "boolean"
           },
           "workspace_id": {
             "format": "uuid",
@@ -2686,6 +2903,11 @@
           "workspace_name": {
             "title": "Workspace Name",
             "type": "string"
+          },
+          "workspace_require_mfa": {
+            "default": false,
+            "title": "Workspace Require Mfa",
+            "type": "boolean"
           },
           "workspace_slug": {
             "title": "Workspace Slug",
@@ -2943,6 +3165,11 @@
             "title": "Data Region",
             "type": "string"
           },
+          "enforce_sso": {
+            "default": false,
+            "title": "Enforce Sso",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2955,6 +3182,27 @@
           "plan": {
             "title": "Plan",
             "type": "string"
+          },
+          "require_mfa": {
+            "default": false,
+            "title": "Require Mfa",
+            "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "title": "Settings",
+            "type": "object"
           },
           "slug": {
             "title": "Slug",
@@ -2990,6 +3238,29 @@
       "WorkspaceUpdate": {
         "description": "Tenant-editable workspace fields only (plan/status are server-controlled).",
         "properties": {
+          "data_region": {
+            "anyOf": [
+              {
+                "pattern": "^(ap-south-1|us-east-1|eu-central-1)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Region"
+          },
+          "enforce_sso": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enforce Sso"
+          },
           "expected_version": {
             "anyOf": [
               {
@@ -3014,6 +3285,17 @@
               }
             ],
             "title": "Name"
+          },
+          "require_mfa": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Mfa"
           }
         },
         "title": "WorkspaceUpdate",
@@ -3276,6 +3558,53 @@
           }
         ],
         "summary": "Get Current User Info",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me/preferences": {
+      "patch": {
+        "description": "Persist personal account display and notification preferences.",
+        "operationId": "update_current_user_preferences_api_v1_auth_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserPreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Current User Preferences",
         "tags": [
           "auth"
         ]
@@ -3762,6 +4091,106 @@
           }
         ],
         "summary": "Evaluate Ci Gate",
+        "tags": [
+          "ci-gates"
+        ]
+      }
+    },
+    "/api/v1/ci-gates/{policy_id}": {
+      "delete": {
+        "operationId": "delete_ci_gate_api_v1_ci_gates__policy_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "policy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Ci Gate",
+        "tags": [
+          "ci-gates"
+        ]
+      },
+      "patch": {
+        "operationId": "update_ci_gate_api_v1_ci_gates__policy_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "policy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CiGateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Ci Gate",
         "tags": [
           "ci-gates"
         ]
@@ -4837,6 +5266,30 @@
           }
         ],
         "summary": "List Notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "mark_all_notifications_read_api_v1_notifications_read_all_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark All Notifications Read",
         "tags": [
           "notifications"
         ]
@@ -7030,6 +7483,60 @@
           }
         ],
         "summary": "Delete Schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "patch": {
+        "operationId": "update_schedule_api_v1_schedules__schedule_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Schedule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Schedule",
         "tags": [
           "schedules"
         ]

@@ -146,7 +146,7 @@ const CHECK_STATE_LABELS: Readonly<Record<string, string>> = {
   planned: "Planned",
   running: "Running",
   passed: "Passed",
-  completed: "Passed",
+  completed: "Completed",
   failed: "Failed",
   skipped: "Skipped",
   not_applicable: "Not applicable",
@@ -157,6 +157,17 @@ export function formatCheckState(state: string | null | undefined): string {
   if (!state) return "Not tested";
   const key = state.trim().toLowerCase();
   return CHECK_STATE_LABELS[key] || toTitleCase(key);
+}
+
+export function formatEngineOutcome(
+  state: string | null | undefined,
+  findingsCount?: number
+): string {
+  const key = (state || "").trim().toLowerCase();
+  if (key === "completed" && typeof findingsCount === "number") {
+    return findingsCount > 0 ? "Findings detected" : "Passed";
+  }
+  return formatCheckState(state);
 }
 
 const STOP_REASON_LABELS: Readonly<Record<string, string>> = {

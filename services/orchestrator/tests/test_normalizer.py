@@ -1,6 +1,9 @@
 """Unit tests for canonical finding fingerprinting."""
 
-from app.normalizer import compute_finding_fingerprint, normalize_asset_url
+try:
+    from services.orchestrator.app.normalizer import compute_finding_fingerprint, normalize_asset_url
+except ImportError:
+    from app.normalizer import compute_finding_fingerprint, normalize_asset_url  # type: ignore
 
 
 def test_fingerprint_deterministic_across_default_ports_and_case():

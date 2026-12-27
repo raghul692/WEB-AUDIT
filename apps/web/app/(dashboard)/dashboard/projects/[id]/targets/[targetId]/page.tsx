@@ -426,8 +426,10 @@ export default function ProjectTargetDetailPage() {
 
       <DomainRevocationModal
         open={revokeModalOpen}
+        targetId={target?.id}
         domain={target?.domain || ""}
         onClose={() => setRevokeModalOpen(false)}
+        onRevoked={() => void loadTarget()}
       />
     </div>
   );

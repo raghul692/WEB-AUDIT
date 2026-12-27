@@ -1,7 +1,10 @@
 """Tests for the budget enforcer."""
 
 import pytest
-from app.budget import BudgetEnforcer, BudgetLimits, BudgetConsumed
+try:
+    from services.orchestrator.app.budget import BudgetEnforcer, BudgetLimits, BudgetConsumed
+except ImportError:
+    from app.budget import BudgetEnforcer, BudgetLimits, BudgetConsumed  # type: ignore
 
 
 class TestBudgetEnforcer:

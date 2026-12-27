@@ -109,6 +109,25 @@ async def create_workspace(
     return workspace
 
 
+def _serialize_workspace(ws: Workspace, role: str | None = None) -> WorkspaceResponse:
+    ws_settings = dict(ws.settings or {})
+    return WorkspaceResponse(
+        id=ws.id,
+        name=ws.name,
+        slug=ws.slug,
+        plan=ws.plan,
+        status=ws.status,
+        data_region=ws.data_region,
+        settings=ws_settings,
+        require_mfa=bool(ws_settings.get("require_mfa", False)),
+        enforce_sso=bool(ws_settings.get("enforce_sso", False)),
+        role=role,
+        version=ws.version,
+        created_at=ws.created_at,
+        updated_at=ws.updated_at,
+    )
+
+
 @router.get("", response_model=WorkspaceListResponse)
 async def list_workspaces(
     db: AsyncSession = Depends(get_db),
@@ -117,12 +136,13 @@ async def list_workspaces(
 ):
     await set_rls_context(db, user_id=current_user_id)
     result = await db.execute(
-        select(Workspace)
+        select(Workspace, Membership.role)
         .join(Membership, Membership.workspace_id == Workspace.id)
         .where(Membership.user_id == current_user_id)
         .limit(limit)
     )
-    return WorkspaceListResponse(items=list(result.scalars().all()), next_cursor=None)
+    items = [_serialize_workspace(ws, role=role) for ws, role in result.all()]
+    return WorkspaceListResponse(items=items, next_cursor=None)
 
 
 @router.get("/{workspace_id}", response_model=WorkspaceResponse)
@@ -131,11 +151,11 @@ async def get_workspace(
     db: AsyncSession = Depends(get_db),
     current_user_id: UUID = Depends(get_current_user_id),
 ):
-    await _ensure_workspace_role(db, workspace_id, current_user_id)
+    mem = await _ensure_workspace_role(db, workspace_id, current_user_id)
     workspace = (await db.execute(select(Workspace).where(Workspace.id == workspace_id))).scalar_one_or_none()
     if not workspace:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
-    return workspace
+    return _serialize_workspace(workspace, role=mem.role)
 
 
 @router.patch("/{workspace_id}", response_model=WorkspaceResponse)
@@ -146,7 +166,7 @@ async def update_workspace(
     current_user_id: UUID = Depends(get_current_user_id),
 ):
     """Update tenant-editable fields only (plan/status mass assignment removed)."""
-    await _ensure_workspace_role(db, workspace_id, current_user_id, ["owner", "admin"])
+    mem = await _ensure_workspace_role(db, workspace_id, current_user_id, ["owner", "admin"])
     workspace = (await db.execute(select(Workspace).where(Workspace.id == workspace_id))).scalar_one_or_none()
     if not workspace:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
@@ -154,13 +174,38 @@ async def update_workspace(
     if workspace_data.expected_version is not None and workspace.version != workspace_data.expected_version:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Workspace was modified concurrently")
 
+    changed = False
     if workspace_data.name is not None:
         workspace.name = workspace_data.name.strip()
+        changed = True
+    if workspace_data.data_region is not None:
+        workspace.data_region = workspace_data.data_region
+        changed = True
+    ws_settings = dict(workspace.settings or {})
+    if workspace_data.require_mfa is not None:
+        ws_settings["require_mfa"] = workspace_data.require_mfa
+        changed = True
+    if workspace_data.enforce_sso is not None:
+        ws_settings["enforce_sso"] = workspace_data.enforce_sso
+        changed = True
+    if changed:
+        workspace.settings = ws_settings
         workspace.version += 1
+        db.add(
+            AuditLog(
+                id=uuid.uuid4(),
+                workspace_id=workspace_id,
+                actor_id=current_user_id,
+                action="workspace.updated",
+                resource_type="workspace",
+                resource_id=workspace_id,
+                audit_metadata={"data_region": workspace.data_region, "require_mfa": ws_settings.get("require_mfa", False)},
+            )
+        )
 
     await db.commit()
     await db.refresh(workspace)
-    return workspace
+    return _serialize_workspace(workspace, role=mem.role)
 
 
 @router.post("/{workspace_id}/transfer-ownership")

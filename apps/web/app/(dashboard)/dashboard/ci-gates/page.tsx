@@ -1,66 +1,203 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { normalizeList } from "@/lib/api-utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { CodeWell } from "@/components/ui/code-well";
+import { Input } from "@/components/ui/input";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
+
+interface CiGatePolicy {
+  id: string;
+  name: string;
+  project_id: string | null;
+  max_critical: number;
+  max_high: number;
+  min_coverage_pct: number;
+  block_on_incomplete: boolean;
+}
 
 interface ScanSummary {
   id: string;
+  state: string;
   coverage_pct: number | null;
   risk_score: number | null;
 }
 
-interface FindingSummary {
-  severity: string;
-  status: string;
+interface EvaluateResult {
+  decision: "pass" | "fail";
+  reasons: string[];
+  critical_count: number;
+  high_count: number;
+  coverage_pct: number | null;
+  scan_state: string;
 }
 
 export default function CiCdReleaseGatesPage() {
+  const [policies, setPolicies] = useState<CiGatePolicy[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [scans, setScans] = useState<ScanSummary[]>([]);
+  const [selectedScanId, setSelectedScanId] = useState<string>("");
+
+  const [policyName, setPolicyName] = useState("Default Release Gate");
   const [maxCritical, setMaxCritical] = useState("0");
   const [maxHigh, setMaxHigh] = useState("2");
-  const [minCoverage, setMinCoverage] = useState("85");
-  const [blockReopened, setBlockReopened] = useState(true);
+  const [minCoverage, setMinCoverage] = useState("80");
+  const [blockIncomplete, setBlockIncomplete] = useState(true);
   const [ciTab, setCiTab] = useState<"github" | "gitlab">("github");
+
+  const [evalResult, setEvalResult] = useState<EvaluateResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
   const [loadError, setLoadError] = useState("");
 
-  const [latestScan, setLatestScan] = useState<ScanSummary | null>(null);
-  const [critCount, setCritCount] = useState(0);
-  const [highCount, setHighCount] = useState(0);
-
-  const loadGateTelemetry = useCallback(async () => {
-    setLoadError("");
-    try {
-      const [sRaw, fRaw] = await Promise.all([
-        apiJson<unknown>("/api/v1/scans?limit=1"),
-        apiJson<unknown>("/api/v1/findings?limit=100"),
-      ]);
-      const scans = normalizeList<ScanSummary>(sRaw);
-      const findings = normalizeList<FindingSummary>(fRaw);
-      setLatestScan(scans[0] ?? null);
-      const open = findings.filter((x) => !["resolved", "false_positive"].includes(x.status));
-      setCritCount(open.filter((x) => x.severity === "critical").length);
-      setHighCount(open.filter((x) => x.severity === "high").length);
-    } catch (err) {
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to load latest scan telemetry for gate evaluation."
-      );
+  const syncFormFromPolicy = useCallback((p: CiGatePolicy | null) => {
+    if (!p) {
+      setPolicyName("Default Release Gate");
+      setMaxCritical("0");
+      setMaxHigh("2");
+      setMinCoverage("80");
+      setBlockIncomplete(true);
+      return;
     }
+    setPolicyName(p.name);
+    setMaxCritical(String(p.max_critical));
+    setMaxHigh(String(p.max_high));
+    setMinCoverage(String(p.min_coverage_pct));
+    setBlockIncomplete(Boolean(p.block_on_incomplete));
   }, []);
 
-  useEffect(() => {
-    loadGateTelemetry();
-  }, [loadGateTelemetry]);
+  const loadGateData = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const [pRaw, sRaw] = await Promise.all([
+        apiJson<unknown>("/api/v1/ci-gates"),
+        apiJson<unknown>("/api/v1/scans?limit=10"),
+      ]);
+      const pList = normalizeList<CiGatePolicy>(pRaw);
+      const sList = normalizeList<ScanSummary>(sRaw);
+      setPolicies(pList);
+      setScans(sList);
 
-  const cov = latestScan?.coverage_pct ?? 0;
-  const gateBlocked =
-    critCount > Number(maxCritical) ||
-    highCount > Number(maxHigh) ||
-    (latestScan?.coverage_pct !== null && latestScan !== null && cov < Number(minCoverage));
+      const activePolicy = pList[0] ?? null;
+      setSelectedId(activePolicy?.id ?? "");
+      syncFormFromPolicy(activePolicy);
+      setSelectedScanId((prev) => (sList.some((s) => s.id === prev) ? prev : sList[0]?.id ?? ""));
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to load CI/CD release gate policies."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [syncFormFromPolicy]);
+
+  useEffect(() => {
+    void loadGateData();
+  }, [loadGateData]);
+
+  const activePolicy = policies.find((p) => p.id === selectedId) || null;
+
+  async function runEvaluate(policyId: string, scanId: string) {
+    if (!policyId || !scanId) {
+      setEvalResult(null);
+      return;
+    }
+    setEvaluating(true);
+    try {
+      const res = await apiJson<EvaluateResult>("/api/v1/ci-gates/evaluate", {
+        method: "POST",
+        body: JSON.stringify({ policy_id: policyId, scan_run_id: scanId }),
+      });
+      setEvalResult(res);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Gate evaluation failed.");
+    } finally {
+      setEvaluating(false);
+    }
+  }
+
+  useEffect(() => {
+    if (selectedId && selectedScanId) {
+      void runEvaluate(selectedId, selectedScanId);
+    } else {
+      setEvalResult(null);
+    }
+  }, [selectedId, selectedScanId]);
+
+  async function handleSavePolicy(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setLoadError("");
+    setSavedNotice("");
+    const payload = {
+      name: policyName.trim() || "Release Gate",
+      max_critical: Math.max(0, Number(maxCritical) || 0),
+      max_high: Math.max(0, Number(maxHigh) || 0),
+      min_coverage_pct: Math.min(100, Math.max(0, Number(minCoverage) || 0)),
+      block_on_incomplete: blockIncomplete,
+    };
+    try {
+      if (activePolicy) {
+        const updated = await apiJson<CiGatePolicy>(`/api/v1/ci-gates/${activePolicy.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        setPolicies((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+        setSavedNotice(`Updated CI gate policy "${updated.name}".`);
+        if (selectedScanId) await runEvaluate(updated.id, selectedScanId);
+      } else {
+        const created = await apiJson<CiGatePolicy>("/api/v1/ci-gates", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        setPolicies((prev) => [created, ...prev]);
+        setSelectedId(created.id);
+        setSavedNotice(`Created CI gate policy "${created.name}".`);
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to save CI gate policy.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleCreateNewBlank() {
+    setSelectedId("");
+    setEvalResult(null);
+    setPolicyName(`Gate Policy ${policies.length + 1}`);
+    setMaxCritical("0");
+    setMaxHigh("2");
+    setMinCoverage("80");
+    setBlockIncomplete(true);
+    setSavedNotice("");
+  }
+
+  async function handleDeletePolicy() {
+    if (!activePolicy) return;
+    setDeleting(true);
+    setLoadError("");
+    setSavedNotice("");
+    try {
+      await apiJson(`/api/v1/ci-gates/${activePolicy.id}`, { method: "DELETE" });
+      const remaining = policies.filter((p) => p.id !== activePolicy.id);
+      setPolicies(remaining);
+      const next = remaining[0] ?? null;
+      setSelectedId(next?.id ?? "");
+      syncFormFromPolicy(next);
+      setSavedNotice(`Deleted policy "${activePolicy.name}".`);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to delete CI gate policy.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const githubYaml = [
     "name: Website Audit Release Gate",
@@ -69,21 +206,22 @@ export default function CiCdReleaseGatesPage() {
     "  audit-gate:",
     "    runs-on: ubuntu-latest",
     "    steps:",
-    "      - uses: your-org/website-audit-gate@v1",
-    "        with:",
-    "          api-key: ${{ secrets.WEBSITE_AUDIT_KEY }}",
-    `          max-critical: ${maxCritical}`,
-    `          max-high: ${maxHigh}`,
-    `          min-coverage: ${minCoverage}`,
-    `          block-reopened: ${blockReopened}`,
+    "      - name: Evaluate Website Audit Gate",
+    "        env:",
+    "          WA_API_KEY: ${{ secrets.WEBSITE_AUDIT_KEY }}",
+    `          WA_POLICY_ID: "${selectedId || "<create-and-save-policy>"}"`,
+    "        run: |",
+    '          curl -fsSL -X POST "${{ vars.WA_API_URL }}/api/v1/ci-gates/evaluate" \\',
+    '            -H "X-API-Key: $WA_API_KEY" -H "Content-Type: application/json" \\',
+    '            -d "{\\"policy_id\\":\\"$WA_POLICY_ID\\",\\"scan_run_id\\":\\"$WA_SCAN_ID\\"}"',
   ];
 
   const gitlabYaml = [
     "website_audit_gate:",
     "  stage: test",
-    "  image: ghcr.io/your-org/audit-cli:1.1",
+    "  image: curlimages/curl:8.11.1",
     "  script:",
-    `    - wa-cli gate --max-critical ${maxCritical} --max-high ${maxHigh} --min-coverage ${minCoverage}`,
+    `    - 'curl -fsSL -X POST "$WA_API_URL/api/v1/ci-gates/evaluate" -H "X-API-Key: $WA_API_KEY" -H "Content-Type: application/json" -d "{\\"policy_id\\":\\"${selectedId || "<policy-id>"}\\",\\"scan_run_id\\":\\"$WA_SCAN_ID\\"}"'`,
   ];
 
   return (
@@ -94,17 +232,27 @@ export default function CiCdReleaseGatesPage() {
             CI/CD release gates
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Enforce automated pass/fail thresholds against live scan telemetry before production deploys.
+            Persist threshold policies and evaluate real scan runs before production deployments.
           </p>
         </div>
-        <Button onClick={() => setSavedNotice("Policy thresholds updated for pipeline snippet.")}>
-          Save policy
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={handleCreateNewBlank}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>New policy</span>
+          </Button>
+          {activePolicy && (
+            <Button
+              type="button"
+              variant="outline"
+              loading={deleting}
+              onClick={() => void handleDeletePolicy()}
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span>Delete</span>
+            </Button>
+          )}
+        </div>
       </section>
-
-      <div className="rounded-md bg-sheet border border-subtle border-l-2 border-l-status-medium-fg px-4 py-2.5 text-sm text-ink-secondary">
-        Dedicated server-side policy storage is pending. Thresholds below evaluate live against your workspace&apos;s latest scan and open findings and generate ready-to-paste CI YAML.
-      </div>
 
       {loadError && (
         <div
@@ -115,7 +263,7 @@ export default function CiCdReleaseGatesPage() {
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{loadError}</span>
           </span>
-          <Button variant="outline" size="sm" onClick={loadGateTelemetry}>
+          <Button variant="outline" size="sm" onClick={() => void loadGateData()}>
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             Retry
           </Button>
@@ -131,118 +279,195 @@ export default function CiCdReleaseGatesPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-5 rounded-lg bg-sheet border border-subtle p-5 space-y-4">
-          <h2 className="text-base font-medium text-ink-primary">Gate thresholds</h2>
-          <Input
-            label="Maximum critical findings"
-            type="number"
-            min={0}
-            value={maxCritical}
-            onChange={(e) => setMaxCritical(e.target.value)}
-            hint="Fail deployment if open critical count exceeds limit"
-            className="tabular-nums"
-          />
-          <Input
-            label="Maximum high findings"
-            type="number"
-            min={0}
-            value={maxHigh}
-            onChange={(e) => setMaxHigh(e.target.value)}
-            hint="Fail deployment if open high count exceeds limit"
-            className="tabular-nums"
-          />
-          <Input
-            label="Minimum engine coverage (%)"
-            type="number"
-            min={0}
-            max={100}
-            value={minCoverage}
-            onChange={(e) => setMinCoverage(e.target.value)}
-            hint="Require minimum percentage of applicable engines to complete"
-            className="tabular-nums"
-          />
-          <label className="flex items-center gap-2.5 min-h-8 text-sm text-ink-primary cursor-pointer pt-1">
-            <input
-              type="checkbox"
-              checked={blockReopened}
-              onChange={(e) => setBlockReopened(e.target.checked)}
-              className="w-4 h-4 rounded border-strong bg-code accent-action"
-            />
-            <span>Block on reopened issues</span>
-          </label>
-        </section>
-
-        <div className="lg:col-span-7 space-y-5">
-          <section className="rounded-lg bg-elevated border border-subtle p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-medium text-ink-primary">Latest run evaluation</h2>
-              <span
-                className={`px-2.5 py-0.5 rounded border text-xs font-medium tabular-nums ${
-                  gateBlocked
-                    ? "text-status-critical-fg bg-status-critical-bg border-status-critical-border"
-                    : "text-status-verified-fg bg-status-verified-bg border-status-verified-border"
-                }`}
-              >
-                {gateBlocked ? "Blocked (Exit 1)" : "Passed (Exit 0)"}
-              </span>
-            </div>
-            <p className="text-sm text-ink-secondary tabular-nums">
-              Evaluated against workspace findings ({critCount} Critical, {highCount} High)
-              {latestScan ? (
-                <>
-                  {" "}and run <span className="font-mono text-xs text-ink-primary">{latestScan.id.slice(0, 8)}</span>{" "}
-                  ({latestScan.coverage_pct !== null ? `${cov.toFixed(1)}% coverage` : "coverage N/A"}).
-                </>
-              ) : (
-                "."
-              )}
-            </p>
-          </section>
-
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-medium text-ink-primary">Pipeline integration</h2>
-              <div
-                role="tablist"
-                aria-label="CI provider"
-                className="inline-flex p-0.5 rounded-md bg-rail border border-subtle"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={ciTab === "github"}
-                  onClick={() => setCiTab("github")}
-                  className={`min-h-11 sm:min-h-8 min-w-6 px-3 rounded text-xs font-medium transition-colors duration-quick ${
-                    ciTab === "github"
-                      ? "bg-interactive text-ink-primary"
-                      : "text-ink-secondary hover:text-ink-primary"
-                  }`}
+      {loading ? (
+        <TableRowsSkeleton rows={4} />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSavePolicy}
+            className="lg:col-span-5 rounded-lg bg-sheet border border-subtle p-5 space-y-4"
+          >
+            {policies.length > 0 && (
+              <div className="space-y-1.5">
+                <label htmlFor="ci-policy-select" className="block text-xs font-medium text-ink-secondary">
+                  Saved policies ({policies.length})
+                </label>
+                <select
+                  id="ci-policy-select"
+                  value={selectedId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSelectedId(id);
+                    syncFormFromPolicy(policies.find((p) => p.id === id) || null);
+                  }}
+                  className="w-full h-9 px-3 rounded-control bg-code border border-strong text-xs text-ink-primary"
                 >
-                  GitHub Actions
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={ciTab === "gitlab"}
-                  onClick={() => setCiTab("gitlab")}
-                  className={`min-h-11 sm:min-h-8 min-w-6 px-3 rounded text-xs font-medium transition-colors duration-quick ${
-                    ciTab === "gitlab"
-                      ? "bg-interactive text-ink-primary"
-                      : "text-ink-secondary hover:text-ink-primary"
-                  }`}
-                >
-                  GitLab CI
-                </button>
+                  {policies.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} (Crit ≤ {p.max_critical}, High ≤ {p.max_high}, Cov ≥ {p.min_coverage_pct}%)
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
-            <CodeWell
-              label={ciTab === "github" ? ".github/workflows/audit-gate.yml" : ".gitlab-ci.yml"}
-              lines={(ciTab === "github" ? githubYaml : gitlabYaml).map((text) => ({ text }))}
+            )}
+
+            <Input
+              label="Policy name"
+              required
+              value={policyName}
+              onChange={(e) => setPolicyName(e.target.value)}
             />
-          </section>
+            <Input
+              label="Maximum critical findings"
+              type="number"
+              min={0}
+              value={maxCritical}
+              onChange={(e) => setMaxCritical(e.target.value)}
+              className="tabular-nums"
+            />
+            <Input
+              label="Maximum high findings"
+              type="number"
+              min={0}
+              value={maxHigh}
+              onChange={(e) => setMaxHigh(e.target.value)}
+              className="tabular-nums"
+            />
+            <Input
+              label="Minimum engine coverage (%)"
+              type="number"
+              min={0}
+              max={100}
+              value={minCoverage}
+              onChange={(e) => setMinCoverage(e.target.value)}
+              className="tabular-nums"
+            />
+            <label className="flex items-center gap-2.5 min-h-8 text-sm text-ink-primary cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={blockIncomplete}
+                onChange={(e) => setBlockIncomplete(e.target.checked)}
+                className="w-4 h-4 rounded border-strong bg-code accent-action"
+              />
+              <span>Block when scan is incomplete</span>
+            </label>
+            <Button type="submit" loading={saving} className="w-full">
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              <span>{activePolicy ? "Update gate policy" : "Create gate policy"}</span>
+            </Button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-5">
+            <section className="rounded-lg bg-elevated border border-subtle p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-medium text-ink-primary">Live run evaluation</h2>
+                {evalResult && (
+                  <span
+                    className={`px-2.5 py-0.5 rounded border text-xs font-medium tabular-nums ${
+                      evalResult.decision === "fail"
+                        ? "text-status-critical-fg bg-status-critical-bg border-status-critical-border"
+                        : "text-status-verified-fg bg-status-verified-bg border-status-verified-border"
+                    }`}
+                  >
+                    {evalResult.decision === "fail" ? "Blocked (Exit 1)" : "Passed (Exit 0)"}
+                  </span>
+                )}
+              </div>
+
+              {scans.length > 0 && (
+                <div className="space-y-1.5">
+                  <label htmlFor="ci-scan-select" className="block text-xs font-medium text-ink-secondary">
+                    Evaluate against scan run
+                  </label>
+                  <select
+                    id="ci-scan-select"
+                    value={selectedScanId}
+                    onChange={(e) => setSelectedScanId(e.target.value)}
+                    className="w-full h-9 px-3 rounded-control bg-code border border-strong text-xs font-mono text-ink-primary"
+                  >
+                    {scans.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.id.slice(0, 8)} · {s.state} · Cov{" "}
+                        {typeof s.coverage_pct === "number" ? `${s.coverage_pct}%` : "N/A"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {!activePolicy ? (
+                <p className="text-sm text-ink-secondary">
+                  Save a CI gate policy on the left to evaluate it against your workspace scan runs.
+                </p>
+              ) : evaluating ? (
+                <p className="text-sm text-ink-muted">Evaluating policy…</p>
+              ) : evalResult ? (
+                <div className="space-y-2 text-sm text-ink-secondary">
+                  <p className="tabular-nums">
+                    Open findings: <strong>{evalResult.critical_count} Critical</strong>,{" "}
+                    <strong>{evalResult.high_count} High</strong> · Coverage:{" "}
+                    <strong>
+                      {evalResult.coverage_pct !== null ? `${evalResult.coverage_pct}%` : "N/A"}
+                    </strong>{" "}
+                    ({evalResult.scan_state})
+                  </p>
+                  {evalResult.reasons.length > 0 && (
+                    <ul className="list-disc pl-5 text-xs text-status-critical-fg space-y-0.5">
+                      {evalResult.reasons.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-ink-secondary">Run a scan to evaluate this gate policy.</p>
+              )}
+            </section>
+
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-medium text-ink-primary">Pipeline integration</h2>
+                <div
+                  role="tablist"
+                  aria-label="CI provider"
+                  className="inline-flex p-0.5 rounded-md bg-rail border border-subtle"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={ciTab === "github"}
+                    onClick={() => setCiTab("github")}
+                    className={`min-h-11 sm:min-h-8 min-w-6 px-3 rounded text-xs font-medium transition-colors duration-quick ${
+                      ciTab === "github"
+                        ? "bg-interactive text-ink-primary"
+                        : "text-ink-secondary hover:text-ink-primary"
+                    }`}
+                  >
+                    GitHub Actions
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={ciTab === "gitlab"}
+                    onClick={() => setCiTab("gitlab")}
+                    className={`min-h-11 sm:min-h-8 min-w-6 px-3 rounded text-xs font-medium transition-colors duration-quick ${
+                      ciTab === "gitlab"
+                        ? "bg-interactive text-ink-primary"
+                        : "text-ink-secondary hover:text-ink-primary"
+                    }`}
+                  >
+                    GitLab CI
+                  </button>
+                </div>
+              </div>
+              <CodeWell
+                label={ciTab === "github" ? ".github/workflows/audit-gate.yml" : ".gitlab-ci.yml"}
+                lines={(ciTab === "github" ? githubYaml : gitlabYaml).map((text) => ({ text }))}
+              />
+            </section>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

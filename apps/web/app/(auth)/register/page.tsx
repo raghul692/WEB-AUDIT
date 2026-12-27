@@ -40,6 +40,7 @@ function RegisterFormContent() {
   const [password, setPassword] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
   const [workspaceSlug, setWorkspaceSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -50,7 +51,10 @@ function RegisterFormContent() {
     if (!draft) return;
     if (draft.email) setEmail(draft.email);
     if (draft.workspaceName) setWorkspaceName(draft.workspaceName);
-    if (draft.workspaceSlug) setWorkspaceSlug(draft.workspaceSlug);
+    if (draft.workspaceSlug) {
+      setWorkspaceSlug(draft.workspaceSlug);
+      setSlugEdited(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -61,7 +65,7 @@ function RegisterFormContent() {
 
   function autoSlug(name: string) {
     setWorkspaceName(name);
-    if (!workspaceSlug) {
+    if (!slugEdited) {
       setWorkspaceSlug(
         name
           .toLowerCase()
@@ -161,7 +165,8 @@ function RegisterFormContent() {
         <div className="rounded-[6px] bg-accent-soft border border-accent-border px-3 py-2 text-[12.5px] text-accent flex items-center gap-2">
           <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            Queued URL: <span className="font-mono">{quickUrl}</span>
+            <span>Queued URL: </span>
+            <span className="font-mono">{quickUrl}</span>
           </span>
         </div>
       )}
@@ -195,7 +200,11 @@ function RegisterFormContent() {
           autoComplete="off"
           value={workspaceSlug}
           error={fieldErrors.workspace_slug}
-          onChange={(e) => setWorkspaceSlug(e.target.value.toLowerCase())}
+          onChange={(e) => {
+            const val = e.target.value.toLowerCase();
+            setWorkspaceSlug(val);
+            setSlugEdited(val.length > 0);
+          }}
           placeholder="your-workspace-slug"
           className="font-mono"
         />

@@ -30,7 +30,6 @@ const CAPABILITY_PROOF = [
 
 export function AuthSplitShell({
   children,
-  previewTitle = "Website Audit",
   previewBadge = "Deterministic engine",
   previewContent,
 }: AuthSplitShellProps) {
@@ -75,8 +74,8 @@ export function AuthSplitShell({
               Audit web applications with reproducible proof, not guesswork.
             </h2>
             <p className="text-[14px] text-ink-secondary leading-relaxed">
-              {previewTitle} records what ran, what was skipped, and the exact redacted headers and
-              configurations behind every finding.
+              Every scan records what ran, what was skipped, and the exact redacted headers and
+              configurations behind each finding.
             </p>
           </div>
 

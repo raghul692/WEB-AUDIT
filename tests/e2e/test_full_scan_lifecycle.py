@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from uuid import UUID
 
 import pytest
@@ -77,8 +78,9 @@ def fixture_server():
 
 
 @pytest.mark.asyncio
-async def test_full_scan_lifecycle_end_to_end(fixture_server: str):
-    engine = create_async_engine("sqlite+aiosqlite:///./test_e2e_lifecycle.db", echo=False)
+async def test_full_scan_lifecycle_end_to_end(fixture_server: str, tmp_path: Path, monkeypatch):
+    db_path = tmp_path / "test_e2e_lifecycle.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{db_path.as_posix()}", echo=False)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
@@ -89,6 +91,15 @@ async def test_full_scan_lifecycle_end_to_end(fixture_server: str):
             yield session
 
     fastapi_app.dependency_overrides[get_db] = _override
+    import app.api.v1.projects as projects_api
+    real_validate = projects_api.validate_target_url_ssrf
+
+    def _test_only_local_fixture_ssrf(raw_url: str, domain_override=None):
+        if raw_url.rstrip("/") == fixture_server.rstrip("/"):
+            return fixture_server, "127.0.0.1"
+        return real_validate(raw_url, domain_override)
+
+    monkeypatch.setattr(projects_api, "validate_target_url_ssrf", _test_only_local_fixture_ssrf)
     port = int(fixture_server.rsplit(":", 1)[1])
 
     try:

@@ -429,7 +429,7 @@ export default function PublicSharedReportPage({
 
             <div className="rounded-[6px] bg-code border border-subtle p-4 text-[13px] text-ink-secondary print:bg-white print:text-neutral-700 print:border-neutral-300 print:break-inside-avoid">
               <strong className="text-ink-primary font-semibold print:text-black">
-                Appendix D · Scope &amp; Limitations:
+                Scope &amp; Limitations:
               </strong>{" "}
               This external guest view is read-only and watermarked. Internal workspace comments and unredacted secret values are excluded.
             </div>

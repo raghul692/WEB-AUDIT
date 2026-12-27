@@ -277,7 +277,7 @@ export default function ScanReportPage() {
               Scan report &amp; share links
             </h1>
             <p className="text-sm text-ink-secondary mt-0.5">
-              Immutable SHA-256 checksummed PDF snapshots with Appendix C structure and Appendix D caveats.
+              Immutable SHA-256 checksummed PDF snapshots with signed evidence summaries and honest coverage caveats.
             </p>
           </div>
           <Button size="sm" loading={generating} onClick={handleGeneratePdf} className="print:hidden">
@@ -424,6 +424,7 @@ export default function ScanReportPage() {
         scanId={scanId}
         score={scan?.risk_score ?? null}
         coveragePct={scan?.coverage_pct ?? null}
+        formulaVersion={scan?.formula_version}
         mode={scan?.mode}
         shareLinks={liveShareLinks}
         loadingLinks={loadingLiveLinks}

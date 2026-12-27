@@ -19,6 +19,7 @@ interface ApiKeyItem {
   scopes: string[];
   created_at: string;
   expires_at?: string;
+  revoked_at?: string | null;
 }
 
 interface CreateKeyResponse {
@@ -40,7 +41,7 @@ export default function DeveloperApiKeysPage() {
   const [keyName, setKeyName] = useState("");
   const [selectedScopes, setSelectedScopes] = useState<string[]>(["read", "scan"]);
   const [expiryDays, setExpiryDays] = useState("90");
-  const [revokedIds, setRevokedIds] = useState<Set<string>>(new Set());
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const [revealedSecret, setRevealedSecret] = useState("");
   const [copied, setCopied] = useState<"idle" | "copied" | "error">("idle");
   const [loading, setLoading] = useState(true);
@@ -116,7 +117,7 @@ export default function DeveloperApiKeysPage() {
           body: JSON.stringify({
             name: label,
             scopes: selectedScopes.length > 0 ? selectedScopes : ["read", "scan"],
-            expires_days: 90,
+            expires_days: Number(expiryDays) || 90,
           }),
         }
       );
@@ -144,6 +145,23 @@ export default function DeveloperApiKeysPage() {
       setErr(e instanceof Error ? e.message : "Failed to create API key");
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleRevokeKey(keyId: string) {
+    if (!workspaceId) return;
+    setRevokingId(keyId);
+    setErr("");
+    try {
+      await apiJson(`/api/v1/workspaces/${workspaceId}/api-keys/${keyId}`, {
+        method: "DELETE",
+      });
+      const nowIso = new Date().toISOString();
+      setKeys((prev) => prev.map((k) => (k.id === keyId ? { ...k, revoked_at: nowIso } : k)));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to revoke API key");
+    } finally {
+      setRevokingId(null);
     }
   }
 
@@ -212,7 +230,7 @@ export default function DeveloperApiKeysPage() {
             <tbody className="divide-y divide-subtle text-sm">
               {keys.map((k) => {
                 const displayPrefix = k.key_prefix ?? k.prefix ?? "wa_key";
-                const isRevoked = revokedIds.has(k.id);
+                const isRevoked = Boolean(k.revoked_at);
                 return (
                   <tr key={k.id} className="hover:bg-elevated transition-colors duration-quick">
                     <td className="py-3 px-4">
@@ -221,7 +239,7 @@ export default function DeveloperApiKeysPage() {
                         <span className={isRevoked ? "line-through text-ink-muted" : ""}>{k.name}</span>
                       </div>
                       <div className="font-mono text-xs text-ink-muted mt-0.5">
-                        {displayPrefix}… {isRevoked ? "(Revoked · preview)" : ""}
+                        {displayPrefix}… {isRevoked ? "(Revoked)" : ""}
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs text-ink-secondary">
@@ -236,10 +254,11 @@ export default function DeveloperApiKeysPage() {
                         size="sm"
                         variant="outline"
                         disabled={isRevoked}
-                        onClick={() => setRevokedIds((prev) => new Set([...prev, k.id]))}
+                        loading={revokingId === k.id}
+                        onClick={() => void handleRevokeKey(k.id)}
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{isRevoked ? "Revoked" : "Revoke (preview)"}</span>
+                        <span>{isRevoked ? "Revoked" : "Revoke"}</span>
                       </Button>
                     </td>
                   </tr>
@@ -318,9 +337,9 @@ export default function DeveloperApiKeysPage() {
               onChange={(e) => setKeyName(e.target.value)}
             />
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-ink-secondary">Scopes (preview metadata)</span>
+              <span className="block text-xs font-medium text-ink-secondary">Scopes</span>
               <div className="flex flex-wrap gap-3 text-xs">
-                {["read", "scan", "reports", "webhooks"].map((scope) => (
+                {["read", "scan", "write", "reports"].map((scope) => (
                   <label key={scope} className="flex items-center gap-2 min-h-[32px] cursor-pointer text-ink-primary capitalize">
                     <input
                       type="checkbox"
@@ -334,7 +353,7 @@ export default function DeveloperApiKeysPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="api-key-expiry" className="block text-xs font-medium text-ink-secondary">
-                Expiry window (preview metadata)
+                Expiry window
               </label>
               <select
                 id="api-key-expiry"

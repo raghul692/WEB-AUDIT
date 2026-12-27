@@ -90,6 +90,7 @@ export default function DashboardIntegrationsPage() {
     database_connections: [],
   });
   const [targets, setTargets] = useState<TargetRef[]>([]);
+  const [scanDeepEnabled, setScanDeepEnabled] = useState(false);
   const [tab, setTab] = useState<"all" | "git" | "db" | "openapi">("all");
   const [connectModal, setConnectModal] = useState<"git" | "db" | "openapi" | null>(null);
 
@@ -108,11 +109,13 @@ export default function DashboardIntegrationsPage() {
   const loadAll = useCallback(async () => {
     setError("");
     try {
-      const [integRaw, tgtsRaw] = await Promise.all([
+      const [integRaw, tgtsRaw, meRes] = await Promise.all([
         apiJson<unknown>("/api/v1/integrations"),
         apiJson<unknown>("/api/v1/targets"),
+        apiJson<{ scan_deep_enabled?: boolean }>("/api/v1/auth/me").catch(() => ({ scan_deep_enabled: false })),
       ]);
       setData(parseIntegrationsPayload(integRaw));
+      setScanDeepEnabled(Boolean(meRes?.scan_deep_enabled));
       const list = normalizeList<TargetRef>(tgtsRaw);
       setTargets(list);
       if (list.length && !selectedTarget) setSelectedTarget(list[0].id);
@@ -248,12 +251,21 @@ export default function DashboardIntegrationsPage() {
           >
             Security &amp; KMS policy
           </Link>
-          <Button onClick={() => setConnectModal("git")}>
+          <Button onClick={() => setConnectModal("git")} disabled={!scanDeepEnabled}>
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Connect source</span>
           </Button>
         </div>
       </section>
+
+      {!scanDeepEnabled && (
+        <div
+          role="status"
+          className="rounded-md bg-sheet border border-subtle border-l-2 border-l-status-medium-fg px-4 py-3 text-sm text-ink-secondary"
+        >
+          Deep Audit connectors are currently disabled on this server (<span className="font-mono text-xs text-ink-primary">SCAN_DEEP_ENABLED=false</span>). Public bounded audits run without repository or database credentials.
+        </div>
+      )}
 
       <section className="border-y border-subtle py-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="sm:pr-4 sm:border-r border-subtle">

@@ -43,6 +43,7 @@ interface UserMe {
   id: string;
   email: string;
   role: string;
+  is_platform_admin?: boolean;
   workspace_id: string;
   workspace_name: string;
   workspace_slug: string;
@@ -86,6 +87,9 @@ const ADVANCED_NAV: readonly NavItem[] = [
   { href: "/dashboard/evidence", label: "Evidence Vault", icon: Vault },
   { href: "/dashboard/on-call", label: "On-Call Monitor", icon: ShieldAlert },
   { href: "/dashboard/api-playground", label: "API Playground", icon: Terminal },
+];
+
+const PLATFORM_OPS_NAV: readonly NavItem[] = [
   { href: "/dashboard/workers", label: "Workers", icon: Cpu },
 ];
 
@@ -182,9 +186,17 @@ export function AppShell({ children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
+  const visibleAdvancedNav = useMemo(
+    () =>
+      user?.is_platform_admin
+        ? [...ADVANCED_NAV, ...PLATFORM_OPS_NAV]
+        : ADVANCED_NAV,
+    [user?.is_platform_admin]
+  );
+
   const inAdvancedRoute = useMemo(
-    () => ADVANCED_NAV.some((item) => isRouteActive(pathname, item)),
-    [pathname]
+    () => visibleAdvancedNav.some((item) => isRouteActive(pathname, item)),
+    [pathname, visibleAdvancedNav]
   );
   const [advancedOpen, setAdvancedOpen] = useState(inAdvancedRoute);
 
@@ -387,7 +399,7 @@ export function AppShell({ children }: AppShellProps) {
             </button>
             {advancedOpen && (
               <div id={advancedPanelId} className="space-y-0.5 pt-0.5">
-                {renderNavList(ADVANCED_NAV)}
+                {renderNavList(visibleAdvancedNav)}
               </div>
             )}
           </div>
@@ -597,7 +609,11 @@ export function AppShell({ children }: AppShellProps) {
         </main>
       </div>
 
-      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        isPlatformAdmin={Boolean(user?.is_platform_admin)}
+      />
     </div>
   );
 }

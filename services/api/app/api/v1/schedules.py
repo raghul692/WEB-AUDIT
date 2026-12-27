@@ -32,6 +32,13 @@ class ScheduleCreate(BaseModel):
     enabled: bool = True
 
 
+class ScheduleUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    cron_expression: Optional[str] = Field(default=None, min_length=5, max_length=100)
+    timezone: Optional[str] = Field(default=None, max_length=64)
+    enabled: Optional[bool] = None
+
+
 @router.get("")
 async def list_schedules(
     db: AsyncSession = Depends(get_db),
@@ -91,6 +98,50 @@ async def create_schedule(
     db.add(sch)
     await db.commit()
     return {"id": str(sch.id), "next_run_at": nxt.isoformat(), "enabled": sch.enabled}
+
+
+@router.patch("/{schedule_id}")
+async def update_schedule(
+    schedule_id: UUID,
+    payload: ScheduleUpdate,
+    db: AsyncSession = Depends(get_db),
+    membership: ActiveMembership = Depends(get_current_membership),
+    _: dict = Depends(require_role(["owner", "admin", "analyst"])),
+):
+    sch = (
+        await db.execute(
+            select(ScanSchedule).where(
+                ScanSchedule.id == schedule_id,
+                ScanSchedule.workspace_id == membership.workspace_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not sch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Schedule not found")
+    if payload.name is not None:
+        sch.name = payload.name.strip()
+    if payload.cron_expression is not None:
+        if not croniter.is_valid(payload.cron_expression):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid cron expression")
+        sch.cron_expression = payload.cron_expression
+        sch.next_run_at = croniter(payload.cron_expression, datetime.now(timezone.utc)).get_next(datetime)
+    if payload.timezone is not None:
+        sch.timezone = payload.timezone
+    if payload.enabled is not None:
+        sch.enabled = payload.enabled
+    await db.commit()
+    return {
+        "id": str(sch.id),
+        "target_id": str(sch.target_id),
+        "name": sch.name,
+        "cron_expression": sch.cron_expression,
+        "timezone": sch.timezone,
+        "mode": sch.mode,
+        "profile_name": sch.profile_name,
+        "blackout_windows": sch.blackout_windows,
+        "enabled": sch.enabled,
+        "next_run_at": sch.next_run_at.isoformat() if sch.next_run_at else None,
+    }
 
 
 @router.delete("/{schedule_id}")

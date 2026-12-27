@@ -445,8 +445,10 @@ export default function ProjectTargetsVerificationPage() {
 
       <DomainRevocationModal
         open={revokeModalOpen}
+        targetId={selectedTarget?.id}
         domain={selectedTarget?.domain || ""}
         onClose={() => setRevokeModalOpen(false)}
+        onRevoked={() => void loadData()}
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { PublicShell } from "@/components/shells/public-shell";
 
 const RETENTION_SCHEDULE = [
   { cls: "Worker Scratch Dumps", scope: "Raw HTTP buffers", retention: "Purged Immediately (0s)" },
-  { cls: "Sanitized Evidence", scope: "Redacted DOM & headers", retention: "90 days (configurable 30–365d)" },
+  { cls: "Sanitized Evidence", scope: "Redacted DOM & headers", retention: "90 days default (configurable 30–365d)" },
   { cls: "KMS Connector Secrets", scope: "Opaque envelope refs", retention: "Destroyed on Disconnect" },
   { cls: "Audit & Access Logs", scope: "Actor, action, request ID", retention: "365 days (tamper-evident)" },
 ] as const;
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
               href={`#${s.id}`}
               className="flex items-start min-h-[44px] sm:min-h-[32px] py-1.5 px-2 rounded-[4px] text-[13px] text-ink-secondary hover:text-ink-primary hover:bg-interactive transition-colors duration-quick"
             >
-              <span className="text-ink-muted mr-1.5 tabular-nums shrink-0">{s.num}</span>
+              <span className="text-ink-muted mr-1.5 tabular-nums shrink-0">{s.num} </span>
               <span>{s.title}</span>
             </a>
           ))}
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
             {SECTIONS.map((s) => (
               <section key={s.id} id={s.id} className="space-y-2 scroll-mt-20 py-6 first:pt-0">
                 <h2 className="text-[17px] font-semibold text-ink-primary">
-                  <span className="text-accent mr-2 tabular-nums">{s.num}</span>
+                  <span className="text-accent mr-2 tabular-nums">{s.num} </span>
                   {s.title}
                 </h2>
                 <p className="text-[14.5px] text-ink-secondary leading-[1.68]">{s.body}</p>

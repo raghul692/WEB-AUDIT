@@ -1,7 +1,10 @@
 """Tests for the scan state machine."""
 
 import pytest
-from app.state_machine import ScanStateMachine, ScanState
+try:
+    from services.orchestrator.app.state_machine import ScanStateMachine, ScanState
+except ImportError:
+    from app.state_machine import ScanStateMachine, ScanState  # type: ignore
 
 
 class TestScanStateMachine:

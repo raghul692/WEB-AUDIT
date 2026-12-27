@@ -79,7 +79,8 @@ function LoginFormContent() {
         <div className="rounded-[6px] bg-accent-soft border border-accent-border px-3 py-2 text-[12.5px] text-accent flex items-center gap-2">
           <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            Queued URL: <span className="font-mono">{quickUrl}</span>
+            <span>Queued URL: </span>
+            <span className="font-mono">{quickUrl}</span>
           </span>
         </div>
       )}

@@ -16,10 +16,10 @@ export interface CategoryWeight {
   readonly description: string;
 }
 
-export const CURRENT_FORMULA_VERSION = "1.1.0-proposed";
+export const CURRENT_FORMULA_VERSION = "1.0.0";
 
 /**
- * Proposed Master-Spec (WA-MASTER-SPEC-001 Section II.N) category weighting.
+ * Category weighting across security, reliability, performance, accessibility, SEO, UX, API, and privacy.
  * Sum equals exactly 100%. Kept explicit and separate from Check Coverage.
  */
 export const CATEGORY_WEIGHTS: readonly CategoryWeight[] = [
@@ -109,7 +109,7 @@ export interface CoverageResult {
 }
 
 /**
- * Master Spec Eq. 2:
+ * Independent Coverage Equation:
  * C = 100 * N_completed,applicable / N_planned,applicable
  * Excludes ONLY `not_applicable` from the denominator.
  * `not_tested`, `skipped`, `planned`, and `running` stay in the denominator so

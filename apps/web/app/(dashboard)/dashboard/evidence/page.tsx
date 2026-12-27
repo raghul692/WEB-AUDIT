@@ -23,26 +23,47 @@ interface FindingArtifactSource {
 
 type EvidenceFilter = "all" | "security" | "browser" | "a11y";
 
-const SECURITY_ENGINES = new Set(["http_headers", "tls", "tls_probe", "nuclei", "nuclei_bounded", "semgrep"]);
-const BROWSER_ENGINES = new Set(["browser", "lighthouse", "quality_lh", "seo", "quality_seo"]);
+const SECURITY_ENGINES = new Set([
+  "http_headers",
+  "dns_tls",
+  "tls",
+  "tls_probe",
+  "zap_nuclei",
+  "nuclei",
+  "nuclei_bounded",
+  "semgrep",
+  "backend_runtime",
+  "deep_audit",
+  "cloud_iac",
+]);
+const BROWSER_ENGINES = new Set([
+  "browser",
+  "lighthouse",
+  "quality_lh",
+  "seo",
+  "quality_seo",
+  "compatibility",
+  "pwa",
+  "crawler",
+  "reliability",
+]);
 
-function isSecurityArtifact(i: FindingArtifactSource): boolean {
-  return SECURITY_ENGINES.has(i.engine) || i.category === "security";
-}
-
-function isBrowserArtifact(i: FindingArtifactSource): boolean {
-  return BROWSER_ENGINES.has(i.engine);
-}
-
-function isA11yArtifact(i: FindingArtifactSource): boolean {
-  return i.engine === "axe" || i.engine === "quality_axe" || i.category === "accessibility";
+function classifyArtifact(i: FindingArtifactSource): Exclude<EvidenceFilter, "all"> {
+  if (i.engine === "axe" || i.engine === "quality_axe" || i.category === "accessibility") {
+    return "a11y";
+  }
+  if (SECURITY_ENGINES.has(i.engine) || i.category === "security") {
+    return "security";
+  }
+  if (BROWSER_ENGINES.has(i.engine)) {
+    return "browser";
+  }
+  return "a11y";
 }
 
 function matchesFilter(item: FindingArtifactSource, filter: EvidenceFilter): boolean {
   if (filter === "all") return true;
-  if (filter === "security") return isSecurityArtifact(item);
-  if (filter === "browser") return isBrowserArtifact(item);
-  return isA11yArtifact(item);
+  return classifyArtifact(item) === filter;
 }
 
 export default function EvidenceVaultPage() {
@@ -71,9 +92,9 @@ export default function EvidenceVaultPage() {
     loadEvidence();
   }, [loadEvidence]);
 
-  const securityCount = items.filter(isSecurityArtifact).length;
-  const browserCount = items.filter(isBrowserArtifact).length;
-  const a11yCount = items.filter(isA11yArtifact).length;
+  const securityCount = items.filter((i) => classifyArtifact(i) === "security").length;
+  const browserCount = items.filter((i) => classifyArtifact(i) === "browser").length;
+  const a11yCount = items.filter((i) => classifyArtifact(i) === "a11y").length;
   const visible = items.filter((i) => matchesFilter(i, filter));
   const selected = visible.find((i) => i.id === selectedId) || visible[0];
 
@@ -88,8 +109,8 @@ export default function EvidenceVaultPage() {
   const filterTabs: { id: EvidenceFilter; label: string; count: number }[] = [
     { id: "all", label: "All", count: items.length },
     { id: "security", label: "Headers & Security", count: securityCount },
-    { id: "browser", label: "Browser & Perf", count: browserCount },
-    { id: "a11y", label: "DOM & A11y", count: a11yCount },
+    { id: "browser", label: "Browser, Perf & SEO", count: browserCount },
+    { id: "a11y", label: "A11y, Privacy & Content", count: a11yCount },
   ];
 
   return (

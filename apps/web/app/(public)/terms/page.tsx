@@ -25,7 +25,7 @@ const SECTIONS = [
     id: "sec-04",
     num: "04.",
     title: "Bounded Resource Ceilings & Fair Use",
-    body: "Every audit run enforces deterministic ceilings: maximum 100 pages, crawl depth per active profile snapshot (note: Master Spec Section II.J cites 3; Table VI/runtime config cites 4), 500 outbound requests, 5 MiB response body cap, and 15-minute wall-clock timeout.",
+    body: "Every audit run enforces deterministic ceilings: maximum 100 pages, crawl depth 4 per active profile snapshot, 500 outbound requests, 5 MiB response body cap, and 15-minute wall-clock timeout.",
   },
   {
     id: "sec-05",
@@ -56,7 +56,7 @@ export default function TermsPage() {
               href={`#${s.id}`}
               className="flex items-start min-h-[44px] sm:min-h-[32px] py-1.5 px-2 rounded-[4px] text-[13px] text-ink-secondary hover:text-ink-primary hover:bg-interactive transition-colors duration-quick"
             >
-              <span className="text-ink-muted mr-1.5 tabular-nums shrink-0">{s.num}</span>
+              <span className="text-ink-muted mr-1.5 tabular-nums shrink-0">{s.num} </span>
               <span>{s.title}</span>
             </a>
           ))}
@@ -77,7 +77,7 @@ export default function TermsPage() {
             {SECTIONS.map((s) => (
               <section key={s.id} id={s.id} className="space-y-2 scroll-mt-20 py-6 first:pt-0">
                 <h2 className="text-[17px] font-semibold text-ink-primary">
-                  <span className="text-accent mr-2 tabular-nums">{s.num}</span>
+                  <span className="text-accent mr-2 tabular-nums">{s.num} </span>
                   {s.title}
                 </h2>
                 <p className="text-[14.5px] text-ink-secondary leading-[1.68]">

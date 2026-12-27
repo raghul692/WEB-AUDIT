@@ -10,37 +10,80 @@ import { Input } from "@/components/ui/input";
 interface MeData {
   id: string;
   email: string;
+  display_name?: string | null;
   role: string;
   workspace_name: string;
+  mfa_enabled: boolean;
+  preferences?: {
+    timezone?: string;
+    landing_route?: string;
+    critical_alerts?: boolean;
+    scan_digest?: boolean;
+  };
 }
 
 export default function PersonalAccountPage() {
   const [me, setMe] = useState<MeData | null>(null);
+  const [displayName, setDisplayName] = useState("");
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [landingRoute, setLandingRoute] = useState("/dashboard");
   const [critAlerts, setCritAlerts] = useState(true);
   const [scanDigest, setScanDigest] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
   const [err, setErr] = useState("");
+
+  const applyMe = useCallback((data: MeData) => {
+    setMe(data);
+    setDisplayName(data.display_name || "");
+    const prefs = data.preferences || {};
+    if (prefs.timezone) setTimezone(prefs.timezone);
+    if (prefs.landing_route) setLandingRoute(prefs.landing_route);
+    if (typeof prefs.critical_alerts === "boolean") setCritAlerts(prefs.critical_alerts);
+    if (typeof prefs.scan_digest === "boolean") setScanDigest(prefs.scan_digest);
+  }, []);
 
   const loadAccount = useCallback(async () => {
     setErr("");
     try {
       const data = await apiJson<MeData>("/api/v1/auth/me");
-      setMe(data);
+      applyMe(data);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to load account profile.");
     }
-  }, []);
+  }, [applyMe]);
 
   useEffect(() => {
-    loadAccount();
+    void loadAccount();
   }, [loadAccount]);
+
+  async function savePreferences(overrides?: { critical_alerts?: boolean; scan_digest?: boolean }) {
+    setSaving(true);
+    setErr("");
+    setSaved("");
+    try {
+      const updated = await apiJson<MeData>("/api/v1/auth/me/preferences", {
+        method: "PATCH",
+        body: JSON.stringify({
+          display_name: displayName.trim() || null,
+          timezone,
+          landing_route: landingRoute,
+          critical_alerts: overrides?.critical_alerts ?? critAlerts,
+          scan_digest: overrides?.scan_digest ?? scanDigest,
+        }),
+      });
+      applyMe(updated);
+      setSaved("Account preferences saved.");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to save account preferences.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function handleSavePrefs(e: React.FormEvent) {
     e.preventDefault();
-    setSaved("Preferences saved for current browser session.");
-    setTimeout(() => setSaved(""), 2500);
+    void savePreferences();
   }
 
   return (
@@ -51,14 +94,14 @@ export default function PersonalAccountPage() {
             Account, MFA &amp; Notifications
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Manage personal credentials, two-factor enrollment, active sessions, and alert routing.
+            Manage personal credentials, two-factor enrollment, display timezone, and alert routing.
           </p>
         </div>
         <Link
           href="/mfa"
           className="min-h-11 sm:min-h-9 px-3.5 rounded-md bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick"
         >
-          Configure TOTP / Passkey →
+          {me?.mfa_enabled ? "Manage MFA →" : "Configure TOTP MFA →"}
         </Link>
       </section>
 
@@ -71,7 +114,7 @@ export default function PersonalAccountPage() {
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{err}</span>
           </span>
-          <Button variant="outline" size="sm" onClick={loadAccount}>
+          <Button variant="outline" size="sm" onClick={() => void loadAccount()}>
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             Retry
           </Button>
@@ -99,6 +142,12 @@ export default function PersonalAccountPage() {
             value={me?.email || ""}
             readOnly
             placeholder="Loaded from active session"
+          />
+          <Input
+            label="Display name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="Optional operator display name"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
@@ -129,30 +178,39 @@ export default function PersonalAccountPage() {
                 <option value="/dashboard">Workspace Overview</option>
                 <option value="/dashboard/findings">Findings Explorer</option>
                 <option value="/dashboard/scans">Scans Queue</option>
+                <option value="/dashboard/projects">Projects</option>
+                <option value="/dashboard/reports">Reports</option>
               </select>
             </div>
           </div>
 
-          <Button type="submit">Save Preferences</Button>
+          <Button type="submit" loading={saving} disabled={!me}>
+            Save Preferences
+          </Button>
         </form>
 
         <div className="space-y-5">
           <section className="rounded-lg bg-sheet border border-subtle p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-medium text-ink-primary">Two-Factor Factors &amp; Recovery</h2>
-              <ShieldCheck className="w-4 h-4 text-status-verified-fg shrink-0" aria-hidden="true" />
+              <ShieldCheck
+                className={`w-4 h-4 shrink-0 ${me?.mfa_enabled ? "text-status-verified-fg" : "text-ink-muted"}`}
+                aria-hidden="true"
+              />
             </div>
             <div className="divide-y divide-subtle text-sm">
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <div>
                   <div className="text-ink-primary font-medium">Authenticator App (TOTP)</div>
-                  <div className="text-xs text-ink-muted tabular-nums">RFC 6238 · 30s window</div>
+                  <div className="text-xs text-ink-muted tabular-nums">
+                    RFC 6238 · {me?.mfa_enabled ? "Active" : "Not enrolled"}
+                  </div>
                 </div>
                 <Link
                   href="/mfa"
                   className="min-h-11 sm:min-h-8 inline-flex items-center text-sm font-medium text-accent hover:underline"
                 >
-                  Manage
+                  {me?.mfa_enabled ? "Manage" : "Enable"}
                 </Link>
               </div>
               <div className="py-2.5 flex items-center justify-between gap-3">
@@ -174,7 +232,11 @@ export default function PersonalAccountPage() {
               <input
                 type="checkbox"
                 checked={critAlerts}
-                onChange={(e) => setCritAlerts(e.target.checked)}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setCritAlerts(next);
+                  void savePreferences({ critical_alerts: next });
+                }}
                 className="w-4 h-4 rounded border-strong bg-code accent-action shrink-0"
               />
             </label>
@@ -183,7 +245,11 @@ export default function PersonalAccountPage() {
               <input
                 type="checkbox"
                 checked={scanDigest}
-                onChange={(e) => setScanDigest(e.target.checked)}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setScanDigest(next);
+                  void savePreferences({ scan_digest: next });
+                }}
                 className="w-4 h-4 rounded border-strong bg-code accent-action shrink-0"
               />
             </label>

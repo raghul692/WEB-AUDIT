@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.dependencies import ActiveMembership, get_current_membership, get_db
 from app.core.security import require_role
 from app.models.audit_log import AuditLog
@@ -93,27 +94,21 @@ async def connect_github(
     membership: ActiveMembership = Depends(get_current_membership),
     _: dict = Depends(require_role(["owner", "admin"])),
 ):
+    if not settings.scan_deep_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Deep Audit connectors are disabled (SCAN_DEEP_ENABLED=false)",
+        )
     integ = Integration(
         id=uuid.uuid4(),
         workspace_id=membership.workspace_id,
         provider="github",
-        status="connected",
+        status="pending_oauth",
         external_account_ref=payload.external_account_ref,
         scopes=payload.scopes,
         created_by=membership.user_id,
     )
     db.add(integ)
-    await db.flush()
-    db.add(
-        IntegrationCredential(
-            id=uuid.uuid4(),
-            workspace_id=membership.workspace_id,
-            integration_id=integ.id,
-            secret_manager_ref=f"secret://github/{integ.id}",
-            secret_preview="gho_****",
-            expires_at=datetime.now(timezone.utc) + timedelta(days=30),
-        )
-    )
     db.add(
         AuditLog(
             id=uuid.uuid4(),

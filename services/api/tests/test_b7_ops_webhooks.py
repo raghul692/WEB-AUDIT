@@ -96,3 +96,69 @@ async def test_webhooks_ci_gates_deletion_and_ops_admin_gate(client: AsyncClient
     assert (await client.get("/api/v1/billing/plans")).status_code == 404
     assert (await client.post("/api/v1/billing/quote", json={"plan_id": "agency", "seats": 1})).status_code == 404
     assert (await client.get("/api/v1/billing/usage", headers=headers)).status_code == 404
+
+    # CI gate PATCH & DELETE persistence
+    upd_pol = await client.patch(f"/api/v1/ci-gates/{pol['id']}", json={"max_high": 3, "min_coverage_pct": 90}, headers=headers)
+    assert upd_pol.status_code == 200
+    assert upd_pol.json()["max_high"] == 3
+    del_pol = await client.delete(f"/api/v1/ci-gates/{pol['id']}", headers=headers)
+    assert del_pol.status_code == 200
+
+    # Schedule create, PATCH toggle, and DELETE persistence
+    sch = await client.post(
+        "/api/v1/schedules",
+        json={"target_id": tgt["id"], "name": "Daily Check", "cron_expression": "0 3 * * *"},
+        headers=headers,
+    )
+    assert sch.status_code == 201
+    sch_id = sch.json()["id"]
+    toggled = await client.patch(f"/api/v1/schedules/{sch_id}", json={"enabled": False}, headers=headers)
+    assert toggled.status_code == 200
+    assert toggled.json()["enabled"] is False
+    del_sch = await client.delete(f"/api/v1/schedules/{sch_id}", headers=headers)
+    assert del_sch.status_code == 200
+
+    # Workspace settings & personal account preferences persist across reloads
+    ws_patch = await client.patch(
+        f"/api/v1/workspaces/{ws_id}",
+        json={"name": "Ops7 Updated", "data_region": "ap-south-1", "require_mfa": True, "enforce_sso": True},
+        headers=headers,
+    )
+    assert ws_patch.status_code == 200
+    assert ws_patch.json()["data_region"] == "ap-south-1"
+    assert ws_patch.json()["require_mfa"] is True
+
+    pref_patch = await client.patch(
+        "/api/v1/auth/me/preferences",
+        json={"timezone": "Asia/Kolkata", "landing_route": "/dashboard/findings", "critical_alerts": False},
+        headers=headers,
+    )
+    assert pref_patch.status_code == 200
+    me_after = (await client.get("/api/v1/auth/me", headers=headers)).json()
+    assert me_after["workspace_data_region"] == "ap-south-1"
+    assert me_after["workspace_require_mfa"] is True
+    assert me_after["preferences"]["landing_route"] == "/dashboard/findings"
+    assert me_after["preferences"]["critical_alerts"] is False
+
+
+def test_redis_sliding_window_rate_limiter():
+    from fastapi import HTTPException
+    from app.services.rate_limit import check_rate_limit
+
+    class _FakeRedis:
+        def __init__(self):
+            self.hits = 0
+
+        def eval(self, _script, _numkeys, _key, _now_ms, _window_ms, limit, _member):
+            self.hits += 1
+            if self.hits <= int(limit):
+                return [1, 0]
+            return [0, 12]
+
+    fake = _FakeRedis()
+    check_rate_limit("redis-test", max_requests=2, window_seconds=60, redis_client=fake)
+    check_rate_limit("redis-test", max_requests=2, window_seconds=60, redis_client=fake)
+    with pytest.raises(HTTPException) as exc:
+        check_rate_limit("redis-test", max_requests=2, window_seconds=60, redis_client=fake)
+    assert exc.value.status_code == 429
+    assert exc.value.headers["Retry-After"] == "12"

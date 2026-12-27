@@ -19,7 +19,7 @@ const ARCHITECTURE_LAYERS = [
     layer: "3. Execution Ceiling",
     control: "Deterministic Budget Enforcer",
     detail:
-      "Public scans enforce profile-configured caps: max 100 pages, crawl depth 4 (note: Master Spec Section II.J cites 3; Table VI/runtime config cites 4), max 500 requests, 5 MiB payload caps, per-host concurrency 2, and 15-minute wall-clock timeout.",
+      "Public scans enforce profile-configured caps: max 100 pages, crawl depth 4, max 500 requests, 5 MiB payload caps, per-host concurrency 2, and 15-minute wall-clock timeout.",
   },
   {
     layer: "4. Secret Custody",

@@ -2,7 +2,7 @@ from sqlalchemy import String, Column, DateTime, Integer, func
 from sqlalchemy.orm import relationship
 import uuid
 from app.db.base import Base
-from app.models.types import UUIDType
+from app.models.types import JSONType, UUIDType
 
 
 class Workspace(Base):
@@ -14,6 +14,7 @@ class Workspace(Base):
     plan = Column(String(50), nullable=False, default="free")
     status = Column(String(30), nullable=False, default="active")
     data_region = Column(String(50), nullable=False, default="us-east-1")
+    settings = Column(JSONType, nullable=False, default=dict)
     version = Column(Integer, nullable=False, default=1)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

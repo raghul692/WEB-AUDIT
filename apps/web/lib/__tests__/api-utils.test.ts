@@ -1,9 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import {
   escapeCsvCell,
+  formatCheckState,
   formatDateShort,
   formatDateUtc,
   formatEngineName,
+  formatEngineOutcome,
   normalizeList,
   pluralize,
 } from "@/lib/api-utils";
@@ -57,5 +59,13 @@ describe("api-utils", () => {
     expect(pluralize(0, "check")).toBe("0 checks");
     expect(pluralize(3, "check")).toBe("3 checks");
     expect(pluralize(2, "policy", "policies")).toBe("2 policies");
+  });
+
+  it("maps completed engine state honestly based on findings count", () => {
+    expect(formatCheckState("completed")).toBe("Completed");
+    expect(formatEngineOutcome("completed", 0)).toBe("Passed");
+    expect(formatEngineOutcome("completed", 3)).toBe("Findings detected");
+    expect(formatEngineOutcome("not_tested", 0)).toBe("Not tested");
+    expect(formatEngineOutcome("failed", 0)).toBe("Failed");
   });
 });

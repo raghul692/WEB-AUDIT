@@ -244,7 +244,7 @@ export default function AnalyticsPage() {
                   Security Posture Index Trajectory
                 </h2>
                 <p className="text-xs text-ink-muted mt-0.5">
-                  0–100 scale · higher is healthier · Formula {scored[0]?.formula_version || "1.1.0-proposed"}
+                  0–100 scale · higher is healthier · Formula {scored[0]?.formula_version || "1.0.0"}
                 </p>
               </div>
               <div className="flex items-center gap-2.5">

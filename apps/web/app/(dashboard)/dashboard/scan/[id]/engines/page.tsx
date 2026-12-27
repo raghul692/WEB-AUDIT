@@ -4,7 +4,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { apiJson } from "@/lib/api-client";
-import { formatCheckState, formatEngineName, normalizeList } from "@/lib/api-utils";
+import {
+  formatEngineName,
+  formatEngineOutcome,
+  normalizeList,
+} from "@/lib/api-utils";
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { CodeWell } from "@/components/ui/code-well";
@@ -35,7 +39,8 @@ type EngineFilter = "all" | "completed" | "failed" | "skipped";
 
 const SKIPPED_STATES = new Set(["skipped", "not_tested", "not_applicable"]);
 
-function engineOutcomeClass(state: string): string {
+function engineOutcomeClass(state: string, findingsCount = 0): string {
+  if (state === "completed" && findingsCount > 0) return "text-status-medium-fg";
   if (state === "completed" || state === "passed") return "text-status-verified-fg";
   if (state === "failed") return "text-status-critical-fg";
   if (state === "running" || state === "queued") return "text-accent";
@@ -196,8 +201,8 @@ export default function ScanEnginesMatrixPage() {
                         {count}
                       </td>
                       <td className="py-2.5 px-4 text-right text-xs font-medium">
-                        <span className={engineOutcomeClass(eng.state)}>
-                          {formatCheckState(eng.state)}
+                        <span className={engineOutcomeClass(eng.state, count)}>
+                          {formatEngineOutcome(eng.state, count)}
                         </span>
                       </td>
                     </tr>
@@ -231,8 +236,8 @@ export default function ScanEnginesMatrixPage() {
                 </div>
                 <div className="py-2 flex justify-between gap-2">
                   <span className="text-ink-muted">Outcome</span>
-                  <span className="text-ink-primary font-medium">
-                    {formatCheckState(selected.state)}
+                  <span className={`font-medium ${engineOutcomeClass(selected.state, selectedFindings.length)}`}>
+                    {formatEngineOutcome(selected.state, selectedFindings.length)}
                   </span>
                 </div>
               </div>

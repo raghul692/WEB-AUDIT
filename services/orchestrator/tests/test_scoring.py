@@ -1,6 +1,9 @@
 """Unit tests for IEEE Master Spec Scoring Engine."""
 
-from app.scoring import FORMULA_VERSION, compute_coverage, compute_ieee_scores
+try:
+    from services.orchestrator.app.scoring import FORMULA_VERSION, compute_coverage, compute_ieee_scores
+except ImportError:
+    from app.scoring import FORMULA_VERSION, compute_coverage, compute_ieee_scores  # type: ignore
 
 
 def test_zero_applicable_checks_returns_not_applicable_never_100():

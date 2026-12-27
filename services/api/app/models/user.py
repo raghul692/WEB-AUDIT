@@ -2,7 +2,7 @@ from sqlalchemy import String, Column, DateTime, func, Boolean
 from sqlalchemy.orm import relationship
 import uuid
 from app.db.base import Base
-from app.models.types import UUIDType
+from app.models.types import JSONType, UUIDType
 
 
 class User(Base):
@@ -17,6 +17,7 @@ class User(Base):
     email_verified_at = Column(DateTime(timezone=True), nullable=True)
     mfa_enabled = Column(Boolean, nullable=False, default=False)
     is_platform_admin = Column(Boolean, nullable=False, default=False)
+    preferences = Column(JSONType, nullable=False, default=dict)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
