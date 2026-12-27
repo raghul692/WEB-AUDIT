@@ -29,6 +29,9 @@ describe("api-utils", () => {
     expect(formatEngineName("tls_probe")).toBe("TLS & Cipher Suite");
     expect(formatEngineName("api_cors")).toBe("CORS & Origin Policy");
     expect(formatEngineName("quality_axe")).toBe("Accessibility Checks");
+    expect(formatEngineName("axe")).toBe("Accessibility (Offline axe-core)");
+    expect(formatEngineName("lighthouse")).toBe("Chromium Lab Core Web Vitals (PerformanceObserver)");
+    expect(formatEngineName("zap_nuclei")).toBe("Passive Security & Exposure");
     expect(formatEngineName("tls_inspector")).toBe("TLS Inspector");
     expect(formatEngineName("owasp_passive")).toBe("OWASP Passive");
     expect(formatEngineName("graphql_probe")).toBe("GraphQL Probe");

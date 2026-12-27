@@ -166,7 +166,7 @@ async def test_full_scan_lifecycle_end_to_end(fixture_server: str, tmp_path: Pat
             rule_ids = {f["rule_id"] for f in findings}
             assert "HDR-005" in rule_ids  # Missing CSP
             assert "SEO-001" in rule_ids  # Missing <title>
-            assert "A11Y-002" in rule_ids  # Missing img alt
+            assert "A11Y-002" in rule_ids or "AXE-IMAGE-ALT" in rule_ids  # Missing img alt
             assert "BCK-001" in rule_ids  # Exposed Apache/2.4.49 Server header
             assert "CNT-001" in rule_ids  # Lorem ipsum
             assert all(f["verification"] != "passed" for f in findings)

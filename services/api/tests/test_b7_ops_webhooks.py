@@ -162,3 +162,44 @@ def test_redis_sliding_window_rate_limiter():
         check_rate_limit("redis-test", max_requests=2, window_seconds=60, redis_client=fake)
     assert exc.value.status_code == 429
     assert exc.value.headers["Retry-After"] == "12"
+
+
+def test_redis_rate_limiter_auth_url_timeouts_and_fallback(monkeypatch):
+    from fastapi import HTTPException
+    from app.services import rate_limit
+
+    captured: dict = {}
+
+    class _TimeoutRedis:
+        def eval(self, *_args, **_kwargs):
+            raise TimeoutError("Redis socket timed out")
+
+    def fake_from_url(url, **kwargs):
+        captured["url"] = url
+        captured["kwargs"] = kwargs
+        return _TimeoutRedis()
+
+    monkeypatch.setattr(rate_limit.settings, "app_env", "production")
+    monkeypatch.setattr(rate_limit.settings, "redis_url", "redis://:super-secret@redis:6379/0")
+    monkeypatch.setattr(rate_limit, "_REDIS_CLIENT", None)
+    monkeypatch.setattr(rate_limit, "_REDIS_INIT_FAILED", False)
+    rate_limit.reset_rate_limits()
+
+    import redis
+
+    monkeypatch.setattr(redis.Redis, "from_url", staticmethod(fake_from_url))
+
+    # First two requests succeed via bounded in-memory fallback when Redis times out; third raises 429
+    rate_limit.check_rate_limit("auth-redis-test", max_requests=2, window_seconds=60)
+    rate_limit.check_rate_limit("auth-redis-test", max_requests=2, window_seconds=60)
+    with pytest.raises(HTTPException) as exc:
+        rate_limit.check_rate_limit("auth-redis-test", max_requests=2, window_seconds=60)
+    assert exc.value.status_code == 429
+    assert captured["url"] == "redis://:super-secret@redis:6379/0"
+    assert captured["kwargs"]["socket_connect_timeout"] == 1.0
+    assert captured["kwargs"]["socket_timeout"] == 1.0
+    assert captured["kwargs"]["retry_on_timeout"] is False
+
+    monkeypatch.setattr(rate_limit, "_REDIS_CLIENT", None)
+    monkeypatch.setattr(rate_limit, "_REDIS_INIT_FAILED", False)
+    rate_limit.reset_rate_limits()

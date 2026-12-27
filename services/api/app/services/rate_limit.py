@@ -68,6 +68,8 @@ def _get_redis_client() -> Any:
             decode_responses=True,
             socket_connect_timeout=1.0,
             socket_timeout=1.0,
+            retry_on_timeout=False,
+            health_check_interval=30,
         )
         return _REDIS_CLIENT
     except Exception as exc:

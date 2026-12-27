@@ -3,6 +3,7 @@ FROM python:3.11-slim
 WORKDIR /workspace
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    AXE_CORE_JS_PATH=/opt/axe-core/axe.min.js \
     PYTHONPATH=/workspace \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -34,6 +35,14 @@ RUN pip install --no-cache-dir --upgrade pip && \
 RUN playwright install --with-deps chromium firefox webkit && \
     chmod -R a+rX /ms-playwright
 
+# Pinned offline axe-core bundle (arch-independent, zero runtime CDN fetches through egress-proxy)
+RUN mkdir -p /opt/axe-core && \
+    curl -fsSL "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz" -o /tmp/axe-core.tgz && \
+    tar -xzf /tmp/axe-core.tgz -C /opt/axe-core --strip-components=1 package/axe.min.js && \
+    echo "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c  /opt/axe-core/axe.min.js" | sha256sum -c - && \
+    chmod 0444 /opt/axe-core/axe.min.js && \
+    rm -f /tmp/axe-core.tgz
+
 # Optional pinned deep-audit binaries (enabled only in worker-deep profile; verify SHA-256 in release CI)
 ARG INSTALL_DEEP_SCANNERS=false
 RUN if [ "$INSTALL_DEEP_SCANNERS" = "true" ]; then \
@@ -51,4 +60,4 @@ RUN useradd -m -u 10002 -s /usr/sbin/nologin workeruser && \
     chown -R workeruser:workeruser /workspace
 USER workeruser
 
-CMD ["celery", "-A", "services.orchestrator.app.dispatcher", "worker", "-Q", "engines_public", "--loglevel=info", "--concurrency=2", "--max-tasks-per-child=50"]
+CMD ["celery", "-A", "services.orchestrator.app.dispatcher", "worker", "-Q", "engines_public", "--loglevel=info", "--concurrency=1", "--max-tasks-per-child=50"]

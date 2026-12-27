@@ -42,14 +42,14 @@ export const CATEGORY_WEIGHTS: readonly CategoryWeight[] = [
     label: "Performance",
     weightPct: 15,
     minChecksForScore: 2,
-    description: "Lab Core Web Vitals (LCP, CLS, TTFB, FCP, TBT) with repeat-run median/variance.",
+    description: "Chromium Lab Core Web Vitals (PerformanceObserver: LCP, FCP, CLS, TTFB, TBT).",
   },
   {
     key: "accessibility",
     label: "Accessibility",
     weightPct: 10,
     minChecksForScore: 2,
-    description: "Automated axe-core checks paired with manual-review reminders.",
+    description: "Automated offline axe-core checks paired with manual-review reminders.",
   },
   {
     key: "seo",

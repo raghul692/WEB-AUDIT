@@ -1,4 +1,4 @@
-"""Passive Security & Curated Nuclei Engine Adapter."""
+"""Passive Security Exposure & Optional Nuclei Engine Adapter."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _run_nuclei_safe(url: str) -> tuple[bool, List[Dict[str, Any]], str]:
 
 
 class ZapNucleiEngine(EngineAdapter):
-    """Performs passive vulnerability observations plus curated safe Nuclei templates when installed."""
+    """Executes passive exposure checks (open directory indexing); runs optional Nuclei CLI only when installed."""
 
     def __init__(self, config: EngineConfig):
         super().__init__(config)
@@ -99,6 +99,8 @@ class ZapNucleiEngine(EngineAdapter):
             CheckResult("SEC-ZN-NUCLEI", "security", ("failed" if nuclei_items else "passed") if nuclei_ran else "not_tested", nuclei_note or None),
         ]
         data = {
+            "execution_mode": "nuclei_cli_and_passive" if nuclei_ran else "passive_signatures_only",
+            "passive_checks_executed": ["open_directory_indexing"],
             "directory_listing_detected": dir_listing,
             "nuclei_ran": nuclei_ran,
             "nuclei_note": nuclei_note,
