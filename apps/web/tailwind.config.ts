@@ -5,6 +5,7 @@ const config: Config = {
   content: [
     "./pages/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
+    "./features/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
   ],
@@ -18,8 +19,9 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ["var(--font-source-sans)", "var(--font-noto-tamil)", "system-ui", "sans-serif"],
-        mono: ["var(--font-source-code)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        display: ["var(--font-bricolage)", "var(--font-ibm-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-ibm-sans)", "var(--font-noto-tamil)", "system-ui", "sans-serif"],
+        mono: ["var(--font-jetbrains-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
         canvas: "var(--surface-canvas)",

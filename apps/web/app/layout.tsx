@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
-import { Noto_Sans_Tamil, Source_Code_Pro, Source_Sans_3 } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  variable: "--font-source-sans",
+const bricolage = localFont({
+  src: "./fonts/bricolage-grotesque-latin.woff2",
+  weight: "500 700",
+  variable: "--font-bricolage",
   display: "swap",
-  adjustFontFallback: true,
 });
 
-const sourceCode = Source_Code_Pro({
-  subsets: ["latin"],
-  variable: "--font-source-code",
+const ibmPlexSans = localFont({
+  src: "./fonts/ibm-plex-sans-latin.woff2",
+  weight: "400 700",
+  variable: "--font-ibm-sans",
   display: "swap",
-  adjustFontFallback: true,
 });
 
-const notoTamil = Noto_Sans_Tamil({
-  subsets: ["tamil"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 500",
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+const notoTamil = localFont({
+  src: "./fonts/noto-sans-tamil.woff2",
+  weight: "400 700",
   variable: "--font-noto-tamil",
   display: "swap",
-  adjustFontFallback: true,
 });
 
 function resolveMetadataBase(): URL {
@@ -69,7 +76,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark h-full ${sourceSans.variable} ${sourceCode.variable} ${notoTamil.variable}`}
+      className={`dark h-full ${bricolage.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoTamil.variable}`}
     >
       <body className="min-h-full bg-canvas text-ink-primary font-sans antialiased selection:bg-accent-soft selection:text-ink-primary">
         {children}

@@ -84,8 +84,9 @@
     --status-untested-border: var(--p-stone-450);
 
     /* Layer 3: Typography, Radii, Elevation & Motion Tokens */
-    --font-sans-stack: var(--font-source-sans), var(--font-noto-tamil), system-ui, -apple-system, sans-serif;
-    --font-mono-stack: var(--font-source-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-display-stack: var(--font-bricolage), var(--font-ibm-sans), system-ui, -apple-system, sans-serif;
+    --font-sans-stack: var(--font-ibm-sans), var(--font-noto-tamil), system-ui, -apple-system, sans-serif;
+    --font-mono-stack: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --text-display: 2.5rem;
     --text-page-title: 1.5rem;
@@ -182,7 +183,12 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   :focus-visible {
@@ -196,9 +202,19 @@
   }
 }
 
-.mono {
+.mono,
+.font-mono {
   font-family: var(--font-mono-stack);
   font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+}
+
+.hero-blueprint-grid {
+  background-image:
+    radial-gradient(ellipse 65% 55% at 68% 18%, rgba(226, 148, 75, 0.085), transparent 72%),
+    linear-gradient(to right, rgba(124, 116, 102, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 116, 102, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
 }
 
 .tabular-nums {
@@ -252,6 +268,32 @@
   overflow: hidden;
   background-color: var(--surface-interactive);
   animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.stage-3d-viewport {
+  perspective: 1400px;
+  perspective-origin: 50% 42%;
+}
+
+.stage-3d-stack {
+  transform-style: preserve-3d;
+  transition: transform 320ms var(--ease-standard);
+}
+
+.layer-3d-plane {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition:
+    transform 320ms var(--ease-standard),
+    border-color 180ms var(--ease-standard),
+    background-color 180ms var(--ease-standard),
+    box-shadow 240ms var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 @media (max-width: 767px) {

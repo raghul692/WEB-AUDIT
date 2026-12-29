@@ -24,6 +24,57 @@ export function TelemetryCardSkeleton() {
   );
 }
 
+export function ChartPanelSkeleton() {
+  return (
+    <div className="rounded-[8px] bg-sheet border border-subtle p-5 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-3 w-64 max-w-full" />
+        </div>
+        <Skeleton className="h-8 w-24 rounded-[6px]" />
+      </div>
+      <div className="h-48 rounded-[6px] bg-code border border-subtle p-4 flex flex-col justify-between">
+        <Skeleton className="h-px w-full" />
+        <Skeleton className="h-px w-full" />
+        <Skeleton className="h-px w-full" />
+        <Skeleton className="h-px w-full" />
+      </div>
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-3 w-20" />
+      </div>
+    </div>
+  );
+}
+
+export interface RailListSkeletonProps {
+  readonly rows?: number;
+}
+
+export function RailListSkeleton({ rows = 4 }: RailListSkeletonProps) {
+  return (
+    <div className="rounded-[8px] bg-sheet border border-subtle p-4 space-y-3">
+      <div className="flex items-center justify-between pb-2 border-b border-subtle">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-3 w-14" />
+      </div>
+      <div className="space-y-2.5">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="flex items-center justify-between gap-3 py-1">
+            <div className="space-y-1.5 flex-1 min-w-0">
+              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton className="h-2.5 w-1/2" />
+            </div>
+            <Skeleton className="h-4 w-14 shrink-0" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export interface TableRowsSkeletonProps {
   readonly rows?: number;
 }

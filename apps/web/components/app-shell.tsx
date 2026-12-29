@@ -36,7 +36,12 @@ import { clearStoredAuth, getStoredWorkspaceId, purgeLegacyStoredToken, setStore
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CommandPalette } from "@/components/ui/command-palette";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartPanelSkeleton,
+  RailListSkeleton,
+  Skeleton,
+  TelemetryCardSkeleton,
+} from "@/components/ui/skeleton";
 import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 
 interface UserMe {
@@ -599,9 +604,28 @@ export function AppShell({ children }: AppShellProps) {
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-5 sm:px-7 sm:py-6 pb-12">
           {authLoading || !user ? (
-            <div className="space-y-4" aria-label="Verifying session">
-              <Skeleton className="h-8 w-48" />
-              <Skeleton className="h-32 w-full" />
+            <div className="space-y-6" aria-busy="true" aria-label="Verifying session">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <Skeleton className="h-7 w-40" />
+                  <Skeleton className="h-4 w-72 max-w-full" />
+                </div>
+                <Skeleton className="h-9 w-28 rounded-[6px]" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <TelemetryCardSkeleton />
+                <TelemetryCardSkeleton />
+                <TelemetryCardSkeleton />
+                <TelemetryCardSkeleton />
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-8">
+                  <ChartPanelSkeleton />
+                </div>
+                <div className="lg:col-span-4">
+                  <RailListSkeleton rows={4} />
+                </div>
+              </div>
             </div>
           ) : (
             children
