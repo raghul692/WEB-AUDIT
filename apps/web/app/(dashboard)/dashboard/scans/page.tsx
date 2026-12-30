@@ -290,7 +290,7 @@ export default function ScansHistoryPage() {
         ]}
       />
 
-      <div className="rounded-inner glass-instrument border border-subtle p-3.5 space-y-2.5">
+      <div className="rounded-outer panel-machined border border-subtle p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
             ariaLabel="Scan status filter"

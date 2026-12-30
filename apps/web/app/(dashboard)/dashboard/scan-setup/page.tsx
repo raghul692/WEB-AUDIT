@@ -3,10 +3,18 @@
 import React, { Suspense, useCallback, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Globe, Lock, ShieldCheck } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { normalizeList } from "@/lib/api-utils";
 import { quickUrlSchema } from "@/lib/validators";
+import {
+  MAX_PAGES_OPTIONS,
+  RATE_LIMIT_OPTIONS,
+  getProfileManifest,
+  parseExclusionList,
+} from "@/features/scans/scan-profile-manifest";
+import { ScanProfileSelector } from "@/features/scans/components/scan-profile-selector";
+import { ExclusionChipsInput } from "@/features/scans/components/exclusion-chips-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -20,63 +28,12 @@ interface TargetOption {
   verified: boolean;
 }
 
-const PROFILES = [
-  {
-    id: "public-standard",
-    mode: "public" as const,
-    name: "Standard Public",
-    meta: "All bounded public engines · ~3 min",
-  },
-  {
-    id: "passive-headers",
-    mode: "public" as const,
-    name: "Passive Headers & TLS",
-    meta: "TLS, CSP, HSTS & cookies · ~45 sec",
-  },
-  {
-    id: "deep-authorized",
-    mode: "deep" as const,
-    name: "Deep Authorized Audit",
-    meta: "Verified domain + SAST/RLS/API · ~8 min",
-  },
-] as const;
-
-const MAX_PAGES_OPTIONS = [
-  { value: "10", label: "10 pages (Fast spot-check)" },
-  { value: "25", label: "25 pages (Recommended default)" },
-  { value: "50", label: "50 pages (Extended crawl)" },
-  { value: "100", label: "100 pages (Maximum bounded)" },
-] as const;
-
-function renderProfileIcon(
-  profMode: "public" | "deep",
-  selected: boolean,
-  targetVerified: boolean
-) {
-  if (profMode === "deep") {
-    if (targetVerified) {
-      return (
-        <ShieldCheck
-          className="w-4 h-4 text-status-verified-fg shrink-0"
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-      );
-    }
-    return (
-      <Lock
-        className="w-4 h-4 text-status-medium-fg shrink-0"
-        strokeWidth={1.75}
-        aria-hidden="true"
-      />
-    );
-  }
-  if (selected) {
-    return (
-      <Check className="w-4 h-4 text-accent shrink-0" strokeWidth={2} aria-hidden="true" />
-    );
-  }
-  return null;
+function StepBadge({ step }: { readonly step: string }) {
+  return (
+    <span className="inline-flex items-center justify-center w-6 h-6 rounded-tag bg-code border border-subtle font-mono text-[11px] font-medium text-ink-muted shrink-0 tabular-nums">
+      {step}
+    </span>
+  );
 }
 
 function ScanSetupContent() {
@@ -86,8 +43,8 @@ function ScanSetupContent() {
   const targetIdParam = searchParams.get("target_id") || "";
 
   const targetSelectId = useId();
-  const maxPagesSelectId = useId();
-  const rateSelectId = useId();
+  const maxPagesLabelId = useId();
+  const rateLabelId = useId();
   const authorizedCheckboxId = useId();
 
   const [targets, setTargets] = useState<TargetOption[]>([]);
@@ -95,6 +52,7 @@ function ScanSetupContent() {
   const [loadingTargets, setLoadingTargets] = useState(true);
   const [targetId, setTargetId] = useState(targetIdParam);
   const [customUrl, setCustomUrl] = useState(quickUrlParam);
+  const [useCustomMode, setUseCustomMode] = useState(Boolean(quickUrlParam && !targetIdParam));
   const [profileId, setProfileId] = useState<string>("public-standard");
   const [maxPages, setMaxPages] = useState<string>("25");
   const [excludedPaths, setExcludedPaths] = useState("/admin/*, /logout");
@@ -112,6 +70,7 @@ function ScanSetupContent() {
       setTargets(items);
       if (targetIdParam && items.some((t) => t.id === targetIdParam)) {
         setTargetId(targetIdParam);
+        setUseCustomMode(false);
       } else if (items.length > 0 && !quickUrlParam) {
         setTargetId((prev) => prev || items[0].id);
       }
@@ -126,11 +85,11 @@ function ScanSetupContent() {
     void loadTargets();
   }, [loadTargets]);
 
-  const selectedTarget = targets.find((t) => t.id === targetId);
-  const selectedProfile = PROFILES.find((p) => p.id === profileId) || PROFILES[0];
+  const selectedTarget = useCustomMode ? undefined : targets.find((t) => t.id === targetId);
+  const selectedProfile = getProfileManifest(profileId);
   const mode = selectedProfile.mode;
-  const useCustomQuickUrl = Boolean(customUrl.trim()) && !selectedTarget;
   const parsedMaxPages = Number.parseInt(maxPages, 10) || 25;
+  const activeExclusions = parseExclusionList(excludedPaths);
 
   async function handleLaunch(e: React.FormEvent) {
     e.preventDefault();
@@ -141,7 +100,7 @@ function ScanSetupContent() {
     setError("");
     setLaunching(true);
     try {
-      if (useCustomQuickUrl || !selectedTarget) {
+      if (useCustomMode || !selectedTarget) {
         const parsed = quickUrlSchema.safeParse({ url: customUrl });
         if (!parsed.success) {
           throw new Error(
@@ -177,11 +136,8 @@ function ScanSetupContent() {
           mode,
           profile_name: profileId,
           max_pages: parsedMaxPages,
-          exclude_paths: excludedPaths
-            .split(",")
-            .map((p) => p.trim())
-            .filter(Boolean),
-          rate_limit_rps: Number.parseInt(rateLimit, 10) || 10,
+          exclude_paths: activeExclusions,
+          rate_limit_rps: Number.parseInt(rateLimit, 10) || 25,
           confirmation: {
             authorized: true,
             attestation: "Authorized operator attestation via guided scan setup",
@@ -202,7 +158,7 @@ function ScanSetupContent() {
         backHref="/dashboard/scans"
         backLabel="Scan history"
         title="New scan"
-        subtitle="Configure target origin, scan profile, bounded crawl limits, and explicit operator authorization."
+        subtitle="Configure target origin, engine profile, bounded crawl limits, and explicit operator authorization."
         badge="SSRF-isolated"
         refreshing={loadingTargets}
         onRefresh={() => void loadTargets()}
@@ -230,254 +186,357 @@ function ScanSetupContent() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 space-y-5">
-          {/* 1. Target Domain */}
-          <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">
-            <div>
-              <h2 className="text-base font-semibold text-ink-primary">1. Target domain</h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                Select a registered project target or enter a public website URL.
-              </p>
-            </div>
-
-            {targets.length > 0 && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={targetSelectId}
-                  className="block text-xs font-medium text-ink-secondary"
-                >
-                  Registered project target
-                </label>
-                <select
-                  id={targetSelectId}
-                  value={targetId}
-                  onChange={(e) => {
-                    setTargetId(e.target.value);
-                    if (e.target.value) setCustomUrl("");
-                  }}
-                  className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control bg-code border border-strong text-sm text-ink-primary font-mono focus:border-focus"
-                >
-                  <option value="">— Enter a custom public URL below —</option>
-                  {targets.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.domain} ({t.verified ? "Verified · Deep ready" : "Unverified · Public only"})
-                    </option>
-                  ))}
-                </select>
+        {/* Left Unified Workbench Sheet */}
+        <div className="lg:col-span-7 xl:col-span-8 rounded-outer panel-machined border border-subtle divide-y divide-subtle">
+          {/* 01. Target Origin */}
+          <section className="p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <StepBadge step="01" />
+                <div>
+                  <h2 className="text-[15px] font-semibold text-ink-primary">Target origin</h2>
+                  <p className="text-xs text-ink-secondary mt-0.5">
+                    Choose a registered project domain or test an ad-hoc public URL.
+                  </p>
+                </div>
               </div>
-            )}
 
-            {loadingTargets && targets.length === 0 && (
-              <p className="text-xs text-ink-muted">Loading registered targets…</p>
-            )}
-
-            {!targetId && (
-              <Input
-                id="scan-setup-custom-url"
-                name="url"
-                label="Public website URL"
-                type="text"
-                placeholder="https://example.com"
-                value={customUrl}
-                onChange={(e) => setCustomUrl(e.target.value)}
-                className="font-mono"
-              />
-            )}
-          </section>
-
-          {/* 2. Scan Profile */}
-          <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">
-            <div>
-              <h2 className="text-base font-semibold text-ink-primary">2. Scan profile</h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                Select the inspection depth and engine coverage for this run.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {PROFILES.map((prof) => {
-                const selected = profileId === prof.id;
-                const targetVerified = Boolean(selectedTarget?.verified);
-                const deepLocked = prof.mode === "deep" && !targetVerified;
-                return (
+              {targets.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Target source mode"
+                  className="inline-flex p-0.5 rounded-control bg-code border border-subtle"
+                >
                   <button
-                    key={prof.id}
                     type="button"
-                    aria-pressed={selected}
-                    onClick={() => setProfileId(prof.id)}
-                    className={`text-left p-3.5 min-h-11 rounded-inner border transition-colors duration-quick flex flex-col justify-between gap-2 ${
-                      selected
-                        ? "bg-interactive border-focus"
-                        : "bg-elevated border-subtle hover:border-strong"
+                    aria-pressed={!useCustomMode}
+                    onClick={() => {
+                      setUseCustomMode(false);
+                      if (!targetId && targets[0]) setTargetId(targets[0].id);
+                    }}
+                    className={`min-h-[30px] px-2.5 rounded-tag text-xs font-medium transition-colors duration-quick ${
+                      !useCustomMode
+                        ? "bg-elevated text-ink-primary"
+                        : "text-ink-muted hover:text-ink-primary"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-medium text-ink-primary">{prof.name}</span>
-                      {renderProfileIcon(prof.mode, selected, targetVerified)}
-                    </div>
-                    <div className="text-xs text-ink-secondary">{prof.meta}</div>
-                    {prof.mode === "deep" && (
-                      <div
-                        className={`text-xs font-medium ${
-                          deepLocked ? "text-status-medium-fg" : "text-status-verified-fg"
-                        }`}
-                      >
-                        {deepLocked ? "Requires domain verification" : "Unlocked for verified domain"}
-                      </div>
-                    )}
+                    Registered
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    aria-pressed={useCustomMode}
+                    onClick={() => setUseCustomMode(true)}
+                    className={`min-h-[30px] px-2.5 rounded-tag text-xs font-medium transition-colors duration-quick ${
+                      useCustomMode
+                        ? "bg-elevated text-ink-primary"
+                        : "text-ink-muted hover:text-ink-primary"
+                    }`}
+                  >
+                    Public URL
+                  </button>
+                </div>
+              )}
             </div>
+
+            {!useCustomMode && targets.length > 0 ? (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={targetSelectId}
+                    className="block text-[13px] font-medium text-ink-secondary"
+                  >
+                    Registered project target
+                  </label>
+                  <select
+                    id={targetSelectId}
+                    value={targetId}
+                    onChange={(e) => {
+                      setTargetId(e.target.value);
+                      if (e.target.value) setCustomUrl("");
+                    }}
+                    className="w-full h-10 min-h-[44px] sm:min-h-[40px] px-3 rounded-control bg-code border border-strong text-sm text-ink-primary font-mono focus:border-focus focus:outline-none"
+                  >
+                    {targets.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.domain} ({t.verified ? "Verified · Deep ready" : "Unverified · Public only"})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {selectedTarget && (
+                  <div className="rounded-inner bg-rail border border-subtle px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Globe className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
+                      <span className="font-mono text-ink-primary truncate">{selectedTarget.url}</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {selectedTarget.verified ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-tag bg-status-verified-bg border border-status-verified-border text-status-verified-fg font-medium">
+                          <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                          Verified origin
+                        </span>
+                      ) : (
+                        <>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-tag bg-status-medium-bg border border-status-medium-border text-status-medium-fg font-medium">
+                            <Lock className="w-3 h-3" aria-hidden="true" />
+                            Public only
+                          </span>
+                          <Link
+                            href="/dashboard/targets"
+                            className="text-accent hover:underline font-medium"
+                          >
+                            Verify domain →
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {loadingTargets && targets.length === 0 && (
+                  <p className="text-xs text-ink-muted">Loading registered targets…</p>
+                )}
+                <Input
+                  id="scan-setup-custom-url"
+                  name="url"
+                  label="Public website URL"
+                  type="text"
+                  placeholder="https://example.com"
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  className="font-mono"
+                  hint="Bounded non-destructive public checks only. Private IPs and localhost are blocked."
+                />
+              </div>
+            )}
           </section>
 
-          {/* 3. Crawl Budget & Scope Guard */}
-          <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">
-            <div>
-              <h2 className="text-base font-semibold text-ink-primary">3. Crawl budget &amp; scope guard</h2>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                Bound the maximum same-origin pages crawled and request pacing for this run.
-              </p>
+          {/* 02. Inspection Profile */}
+          <section className="p-5 sm:p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <StepBadge step="02" />
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink-primary">Scan profile</h2>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Select inspection depth and preview which engines dispatch in this run.
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={maxPagesSelectId}
-                  className="block text-xs font-medium text-ink-secondary"
-                >
+            <ScanProfileSelector
+              selectedProfileId={profileId}
+              onSelect={setProfileId}
+              targetVerified={Boolean(selectedTarget?.verified)}
+            />
+          </section>
+
+          {/* 03. Crawl Budget & Scope Guard */}
+          <section className="p-5 sm:p-6 space-y-5">
+            <div className="flex items-start gap-3">
+              <StepBadge step="03" />
+              <div>
+                <h2 className="text-[15px] font-semibold text-ink-primary">
+                  Crawl budget &amp; scope guard
+                </h2>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Bound same-origin page volume, request pacing, and excluded routes.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <span id={maxPagesLabelId} className="block text-[13px] font-medium text-ink-secondary">
                   Max pages
-                </label>
-                <select
-                  id={maxPagesSelectId}
-                  value={maxPages}
-                  onChange={(e) => setMaxPages(e.target.value)}
-                  className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control bg-code border border-strong text-sm text-ink-primary focus:border-focus"
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-labelledby={maxPagesLabelId}
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
                 >
-                  {MAX_PAGES_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  {MAX_PAGES_OPTIONS.map((opt) => {
+                    const active = maxPages === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setMaxPages(opt.value)}
+                        className={`px-2.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-control border text-left transition-colors duration-quick ${
+                          active
+                            ? "bg-elevated border-action text-ink-primary"
+                            : "bg-code border-subtle text-ink-secondary hover:border-strong hover:text-ink-primary"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold tabular-nums">{opt.label}</div>
+                        <div className="text-[10.5px] text-ink-muted">{opt.hint}</div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {selectedTarget && (
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor={rateSelectId}
-                    className="block text-xs font-medium text-ink-secondary"
-                  >
+                <div className="space-y-2">
+                  <span id={rateLabelId} className="block text-[13px] font-medium text-ink-secondary">
                     Request rate limit
-                  </label>
-                  <select
-                    id={rateSelectId}
-                    value={rateLimit}
-                    onChange={(e) => setRateLimit(e.target.value)}
-                    className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control bg-code border border-strong text-sm text-ink-primary focus:border-focus"
+                  </span>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby={rateLabelId}
+                    className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-1.5"
                   >
-                    <option value="15">15 requests / second (Conservative)</option>
-                    <option value="25">25 requests / second (Default)</option>
-                    <option value="50">50 requests / second (Burst · Verified only)</option>
-                  </select>
+                    {RATE_LIMIT_OPTIONS.map((opt) => {
+                      const active = rateLimit === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setRateLimit(opt.value)}
+                          className={`px-2.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-control border text-left transition-colors duration-quick ${
+                            active
+                              ? "bg-elevated border-action text-ink-primary"
+                              : "bg-code border-subtle text-ink-secondary hover:border-strong hover:text-ink-primary"
+                          }`}
+                        >
+                          <div className="text-xs font-semibold tabular-nums">{opt.label}</div>
+                          <div className="text-[10.5px] text-ink-muted">{opt.hint}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
 
             {selectedTarget && (
-              <Input
-                id="scan-setup-exclude-paths"
-                name="exclude_paths"
-                label="Excluded paths"
-                value={excludedPaths}
-                onChange={(e) => setExcludedPaths(e.target.value)}
-                className="font-mono"
-                hint="Comma-separated paths excluded from crawl scope (exclusions always win)."
-              />
+              <ExclusionChipsInput value={excludedPaths} onChange={setExcludedPaths} />
             )}
           </section>
         </div>
 
-        {/* Right: Sticky Frosted Summary + Attestation + Primary Launch CTA */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-20 rounded-inner glass-instrument border border-strong p-5 space-y-4">
-          <div>
-            <span className="section-label">Run summary</span>
-            <h2 className="text-base font-semibold text-ink-primary mt-1">Ready to inspect</h2>
+        {/* Right Sticky Preflight Manifest & Authorization Rail */}
+        <aside className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-16 rounded-outer panel-machined border border-strong overflow-hidden">
+          <div className="px-5 py-4 bg-rail border-b border-subtle flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-mono text-ink-muted">
+                Preflight manifest
+              </span>
+              <h2 className="text-[15px] font-semibold text-ink-primary mt-0.5">
+                Ready to inspect
+              </h2>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-tag border text-[11px] font-medium ${
+                authorized
+                  ? "bg-status-verified-bg border-status-verified-border text-status-verified-fg"
+                  : "bg-code border-subtle text-ink-muted"
+              }`}
+            >
+              {authorized ? "Authorized" : "Locked"}
+            </span>
           </div>
 
-          <dl className="divide-y divide-subtle text-xs">
-            <div className="py-2 flex items-center justify-between gap-2">
-              <dt className="text-ink-muted">Target</dt>
-              <dd className="font-mono text-ink-primary truncate max-w-48">
-                {selectedTarget?.domain || customUrl.trim() || "Not selected"}
-              </dd>
-            </div>
-            <div className="py-2 flex items-center justify-between gap-2">
-              <dt className="text-ink-muted">Profile</dt>
-              <dd className="text-ink-primary font-medium">{selectedProfile.name}</dd>
-            </div>
-            <div className="py-2 flex items-center justify-between gap-2">
-              <dt className="text-ink-muted">Max pages</dt>
-              <dd className="text-ink-primary tabular-nums">{parsedMaxPages} pages</dd>
-            </div>
-            {selectedTarget && (
-              <div className="py-2 flex items-center justify-between gap-2">
-                <dt className="text-ink-muted">Rate limit</dt>
-                <dd className="text-ink-primary tabular-nums">{rateLimit} req/s</dd>
+          <div className="p-5 space-y-5">
+            <dl className="divide-y divide-subtle text-xs">
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <dt className="text-ink-muted">Target</dt>
+                <dd className="font-mono text-ink-primary truncate max-w-[210px]">
+                  {selectedTarget?.domain || customUrl.trim() || "Not selected"}
+                </dd>
               </div>
-            )}
-            <div className="py-2 flex items-center justify-between gap-2">
-              <dt className="text-ink-muted">Safety bounds</dt>
-              <dd className="text-ink-secondary text-right">
-                {parsedMaxPages} pages · 15 min cap
-              </dd>
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <dt className="text-ink-muted">Profile</dt>
+                <dd className="text-ink-primary font-medium text-right">
+                  {selectedProfile.name}
+                </dd>
+              </div>
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <dt className="text-ink-muted">Ceiling</dt>
+                <dd className="text-ink-primary tabular-nums">
+                  {parsedMaxPages} pages{selectedTarget ? ` · ${rateLimit} req/s` : ""}
+                </dd>
+              </div>
+              {selectedTarget && (
+                <div className="py-2.5 flex items-center justify-between gap-3">
+                  <dt className="text-ink-muted">Exclusions</dt>
+                  <dd className="font-mono text-ink-secondary tabular-nums">
+                    {activeExclusions.length} active
+                  </dd>
+                </div>
+              )}
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <dt className="text-ink-muted">Safety cap</dt>
+                <dd className="text-ink-secondary tabular-nums">15 min hard timeout</dd>
+              </div>
+            </dl>
+
+            <div className="rounded-inner bg-rail border border-subtle px-3.5 py-2.5 space-y-1.5 text-[11.5px] text-ink-secondary">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-status-verified-fg shrink-0" aria-hidden="true" />
+                <span>Private-network &amp; SSRF egress block armed</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-status-verified-fg shrink-0" aria-hidden="true" />
+                <span>Same-origin boundary locked before dispatch</span>
+              </div>
             </div>
-          </dl>
 
-          <p className="text-xs text-ink-muted leading-relaxed">
-            Immutable scope rules and private-network blocking lock automatically before worker dispatch.
-          </p>
+            <div
+              className={`rounded-inner border p-3.5 transition-colors duration-quick ${
+                authorized
+                  ? "bg-status-verified-bg/40 border-status-verified-border"
+                  : "bg-code border-strong"
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <input
+                  id={authorizedCheckboxId}
+                  type="checkbox"
+                  checked={authorized}
+                  onChange={(e) => {
+                    setAuthorized(e.target.checked);
+                    if (e.target.checked) setError("");
+                  }}
+                  className="mt-0.5 shrink-0"
+                />
+                <label
+                  htmlFor={authorizedCheckboxId}
+                  className="text-xs text-ink-secondary cursor-pointer leading-relaxed"
+                >
+                  I confirm this target is authorized for bounded, non-destructive security and quality inspection.
+                </label>
+              </div>
+            </div>
 
-          <div className="flex items-start gap-2.5 pt-1">
-            <input
-              id={authorizedCheckboxId}
-              type="checkbox"
-              checked={authorized}
-              onChange={(e) => {
-                setAuthorized(e.target.checked);
-                if (e.target.checked) setError("");
-              }}
-              className="mt-0.5 h-4 w-4 rounded-tag border border-strong bg-code accent-action shrink-0"
-            />
-            <label
-              htmlFor={authorizedCheckboxId}
-              className="text-xs text-ink-secondary cursor-pointer leading-relaxed"
-            >
-              I confirm this target is authorized for bounded, non-destructive security and quality inspection.
-            </label>
-          </div>
-
-          <div className="space-y-2 pt-1">
-            <Button
-              type="submit"
-              loading={launching}
-              disabled={!authorized}
-              className="w-full"
-            >
-              <span>Launch Audit Scan</span>
-              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
-            {!authorized && (
-              <p className="text-xs text-ink-muted text-center">
-                Check authorization above to enable launch
-              </p>
-            )}
-            <Link
-              href="/dashboard"
-              className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-control border border-subtle text-sm font-medium text-ink-secondary hover:text-ink-primary hover:bg-interactive inline-flex items-center justify-center transition-colors duration-quick"
-            >
-              Cancel
-            </Link>
+            <div className="space-y-2">
+              <Button
+                type="submit"
+                loading={launching}
+                disabled={!authorized}
+                className="w-full h-10"
+              >
+                <span>Launch Audit Scan</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+              {!authorized && (
+                <p className="text-[11.5px] text-ink-muted text-center">
+                  Confirm operator authorization above to enable launch
+                </p>
+              )}
+              <Link
+                href="/dashboard"
+                className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-subtle text-xs font-medium text-ink-secondary hover:text-ink-primary hover:bg-interactive inline-flex items-center justify-center transition-colors duration-quick"
+              >
+                Cancel
+              </Link>
+            </div>
           </div>
         </aside>
       </div>

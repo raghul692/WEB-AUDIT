@@ -244,7 +244,7 @@ export default function ScanEvidencePage() {
       <div
         role="tablist"
         aria-label="Scan evidence category filter"
-        className="glass-instrument inline-flex flex-wrap max-w-full p-1 rounded-inner gap-1"
+        className="panel-machined border border-subtle inline-flex flex-wrap max-w-full p-1 rounded-inner gap-1"
       >
         {filterTabs.map((t) => (
           <button

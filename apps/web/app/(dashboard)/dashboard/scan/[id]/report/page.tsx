@@ -310,7 +310,7 @@ export default function ScanReportPage() {
       )}
 
       {shareUrl && (
-        <div className="glass-instrument rounded-inner border border-status-verified-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="panel-machined rounded-outer border border-status-verified-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div className="text-xs text-ink-secondary">
             <span className="text-status-verified-fg font-semibold">
               Share link active ({activeShareTtl} · max 5 downloads):
@@ -357,7 +357,7 @@ export default function ScanReportPage() {
           {reports.map((r) => {
             const isReady = (r.status || "ready").toLowerCase() === "ready";
             return (
-              <div key={r.id} className="rounded-lg bg-sheet border border-subtle p-5 space-y-4">
+              <div key={r.id} className="rounded-outer panel-machined border border-subtle p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">

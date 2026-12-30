@@ -163,10 +163,10 @@ export default function ScanEnginesMatrixPage() {
         <DirectorySkeleton />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 rounded-lg border border-subtle bg-sheet overflow-x-auto">
+          <div className="lg:col-span-7 rounded-outer panel-machined border border-subtle overflow-x-auto">
             <table role="grid" className="w-full min-w-[440px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-subtle text-xs text-ink-muted">
+                <tr className="bg-rail border-b border-subtle text-xs text-ink-muted">
                   <th className="py-2.5 px-4 font-medium">Engine</th>
                   <th className="py-2.5 px-4 font-medium">Version</th>
                   <th className="py-2.5 px-4 font-medium text-right">Findings</th>
@@ -220,7 +220,7 @@ export default function ScanEnginesMatrixPage() {
           </div>
 
           {selected && (
-            <aside className="lg:col-span-5 rounded-lg bg-elevated border border-subtle p-5 space-y-4">
+            <aside className="lg:col-span-5 rounded-outer panel-machined border border-subtle p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-ink-primary">
                   {formatEngineName(selected.engine)}

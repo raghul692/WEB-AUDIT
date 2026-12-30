@@ -163,7 +163,7 @@ export default function ScanCoveragePage() {
               />
             </div>
 
-            <div className="lg:col-span-6 rounded-inner bg-sheet border border-subtle p-5 space-y-3 text-xs">
+            <div className="lg:col-span-6 rounded-outer panel-machined border border-subtle p-5 space-y-3 text-xs">
               <div className="section-label">Eq. 2 Denominator Breakdown</div>
               <p className="font-mono text-ink-primary">
                 C = 100 × {completedApplicable} / {plannedApplicable} = {coverageLabel}
@@ -194,8 +194,8 @@ export default function ScanCoveragePage() {
             </div>
           </div>
 
-          <section className="rounded-inner bg-sheet border border-subtle overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-subtle flex flex-wrap items-center justify-between gap-2">
+          <section className="rounded-outer panel-machined border border-subtle overflow-hidden">
+            <div className="px-5 py-3.5 bg-rail border-b border-subtle flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-ink-primary">Category Weights &amp; Evidence Status</h2>
                 <p className="text-xs text-ink-muted">

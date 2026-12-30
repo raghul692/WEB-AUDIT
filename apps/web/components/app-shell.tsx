@@ -500,7 +500,7 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col bg-canvas">
-        <header className="sticky top-0 z-30 h-[56px] border-b border-subtle bg-canvas px-4 sm:px-7 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-[52px] border-b border-subtle bg-canvas px-4 sm:px-7 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"

@@ -3,7 +3,15 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Clock, Download, FileText, MinusCircle, XCircle } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileText,
+  MinusCircle,
+  XCircle,
+} from "lucide-react";
 import { apiJson, apiRequest } from "@/lib/api-client";
 import {
   formatCheckState,
@@ -17,6 +25,11 @@ import {
 import { downloadBlobSafe } from "@/lib/download";
 import { computeEngineExecutionCoverage } from "@/lib/scoring";
 import { buildScanSubnav } from "@/lib/subnav";
+import {
+  PENDING_ENGINE_QUEUE_PREVIEW,
+  formatTelemetryEventLabel,
+} from "@/features/scans/scan-profile-manifest";
+import { ScanPipelineStepper } from "@/features/scans/components/scan-pipeline-stepper";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -91,16 +104,6 @@ const MAX_CONSECUTIVE_POLL_ERRORS = 4;
 const BASE_POLL_MS = 3500;
 const MAX_POLL_MS = 30000;
 
-const PIPELINE_STAGES = [
-  { key: "queued", label: "Queued" },
-  { key: "validating", label: "SSRF & Scope" },
-  { key: "discovering", label: "Crawler" },
-  { key: "scanning", label: "15 Engines" },
-  { key: "normalizing", label: "Scoring" },
-  { key: "reporting", label: "PDF Build" },
-  { key: "completed", label: "Complete" },
-];
-
 const STOP_REASONS: Readonly<Record<string, string>> = {
   cancelled: "Cancelled — scan aborted by workspace operator before completion.",
   expired: "Expired — scan budget window elapsed before all stages completed.",
@@ -138,12 +141,6 @@ function resolveStopReason(status: ScanStatus, events: ScanEvent[], engines: Eng
   return resolveFailureReason(events, engines);
 }
 
-function stageIndexForState(state: string): number {
-  if (state === "completed" || state === "completed_with_warnings" || state === "partial") return 6;
-  const idx = PIPELINE_STAGES.findIndex((s) => s.key === state);
-  return idx >= 0 ? idx : 0;
-}
-
 function renderEngineStateIcon(state: string) {
   if (state === "completed" || state === "passed") {
     return <CheckCircle2 className="w-4 h-4 text-status-verified-fg shrink-0" aria-label="Completed" />;
@@ -155,6 +152,17 @@ function renderEngineStateIcon(state: string) {
     return <Clock className="w-4 h-4 text-accent shrink-0" aria-label="In progress" />;
   }
   return <MinusCircle className="w-4 h-4 text-status-untested-fg shrink-0" aria-label={formatCheckState(state)} />;
+}
+
+function eventDotClass(eventType: string): string {
+  const lower = eventType.toLowerCase();
+  if (lower.includes("fail") || lower.includes("reject") || lower.includes("cancel")) {
+    return "bg-status-critical-fg";
+  }
+  if (lower.includes("complet") || lower.includes("validat")) {
+    return "bg-status-verified-fg";
+  }
+  return "bg-action";
 }
 
 export default function ScanDetailPage() {
@@ -356,7 +364,6 @@ export default function ScanDetailPage() {
   }
 
   const isTerminal = status ? TERMINAL_STATES.has(status.state) : false;
-  const currentStage = stageIndexForState(status?.state || "queued");
   const engineCoverage = computeEngineExecutionCoverage(engines.map((e) => ({ status: e.state })));
   const backendPlanned = status?.category_scores?.planned_applicable ?? 0;
   const backendCompleted = status?.category_scores?.completed_applicable ?? 0;
@@ -377,6 +384,7 @@ export default function ScanDetailPage() {
     : engineCoverage.notTested + engineCoverage.skipped + engineCoverage.failed;
   const stopReason = status ? resolveStopReason(status, events, engines) : null;
   const reportReady = !reportInfo?.status || reportInfo.status.toLowerCase() === "ready";
+  const enginesTotal = Math.max(status?.engines_total ?? 15, engines.length || 15);
 
   const subnav = buildScanSubnav(scanId, {
     engines: engines.length,
@@ -405,13 +413,14 @@ export default function ScanDetailPage() {
               )}
               <Link
                 href={`/dashboard/scan/${scanId}/compare`}
-                className="h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-strong text-xs font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
+                className="h-8 min-h-[44px] sm:min-h-[32px] px-3 rounded-control border border-strong text-xs font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
               >
                 Compare runs
               </Link>
               {reportInfo ? (
                 <Button
                   size="sm"
+                  variant={isTerminal ? "default" : "secondary"}
                   loading={downloading}
                   disabled={!reportReady}
                   onClick={() => handleDownloadPdf(reportInfo.id)}
@@ -420,7 +429,12 @@ export default function ScanDetailPage() {
                   Download PDF
                 </Button>
               ) : (
-                <Button size="sm" loading={exporting} onClick={handleGeneratePdf}>
+                <Button
+                  size="sm"
+                  variant={isTerminal ? "default" : "secondary"}
+                  loading={exporting}
+                  onClick={handleGeneratePdf}
+                >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   Export PDF report
                 </Button>
@@ -435,7 +449,7 @@ export default function ScanDetailPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-status-critical-bg border border-status-critical-border px-3.5 py-2.5 text-sm text-status-critical-fg flex flex-wrap items-center justify-between gap-3"
+          className="rounded-control bg-status-critical-bg border border-status-critical-border px-3.5 py-2.5 text-sm text-status-critical-fg flex flex-wrap items-center justify-between gap-3"
         >
           <span>
             {error}
@@ -454,7 +468,7 @@ export default function ScanDetailPage() {
       {widgetWarnings.length > 0 && !error && (
         <div
           role="status"
-          className="rounded-md bg-elevated border border-subtle px-3.5 py-2 text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2"
+          className="rounded-control bg-elevated border border-subtle px-3.5 py-2 text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2"
         >
           <span>Partial load: {widgetWarnings.join(" ")}</span>
           <button type="button" onClick={handleRetryPoll} className="text-accent hover:underline font-medium">
@@ -466,7 +480,7 @@ export default function ScanDetailPage() {
       {stopReason && (
         <div
           role="status"
-          className="rounded-md bg-status-medium-bg border border-status-medium-border px-3.5 py-2.5 text-sm text-ink-primary flex flex-wrap items-center gap-2"
+          className="rounded-control bg-status-medium-bg border border-status-medium-border px-3.5 py-2.5 text-sm text-ink-primary flex flex-wrap items-center gap-2"
         >
           <span className="px-2 py-0.5 rounded-tag bg-elevated border border-status-medium-border text-xs font-semibold text-status-medium-fg">
             Stop reason
@@ -486,46 +500,13 @@ export default function ScanDetailPage() {
         />
       )}
 
-      <section className="rounded-lg bg-sheet border border-subtle p-4 space-y-3">
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-          {PIPELINE_STAGES.map((stage, idx) => {
-            const done = idx < currentStage || (isTerminal && idx === 6 && status?.state === "completed");
-            const active = idx === currentStage && !isTerminal;
-            return (
-              <div
-                key={stage.key}
-                className={`rounded-md px-2.5 py-2 border text-xs flex items-center gap-2 ${
-                  active
-                    ? "bg-interactive border-accent-border text-ink-primary"
-                    : done
-                    ? "bg-elevated border-strong text-status-verified-fg"
-                    : "bg-canvas border-subtle text-ink-muted"
-                }`}
-              >
-                <span className="tabular-nums text-xs">0{idx + 1}</span>
-                <span className="truncate font-medium">{stage.label}</span>
-              </div>
-            );
-          })}
-        </div>
-        {status && !isTerminal && (
-          <div
-            role="status"
-            className="text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-subtle tabular-nums"
-          >
-            <span>
-              {status.state === "discovering"
-                ? `Discovering same-origin pages (${status.assets_discovered ?? 0} found so far)…`
-                : status.active_engine
-                ? `Running ${formatEngineName(status.active_engine)} · ${status.assets_discovered ?? 0} page(s) crawled`
-                : `Stage: ${formatScanStatus(status.state)} · ${status.assets_discovered ?? 0} page(s) crawled`}
-            </span>
-            <span className="font-mono text-accent">
-              {status.engines_completed ?? 0}/{Math.max(status.engines_total ?? 0, engines.length)} engines finished
-            </span>
-          </div>
-        )}
-      </section>
+      <ScanPipelineStepper
+        state={status?.state || "queued"}
+        assetsDiscovered={status?.assets_discovered ?? 0}
+        enginesCompleted={status?.engines_completed ?? 0}
+        enginesTotal={enginesTotal}
+        activeEngine={status?.active_engine}
+      />
 
       {!status ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -534,19 +515,29 @@ export default function ScanDetailPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <ScoreGauge score={status.risk_score} formulaVersion={status.formula_version} />
+          <ScoreGauge
+            score={status.risk_score}
+            formulaVersion={status.formula_version}
+            pending={!isTerminal}
+          />
           <CoverageMeter
             coveragePct={effectiveCoveragePct}
             completedApplicable={effectiveCompleted}
             plannedApplicable={effectivePlanned}
+            pending={!isTerminal}
           />
         </div>
       )}
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink-primary">Engine coverage</h2>
+        <div className="lg:col-span-7 rounded-outer panel-machined border border-subtle overflow-hidden">
+          <div className="px-4 py-3.5 sm:px-5 bg-rail border-b border-subtle flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[14px] font-semibold text-ink-primary">Engine coverage</h2>
+              <span className="px-1.5 py-0.5 rounded-tag bg-code border border-subtle font-mono text-[11px] text-ink-muted tabular-nums">
+                {engines.length > 0 ? `${engines.length} dispatched` : "Queue staged"}
+              </span>
+            </div>
             <Link
               href={`/dashboard/scan/${scanId}/engines`}
               className="min-h-[24px] inline-flex items-center text-xs font-medium text-accent hover:underline"
@@ -554,54 +545,85 @@ export default function ScanDetailPage() {
               View 15-engine matrix →
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-            {engines.map((e) => {
-              const engineFindingsCount = findings.filter((f) => f.engine === e.engine).length;
-              return (
-                <div
-                  key={e.id}
-                  className="rounded-md bg-sheet border border-subtle p-3 space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-primary">
-                    <span className="truncate">{formatEngineName(e.engine)}</span>
-                    {renderEngineStateIcon(e.state)}
-                  </div>
-                  <div className="text-xs text-ink-muted tabular-nums font-mono">
-                    v{e.engine_version}{" "}
-                    <span className="font-sans">
-                      · {formatEngineOutcome(e.state, e.state === "completed" ? engineFindingsCount : undefined)}
-                    </span>
-                  </div>
+
+          <div className="p-4 sm:p-5">
+            {engines.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {engines.map((e) => {
+                  const engineFindingsCount = findings.filter((f) => f.engine === e.engine).length;
+                  return (
+                    <div
+                      key={e.id}
+                      className="rounded-inner bg-code/70 border border-subtle p-3 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-primary">
+                        <span className="truncate">{formatEngineName(e.engine)}</span>
+                        {renderEngineStateIcon(e.state)}
+                      </div>
+                      <div className="text-[11.5px] text-ink-muted tabular-nums font-mono">
+                        v{e.engine_version}{" "}
+                        <span className="font-sans">
+                          · {formatEngineOutcome(e.state, e.state === "completed" ? engineFindingsCount : undefined)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+                  <span>Orchestrator dispatch queue</span>
+                  <span className="text-ink-muted">
+                    {isTerminal
+                      ? "No engine jobs recorded for this run."
+                      : "Waiting for route discovery to complete before firing engines."}
+                  </span>
                 </div>
-              );
-            })}
-            {engines.length === 0 && (
-              <div className="col-span-full py-6 text-center text-sm text-ink-muted rounded-lg border border-subtle bg-sheet">
-                Waiting for orchestrator to dispatch engine jobs…
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                  {PENDING_ENGINE_QUEUE_PREVIEW.map((slot) => (
+                    <div
+                      key={slot.key}
+                      className="rounded-inner bg-code/60 border border-subtle px-3 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-ink-secondary truncate">
+                          {slot.label}
+                        </div>
+                        <div className="text-[11px] text-ink-muted truncate">{slot.scope}</div>
+                      </div>
+                      <span
+                        className="w-2 h-2 rounded-full bg-border-strong shrink-0"
+                        title="Queued"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
         </div>
 
         <aside className="lg:col-span-5 space-y-5">
-          <div className="rounded-lg bg-sheet border border-subtle p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-ink-primary tabular-nums">
+          <div className="rounded-outer panel-machined border border-subtle overflow-hidden">
+            <div className="px-4 py-3.5 bg-rail border-b border-subtle flex items-center justify-between gap-2">
+              <h2 className="text-[14px] font-semibold text-ink-primary tabular-nums">
                 Findings detected ({findingsTotal})
               </h2>
               <Link
                 href={`/dashboard/scan/${scanId}/findings`}
                 className="min-h-[24px] inline-flex items-center text-xs font-medium text-accent hover:underline"
               >
-                View all
+                View all →
               </Link>
             </div>
-            <div className="divide-y divide-subtle">
+            <div className="p-4 divide-y divide-subtle">
               {findings.slice(0, 5).map((f) => (
                 <Link
                   key={f.id}
                   href={`/dashboard/findings/${f.id}`}
-                  className="py-2.5 min-h-[44px] sm:min-h-[36px] flex flex-wrap items-center justify-between gap-2 hover:bg-interactive/50 rounded px-1.5 -mx-1.5 transition-colors duration-quick"
+                  className="py-2.5 min-h-[44px] sm:min-h-[36px] flex flex-wrap items-center justify-between gap-2 hover:bg-interactive/50 rounded px-2 -mx-2 transition-colors duration-quick"
                 >
                   <span className="text-sm text-ink-primary truncate min-w-0 flex-1">{f.title}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -611,26 +633,51 @@ export default function ScanDetailPage() {
                 </Link>
               ))}
               {findings.length === 0 && (
-                <div className="py-3 text-xs text-ink-muted">
-                  No findings recorded yet. Check Coverage to verify which checks executed.
+                <div className="py-2 text-xs text-ink-muted leading-relaxed">
+                  No findings recorded yet.{" "}
+                  <Link
+                    href={`/dashboard/scan/${scanId}/coverage`}
+                    className="text-accent hover:underline font-medium"
+                  >
+                    Inspect check coverage
+                  </Link>{" "}
+                  once engines finish.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="rounded-lg bg-sheet border border-subtle p-4 space-y-3">
-            <h2 className="text-sm font-semibold text-ink-primary">Execution telemetry log</h2>
-            <div className="divide-y divide-subtle max-h-60 overflow-y-auto">
+          <div className="rounded-outer panel-machined border border-subtle overflow-hidden">
+            <div className="px-4 py-3.5 bg-rail border-b border-subtle flex items-center justify-between gap-2">
+              <h2 className="text-[14px] font-semibold text-ink-primary">
+                Execution telemetry log
+              </h2>
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                {events.length} {events.length === 1 ? "event" : "events"}
+              </span>
+            </div>
+            <div className="p-4 divide-y divide-subtle max-h-64 overflow-y-auto">
               {events.slice(0, 12).map((ev) => (
-                <div key={ev.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-ink-secondary truncate">{(ev.event_type || "event").replace(/_/g, " ")}</span>
-                  <span className="text-ink-muted shrink-0 tabular-nums whitespace-nowrap">
+                <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${eventDotClass(ev.event_type)}`}
+                      aria-hidden="true"
+                    />
+                    <span className="text-ink-secondary truncate">
+                      {formatTelemetryEventLabel(ev.event_type)}
+                    </span>
+                  </div>
+                  <time
+                    dateTime={ev.created_at}
+                    className="font-mono text-[11px] text-ink-muted shrink-0 tabular-nums whitespace-nowrap"
+                  >
                     {formatDateUtc(ev.created_at)}
-                  </span>
+                  </time>
                 </div>
               ))}
               {events.length === 0 && (
-                <div className="py-3 text-xs text-ink-muted">No events streamed yet.</div>
+                <div className="py-2 text-xs text-ink-muted">No events streamed yet.</div>
               )}
             </div>
           </div>

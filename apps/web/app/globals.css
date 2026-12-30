@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    /* Layer 1: Private Primitive Palette (Warm Graphite Instrument) */
-    --p-graphite-950: #11100E;
-    --p-graphite-900: #171614;
-    --p-graphite-850: #1B1A16;
-    --p-graphite-800: #1D1C19;
-    --p-graphite-750: #21201C;
-    --p-graphite-700: #262420;
-    --p-graphite-650: #2F2C26;
-    --p-graphite-550: #36332D;
+    /* Layer 1: Private Primitive Palette (Precision Obsidian Instrument) */
+    --p-graphite-950: #0C0C0B;
+    --p-graphite-900: #111110;
+    --p-graphite-850: #151413;
+    --p-graphite-800: #171614;
+    --p-graphite-750: #1B1A17;
+    --p-graphite-700: #22201C;
+    --p-graphite-650: #2A2823;
+    --p-graphite-550: #2E2B25;
 
     --p-stone-450: #7C7466;
-    --p-stone-400: #9C968A;
-    --p-stone-350: #A6A094;
-    --p-stone-250: #C5BFB3;
-    --p-ivory-100: #F2EFE9;
+    --p-stone-400: #9E988C;
+    --p-stone-350: #ABA598;
+    --p-stone-250: #CBC5B8;
+    --p-ivory-100: #F4F2EC;
 
-    --p-amber-500: #E2944B;
-    --p-amber-400: #EAA462;
-    --p-amber-350: #F0AD6B;
-    --p-amber-300: #F2B066;
+    --p-amber-500: #E5984C;
+    --p-amber-400: #EDA863;
+    --p-amber-350: #F2B270;
+    --p-amber-300: #F4B673;
 
     --p-coral-350: #FF948E;
     --p-coral-500: #E8655E;
@@ -31,19 +31,19 @@
     --p-gold-500: #D9B236;
     --p-blue-350: #89B9FA;
     --p-blue-500: #60A5FA;
-    --p-teal-350: #6AD2BA;
+    --p-teal-350: #5FD4B8;
     --p-teal-500: #4AB89E;
 
     /* Layer 2: Semantic Surface, Border, Text, Action & Status Tokens */
     --surface-canvas: var(--p-graphite-900);
-    --surface-rail: var(--p-graphite-800);
+    --surface-rail: var(--p-graphite-850);
     --surface-sheet: var(--p-graphite-750);
     --surface-elevated: var(--p-graphite-700);
     --surface-interactive: var(--p-graphite-650);
     --surface-code: var(--p-graphite-950);
     --surface-code-head: var(--p-graphite-850);
-    --surface-glass: rgba(33, 32, 28, 0.8);
-    --glass-highlight: rgba(242, 239, 233, 0.08);
+    --surface-glass: var(--p-graphite-750);
+    --glass-highlight: rgba(244, 242, 236, 0.055);
 
     --border-subtle: var(--p-graphite-550);
     --border-strong: var(--p-stone-450);
@@ -316,10 +316,29 @@
 }
 
 .glass-instrument {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-grounded);
+  background-color: var(--surface-sheet);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 28px -12px rgba(0, 0, 0, 0.55);
+}
+
+.panel-machined {
+  background-color: var(--surface-sheet);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+@keyframes stage-pulse-ring {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.35);
+  }
+}
+
+.stage-active-pulse {
+  animation: stage-pulse-ring 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-transparency: reduce) {

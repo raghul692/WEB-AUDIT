@@ -96,7 +96,7 @@ export default function ScanScopedFindingsPage() {
         </div>
       )}
 
-      <div className="rounded-inner border border-subtle bg-sheet overflow-x-auto">
+      <div className="rounded-outer panel-machined border border-subtle overflow-x-auto">
         {loading && !hasLoadedOnce ? (
           <DirectorySkeleton />
         ) : findings.length === 0 ? (
@@ -107,7 +107,7 @@ export default function ScanScopedFindingsPage() {
           />
         ) : (
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-            <thead className="bg-elevated border-b border-subtle text-ink-muted">
+            <thead className="bg-rail border-b border-subtle text-ink-muted">
               <tr>
                 <th className="py-2.5 px-4 font-medium">Finding</th>
                 <th className="py-2.5 px-4 font-medium">Source</th>

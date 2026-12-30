@@ -211,7 +211,7 @@ export default function ScanComparisonPage() {
         </div>
       )}
 
-      <div className="rounded-lg bg-sheet border border-subtle p-5 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto] items-end gap-3">
+      <div className="rounded-outer panel-machined border border-subtle p-5 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto] items-end gap-3">
         <div className="space-y-1.5">
           <label htmlFor="baseline-scan" className="block text-xs font-medium text-ink-secondary">
             Run A (Baseline)

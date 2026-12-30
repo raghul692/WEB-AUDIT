@@ -43,7 +43,7 @@ export function ActiveScanMonitor({
   return (
     <section
       aria-label="Live Scan Pipeline"
-      className="rounded-inner bg-sheet border border-accent-border p-4 sm:p-5 space-y-3.5"
+      className="rounded-outer panel-machined border border-accent-border p-4 sm:p-5 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">

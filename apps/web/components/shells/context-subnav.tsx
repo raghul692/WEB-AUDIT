@@ -34,7 +34,7 @@ export function ContextSubnav({
     <div className="relative border-b border-subtle">
       <nav
         aria-label={ariaLabel}
-        className="flex items-center gap-5 overflow-x-auto pr-8 [scrollbar-width:thin]"
+        className="flex items-center gap-1.5 overflow-x-auto pr-8 [scrollbar-width:thin]"
       >
         {items.map((item) => {
           const isActive = item.exact
@@ -46,15 +46,23 @@ export function ContextSubnav({
               ref={isActive ? activeTabRef : undefined}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`min-h-[44px] sm:min-h-[40px] py-2.5 text-[13.5px] whitespace-nowrap border-b-2 transition-colors duration-quick inline-flex items-center gap-1.5 shrink-0 ${
+              className={`relative min-h-[44px] sm:min-h-[38px] px-2.5 py-2 text-[13px] whitespace-nowrap border-b-2 transition-colors duration-quick inline-flex items-center gap-1.5 shrink-0 ${
                 isActive
-                  ? "text-ink-primary font-semibold border-focus"
-                  : "text-ink-secondary border-transparent hover:text-ink-primary"
+                  ? "text-ink-primary font-semibold border-action"
+                  : "text-ink-muted border-transparent hover:text-ink-primary"
               }`}
             >
               <span>{item.label}</span>
               {item.badge !== undefined && (
-                <span className="text-[12px] text-ink-muted tabular-nums">({item.badge})</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-tag text-[11px] tabular-nums leading-none ${
+                    isActive
+                      ? "bg-elevated text-ink-primary"
+                      : "bg-rail text-ink-muted"
+                  }`}
+                >
+                  {item.badge}
+                </span>
               )}
             </Link>
           );
