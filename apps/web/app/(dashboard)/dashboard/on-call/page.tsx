@@ -198,7 +198,7 @@ export default function MobileOnCallIncidentTriagePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {scan ? (
-          <section className="rounded-lg bg-sheet border border-subtle p-5 space-y-4">
+          <section className="rounded-outer panel-machined border border-subtle p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="text-sm font-medium text-accent flex items-center gap-2">
                 <span className="font-mono">{scan.id.slice(0, 8)}</span>
@@ -256,7 +256,7 @@ export default function MobileOnCallIncidentTriagePage() {
         )}
 
         {finding ? (
-          <section className="rounded-lg bg-elevated border border-strong p-5 space-y-4">
+          <section className="rounded-outer panel-machined border border-strong p-5 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <SeverityBadge severity={finding.severity} />
               <VerificationBadge verification={finding.verification} />

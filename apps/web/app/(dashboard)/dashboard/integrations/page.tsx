@@ -501,81 +501,105 @@ export default function DashboardIntegrationsPage() {
         )}
 
         {connectModal === "db" && (
-          <form onSubmit={handleAddDb} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="db-target-select" className="block text-sm font-medium text-ink-secondary">
-                Target
-              </label>
-              <select
-                id="db-target-select"
-                value={selectedTarget}
-                onChange={(e) => setSelectedTarget(e.target.value)}
-                className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-md bg-code border border-strong text-sm font-mono text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+          targets.length === 0 ? (
+            <div className="space-y-3 text-sm text-ink-secondary">
+              <p>Register at least one project target before attaching a read-only database catalog.</p>
+              <Link
+                href="/dashboard/targets"
+                className="h-9 px-3.5 rounded-control bg-action text-action-ink text-xs font-semibold inline-flex items-center hover:bg-action-hover"
               >
-                {targets.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.domain}
-                  </option>
-                ))}
-              </select>
+                Open Targets →
+              </Link>
             </div>
-            <Input
-              label="Read-only replica host"
-              required
-              placeholder="ro-db.yourcompany.com"
-              value={dbHost}
-              onChange={(e) => setDbHost(e.target.value)}
-              className="font-mono"
-            />
-            <Input
-              label="Database name"
-              required
-              placeholder="checkout_prod"
-              value={dbName}
-              onChange={(e) => setDbName(e.target.value)}
-              className="font-mono"
-            />
-            <Button type="submit" loading={busy} className="w-full">
-              Save DB Connector
-            </Button>
-          </form>
+          ) : (
+            <form onSubmit={handleAddDb} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="db-target-select" className="block text-sm font-medium text-ink-secondary">
+                  Target
+                </label>
+                <select
+                  id="db-target-select"
+                  value={selectedTarget}
+                  onChange={(e) => setSelectedTarget(e.target.value)}
+                  className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-md bg-code border border-strong text-sm font-mono text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                >
+                  {targets.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.domain}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Input
+                label="Read-only replica host"
+                required
+                placeholder="ro-db.yourcompany.com"
+                value={dbHost}
+                onChange={(e) => setDbHost(e.target.value)}
+                className="font-mono"
+              />
+              <Input
+                label="Database name"
+                required
+                placeholder="checkout_prod"
+                value={dbName}
+                onChange={(e) => setDbName(e.target.value)}
+                className="font-mono"
+              />
+              <Button type="submit" loading={busy} className="w-full">
+                Save DB Connector
+              </Button>
+            </form>
+          )
         )}
 
         {connectModal === "openapi" && (
-          <form onSubmit={handleUploadOpenApi} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="openapi-target-select" className="block text-sm font-medium text-ink-secondary">
-                Target
-              </label>
-              <select
-                id="openapi-target-select"
-                value={selectedTarget}
-                onChange={(e) => setSelectedTarget(e.target.value)}
-                className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-md bg-code border border-strong text-sm font-mono text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+          targets.length === 0 ? (
+            <div className="space-y-3 text-sm text-ink-secondary">
+              <p>Register at least one project target before attaching an OpenAPI specification.</p>
+              <Link
+                href="/dashboard/targets"
+                className="h-9 px-3.5 rounded-control bg-action text-action-ink text-xs font-semibold inline-flex items-center hover:bg-action-hover"
               >
-                {targets.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.domain}
-                  </option>
-                ))}
-              </select>
+                Open Targets →
+              </Link>
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="openapi-json-input" className="block text-sm font-medium text-ink-secondary">
-                OpenAPI JSON
-              </label>
-              <textarea
-                id="openapi-json-input"
-                rows={5}
-                value={openApiText}
-                onChange={(e) => setOpenApiText(e.target.value)}
-                className="w-full p-3 rounded-md bg-code border border-strong font-mono text-xs text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
-              />
-            </div>
-            <Button type="submit" loading={busy} className="w-full">
-              Attach OpenAPI Spec
-            </Button>
-          </form>
+          ) : (
+            <form onSubmit={handleUploadOpenApi} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="openapi-target-select" className="block text-sm font-medium text-ink-secondary">
+                  Target
+                </label>
+                <select
+                  id="openapi-target-select"
+                  value={selectedTarget}
+                  onChange={(e) => setSelectedTarget(e.target.value)}
+                  className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-md bg-code border border-strong text-sm font-mono text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                >
+                  {targets.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.domain}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="openapi-json-input" className="block text-sm font-medium text-ink-secondary">
+                  OpenAPI JSON
+                </label>
+                <textarea
+                  id="openapi-json-input"
+                  rows={5}
+                  value={openApiText}
+                  onChange={(e) => setOpenApiText(e.target.value)}
+                  className="w-full p-3 rounded-md bg-code border border-strong font-mono text-xs text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                />
+              </div>
+              <Button type="submit" loading={busy} className="w-full">
+                Attach OpenAPI Spec
+              </Button>
+            </form>
+          )
         )}
       </Modal>
     </div>

@@ -306,10 +306,10 @@ export function AppShell({ children }: AppShellProps) {
           href={item.href}
           aria-current={active ? "page" : undefined}
           onClick={() => setMobileOpen(false)}
-          className={`min-h-[44px] lg:min-h-[34px] px-2.5 rounded-[6px] border-l-2 flex items-center gap-2.5 text-[13.5px] transition-colors duration-quick ${
+          className={`min-h-[44px] lg:min-h-[32px] px-2.5 rounded-[6px] border-l-2 flex items-center gap-2.5 text-[13px] transition-colors duration-quick ${
             active
-              ? "bg-interactive border-focus text-ink-primary font-semibold"
-              : "border-transparent text-ink-secondary hover:bg-elevated hover:text-ink-primary"
+              ? "bg-elevated border-action text-ink-primary font-semibold"
+              : "border-transparent text-ink-secondary hover:bg-elevated/70 hover:text-ink-primary"
           }`}
         >
           <Icon className="w-4 h-4 shrink-0" strokeWidth={1.65} aria-hidden="true" />
@@ -374,16 +374,20 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Navigation Groups */}
         <nav
-          className="flex-1 overflow-y-auto space-y-4 pr-0.5 py-1"
+          className="sidebar-scroll flex-1 overflow-y-auto space-y-3.5 pr-1 py-1"
           aria-label="Workspace navigation"
         >
           <div className="space-y-0.5">
-            <div className="section-label px-2.5 pb-1">Core</div>
+            <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-[0.05em] uppercase text-ink-muted">
+              Core
+            </div>
             {renderNavList(CORE_NAV)}
           </div>
 
           <div className="space-y-0.5">
-            <div className="section-label px-2.5 pb-1">Workspace</div>
+            <div className="px-2.5 pb-1 text-[11px] font-semibold tracking-[0.05em] uppercase text-ink-muted">
+              Workspace
+            </div>
             {renderNavList(WORKSPACE_NAV)}
           </div>
 
@@ -393,7 +397,7 @@ export function AppShell({ children }: AppShellProps) {
               aria-expanded={advancedOpen}
               aria-controls={advancedPanelId}
               onClick={() => setAdvancedOpen((prev) => !prev)}
-              className="w-full min-h-[44px] lg:min-h-[30px] px-2.5 rounded-[6px] flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted hover:text-ink-primary hover:bg-elevated transition-colors duration-quick"
+              className="w-full min-h-[44px] lg:min-h-[28px] px-2.5 rounded-[6px] flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.05em] text-ink-muted hover:text-ink-primary hover:bg-elevated/70 transition-colors duration-quick"
             >
               <span>Advanced</span>
               {advancedOpen ? (

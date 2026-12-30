@@ -237,7 +237,7 @@ export default function AnalyticsPage() {
         <TableRowsSkeleton rows={4} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <section className="lg:col-span-7 rounded-inner bg-sheet border border-subtle p-5 space-y-4">
+          <section className="lg:col-span-7 rounded-outer panel-machined border border-subtle p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-ink-primary">

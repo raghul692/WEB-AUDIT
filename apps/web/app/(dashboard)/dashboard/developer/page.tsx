@@ -124,13 +124,14 @@ export default function DeveloperApiKeysPage() {
       const secret = res.secret || res.api_key || res.key || "";
       const prefixOnly = res.key_prefix || (secret ? secret.slice(0, 10) : "wa_key");
 
+      const effectiveScopes = selectedScopes.length > 0 ? selectedScopes : ["read", "scan"];
       // Commit Step 1 result immediately by prepending prefix-only record before Step 2 secret reveal
       setKeys((prev) => [
         {
           id: res.id || `key_${Date.now()}`,
           name: res.name || label,
           key_prefix: prefixOnly,
-          scopes: ["read", "scan"],
+          scopes: effectiveScopes,
           created_at: new Date().toISOString(),
           expires_at: res.expires_at,
         },
@@ -217,10 +218,10 @@ export default function DeveloperApiKeysPage() {
       {loading ? (
         <TableRowsSkeleton rows={4} />
       ) : (
-        <div className="rounded-lg border border-subtle bg-sheet overflow-x-auto">
+        <div className="rounded-outer panel-machined border border-subtle overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-left">
             <thead>
-              <tr className="border-b border-subtle text-xs font-medium text-ink-muted">
+              <tr className="bg-rail border-b border-subtle text-xs font-medium text-ink-muted">
                 <th className="py-2.5 px-4">Key name &amp; prefix</th>
                 <th className="py-2.5 px-4">Scopes</th>
                 <th className="py-2.5 px-4 text-right">Created (UTC)</th>

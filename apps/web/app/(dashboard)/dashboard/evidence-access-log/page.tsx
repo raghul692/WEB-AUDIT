@@ -129,10 +129,10 @@ export default function EvidenceAccessLogPage() {
           description="Events are logged automatically whenever a user views raw evidence artifacts or downloads a frozen PDF report."
         />
       ) : (
-        <div className="rounded-inner bg-sheet border border-subtle overflow-x-auto">
+        <div className="rounded-outer panel-machined border border-subtle overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-subtle text-ink-muted">
+              <tr className="bg-rail border-b border-subtle text-ink-muted">
                 <th className="py-2.5 px-4 font-medium">Timestamp (UTC)</th>
                 <th className="py-2.5 px-4 font-medium">Actor</th>
                 <th className="py-2.5 px-4 font-medium">Action</th>

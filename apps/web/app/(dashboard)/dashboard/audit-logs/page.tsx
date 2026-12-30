@@ -167,10 +167,10 @@ export default function WorkspaceAuditLogPage() {
           description="Domain verifications, scope updates, and PDF exports appear in this append-only ledger."
         />
       ) : (
-        <div className="rounded-lg border border-subtle bg-sheet overflow-x-auto">
+        <div className="rounded-outer panel-machined border border-subtle overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-left">
             <thead>
-              <tr className="border-b border-subtle text-xs font-medium text-ink-muted">
+              <tr className="bg-rail border-b border-subtle text-xs font-medium text-ink-muted">
                 <th className="py-2.5 px-4">Timestamp (UTC)</th>
                 <th className="py-2.5 px-4">Action</th>
                 <th className="py-2.5 px-4">Resource</th>

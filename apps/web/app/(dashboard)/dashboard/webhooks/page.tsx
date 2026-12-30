@@ -268,14 +268,14 @@ export default function WebhooksDeliveryHistoryPage() {
         <TableRowsSkeleton rows={4} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 rounded-lg border border-subtle bg-sheet overflow-x-auto">
-            <div className="px-4 py-3 border-b border-subtle flex items-center justify-between gap-2">
-              <h2 className="text-base font-medium text-ink-primary">Registered Endpoints</h2>
+          <div className="lg:col-span-7 rounded-outer panel-machined border border-subtle overflow-x-auto">
+            <div className="px-4 py-3 bg-rail border-b border-subtle flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-ink-primary">Registered Endpoints</h2>
               <span className="text-xs font-medium text-status-verified-fg">SSRF Policy Enforced</span>
             </div>
             <table className="w-full min-w-max border-collapse text-left">
               <thead>
-                <tr className="border-b border-subtle text-xs font-medium text-ink-muted">
+                <tr className="bg-rail/60 border-b border-subtle text-xs font-medium text-ink-muted">
                   <th className="py-2.5 px-4">Endpoint URL</th>
                   <th className="py-2.5 px-4">Events</th>
                   <th className="py-2.5 px-4">State</th>
@@ -355,7 +355,7 @@ export default function WebhooksDeliveryHistoryPage() {
             </table>
           </div>
 
-          <aside className="lg:col-span-5 rounded-lg bg-elevated border border-subtle p-5 space-y-3">
+          <aside className="lg:col-span-5 rounded-outer panel-machined border border-subtle p-5 space-y-3">
             <div className="flex items-center justify-between pb-2.5 border-b border-subtle">
               <h2 className="text-base font-medium text-ink-primary">Delivery &amp; Retry Log</h2>
               <span className="text-xs text-ink-muted tabular-nums">5-attempt backoff</span>
