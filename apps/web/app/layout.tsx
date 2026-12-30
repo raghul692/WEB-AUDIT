@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { APPEARANCE_BOOTSTRAP_SCRIPT } from "@/features/settings/appearance-engine";
 import "./globals.css";
 
 const bricolage = localFont({
@@ -76,8 +77,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`dark h-full ${bricolage.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} ${notoTamil.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-canvas text-ink-primary font-sans antialiased selection:bg-accent-soft selection:text-ink-primary">
         {children}
       </body>

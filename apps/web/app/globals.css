@@ -110,6 +110,83 @@
     --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  html[data-theme="light"] {
+    color-scheme: light;
+    --surface-canvas: #faf9f6;
+    --surface-rail: #f3f1ec;
+    --surface-sheet: #ffffff;
+    --surface-elevated: #f6f4ef;
+    --surface-interactive: #ece9e1;
+    --surface-code: #f5f3ee;
+    --surface-code-head: #ebe8e0;
+    --surface-glass: #ffffff;
+    --glass-highlight: rgba(24, 23, 21, 0.04);
+
+    --border-subtle: #e2dfd7;
+    --border-strong: #b7b0a2;
+    --border-focus: #b8681c;
+
+    --text-primary: #181715;
+    --text-secondary: #433f38;
+    --text-muted: #5c564d;
+    --text-placeholder: #7a7367;
+
+    --action-primary: #b8681c;
+    --action-primary-hover: #9e5614;
+    --action-primary-ink: #ffffff;
+    --accent-text: #9e5614;
+    --accent-soft: rgba(184, 104, 28, 0.12);
+    --accent-border: rgba(184, 104, 28, 0.36);
+
+    --status-critical-fg: #b42318;
+    --status-critical-bg: rgba(180, 35, 24, 0.08);
+    --status-critical-border: rgba(180, 35, 24, 0.32);
+
+    --status-verified-fg: #0e7459;
+    --status-verified-bg: rgba(14, 116, 89, 0.09);
+    --status-verified-border: rgba(14, 116, 89, 0.32);
+
+    --status-high-fg: #9e5614;
+    --status-high-bg: rgba(184, 104, 28, 0.1);
+    --status-high-border: rgba(184, 104, 28, 0.34);
+
+    --status-medium-fg: #8c6607;
+    --status-medium-bg: rgba(140, 102, 7, 0.1);
+    --status-medium-border: rgba(140, 102, 7, 0.34);
+  }
+
+  html[data-contrast="high"] {
+    --border-subtle: #7c7466;
+    --border-strong: #cbc5b8;
+    --text-secondary: #f4f2ec;
+    --text-muted: #e0dbd0;
+  }
+
+  html[data-theme="light"][data-contrast="high"] {
+    --border-subtle: #6b655a;
+    --border-strong: #2b2924;
+    --text-primary: #0b0b0a;
+    --text-secondary: #1e1c18;
+    --text-muted: #2f2c26;
+  }
+
+  html[data-font-scale="sm"] {
+    font-size: 13px;
+  }
+
+  html[data-font-scale="md"] {
+    font-size: 14px;
+  }
+
+  html[data-font-scale="lg"] {
+    font-size: 16px;
+  }
+
+  html[data-focus-ring="enhanced"] :focus-visible {
+    outline: 3px solid var(--border-focus);
+    outline-offset: 3px;
+  }
+
   * {
     border-color: var(--border-subtle);
   }
@@ -313,6 +390,18 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after,
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 .glass-instrument {

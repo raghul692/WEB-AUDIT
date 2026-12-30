@@ -64,6 +64,9 @@ async function proxyRequest(
     for (const cookie of setCookies) {
       respHeaders.append("set-cookie", cookie);
     }
+    if (!respHeaders.has("cache-control")) {
+      respHeaders.set("Cache-Control", "no-store, private");
+    }
 
     const data = await upstream.arrayBuffer();
     return new NextResponse(data, {
