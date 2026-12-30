@@ -3,12 +3,54 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, CheckCircle2, KeyRound, MailCheck } from "lucide-react";
 import { ApiError, apiJson } from "@/lib/api-client";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordStrengthMeter } from "@/components/ui/password-strength";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 
 type RecoveryState = "request" | "sent" | "reset" | "completed" | "expired";
+
+const RECOVERY_STAGES = [
+  { id: "request", num: "01", label: "Request" },
+  { id: "sent", num: "02", label: "Dispatch" },
+  { id: "reset", num: "03", label: "Set password" },
+] as const;
+
+function activeStageIndex(step: RecoveryState): number {
+  if (step === "request") return 0;
+  if (step === "sent") return 1;
+  return 2;
+}
+
+function RecoveryStageBar({ step }: { readonly step: RecoveryState }) {
+  const activeIdx = activeStageIndex(step);
+  return (
+    <nav aria-label="Recovery progress" className="grid grid-cols-3 gap-1.5">
+      {RECOVERY_STAGES.map((stage, idx) => {
+        const done = step === "completed" || idx < activeIdx;
+        const current = idx === activeIdx && step !== "completed";
+        return (
+          <div
+            key={stage.id}
+            className={`px-2.5 py-1.5 rounded-[6px] border text-[11px] font-medium flex items-center gap-1.5 tabular-nums ${
+              done
+                ? "bg-status-verified-bg border-status-verified-border text-status-verified-fg"
+                : current
+                  ? "bg-accent-soft border-accent-border text-accent"
+                  : "bg-code border-subtle text-ink-muted"
+            }`}
+          >
+            <span className="font-mono">{stage.num}</span>
+            <span className="truncate">{stage.label}</span>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
 
 function ForgotPasswordContent() {
   const router = useRouter();
@@ -135,49 +177,26 @@ function ForgotPasswordContent() {
   }
 
   return (
-    <AuthSplitShell
-      previewTitle="Recovery Handshake"
-      previewBadge="Single-Use · 15m TTL"
-      previewContent={
-        <div className="rounded-[6px] bg-code border border-subtle p-3.5 text-[12.5px] text-ink-secondary space-y-1.5">
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Token lifetime</span>
-            <span className="text-ink-primary tabular-nums">15 minutes</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Session policy</span>
-            <span className="text-ink-primary">Revoke all sessions on reset</span>
-          </div>
-          <div className="pt-1 border-t border-subtle text-ink-secondary text-[12px]">
-            {step === "completed"
-              ? "Password updated and prior sessions revoked."
-              : step === "reset"
-                ? "Enter a new password to consume your single-use token."
-                : step === "expired"
-                  ? "Link was rejected, expired, or previously consumed."
-                  : step === "sent"
-                    ? "Non-enumerating dispatch completed."
-                    : "Single-use hashed recovery tokens expire after 15 minutes."}
-          </div>
-        </div>
-      }
-    >
+    <AuthSplitShell statusBadge="Single-use token · 15m TTL">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/login"
-          className="text-[13px] text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center"
+          className="text-[13px] text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5"
         >
-          Back to sign in
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Back to sign in</span>
         </Link>
       </div>
+
+      <RecoveryStageBar step={step} />
 
       {step === "request" && (
         <form onSubmit={handleRequest} className="space-y-4">
           <div>
-            <h1 className="text-[22px] font-semibold text-ink-primary tracking-[-0.025em]">
+            <h1 className="font-display text-[23px] font-semibold text-ink-primary tracking-[-0.025em]">
               Reset your password
             </h1>
-            <p className="text-[14px] text-ink-secondary mt-1">
+            <p className="text-[13.5px] text-ink-secondary mt-1">
               Enter your work email and we will dispatch a single-use recovery link valid for 15 minutes.
             </p>
           </div>
@@ -192,22 +211,26 @@ function ForgotPasswordContent() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@yourcompany.com"
           />
-          <Button type="submit" className="w-full" loading={submitting}>
-            Send recovery link
+          <Button type="submit" className="w-full h-10" loading={submitting}>
+            <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Send recovery link</span>
           </Button>
-          <p className="text-[12.5px] text-ink-muted">
-            Enterprise SSO users must reset credentials via their identity provider.
+          <p className="text-[12px] text-ink-muted leading-relaxed">
+            Enterprise Google SSO users manage credentials directly through their identity provider.
           </p>
         </form>
       )}
 
       {step === "sent" && (
         <div className="space-y-4" role="status" aria-live="polite">
-          <div className="section-label text-status-verified-fg">Request received</div>
-          <h1 className="text-[22px] font-semibold text-ink-primary">Check your inbox</h1>
-          <p className="text-[14px] text-ink-secondary leading-relaxed">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-verified-fg">
+            <MailCheck className="w-4 h-4" aria-hidden="true" />
+            <span>Request received</span>
+          </div>
+          <h1 className="font-display text-[22px] font-semibold text-ink-primary">Check your inbox</h1>
+          <p className="text-[13.5px] text-ink-secondary leading-relaxed">
             {sentMessage} Recovery links expire in{" "}
-            <span className="font-semibold text-ink-primary tabular-nums">15:00</span>.
+            <span className="font-mono font-semibold text-ink-primary tabular-nums">15:00</span>.
           </p>
           <Button variant="outline" className="w-full" onClick={handleStartOver}>
             Use a different email
@@ -218,9 +241,11 @@ function ForgotPasswordContent() {
       {step === "reset" && (
         <form onSubmit={handleReset} className="space-y-4">
           <div>
-            <h1 className="text-[22px] font-semibold text-ink-primary">Set a new password</h1>
-            <p className="text-[14px] text-ink-secondary mt-1">
-              Choose a strong passphrase (12+ characters recommended). All existing active sessions will be revoked.
+            <h1 className="font-display text-[22px] font-semibold text-ink-primary">
+              Set a new password
+            </h1>
+            <p className="text-[13.5px] text-ink-secondary mt-1">
+              All existing active sessions are revoked immediately upon completion.
             </p>
           </div>
           <input
@@ -233,16 +258,18 @@ function ForgotPasswordContent() {
             aria-hidden="true"
             className="sr-only"
           />
-          <Input
-            id="recovery-new-password"
-            name="new_password"
-            label="New password"
-            type="password"
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            hint="Min 8 chars (12+ recommended) · Upper + lower · Number or symbol"
-          />
+          <div className="space-y-2">
+            <Input
+              id="recovery-new-password"
+              name="new_password"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <PasswordStrengthMeter password={newPassword} />
+          </div>
           <Input
             id="recovery-confirm-password"
             name="confirm_password"
@@ -253,7 +280,7 @@ function ForgotPasswordContent() {
             error={err}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
-          <Button type="submit" className="w-full" loading={submitting}>
+          <Button type="submit" className="w-full h-10" loading={submitting}>
             Update password
           </Button>
         </form>
@@ -261,14 +288,17 @@ function ForgotPasswordContent() {
 
       {step === "completed" && (
         <div className="space-y-4" role="status" aria-live="polite">
-          <div className="section-label text-status-verified-fg">Password updated</div>
-          <h1 className="text-[22px] font-semibold text-ink-primary">You can sign in now</h1>
-          <p className="text-[14px] text-ink-secondary">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-verified-fg">
+            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            <span>Password updated</span>
+          </div>
+          <h1 className="font-display text-[22px] font-semibold text-ink-primary">You can sign in now</h1>
+          <p className="text-[13.5px] text-ink-secondary">
             Your password has been changed and all prior sessions were revoked for security.
           </p>
           <Link
             href="/login"
-            className="w-full h-9 min-h-[44px] sm:min-h-[36px] rounded-[6px] bg-action text-action-ink text-[13.5px] font-semibold flex items-center justify-center hover:bg-action-hover transition-colors duration-quick"
+            className="w-full h-10 min-h-[44px] sm:min-h-[38px] rounded-[6px] bg-action text-action-ink text-[13.5px] font-semibold flex items-center justify-center hover:bg-action-hover transition-colors duration-quick"
           >
             Sign in with new password
           </Link>
@@ -278,8 +308,10 @@ function ForgotPasswordContent() {
       {step === "expired" && (
         <div className="space-y-4">
           <div className="section-label text-status-critical-fg">Token expired or invalid</div>
-          <h1 className="text-[22px] font-semibold text-ink-primary">Recovery link is no longer valid</h1>
-          <p className="text-[14px] text-ink-secondary">
+          <h1 className="font-display text-[22px] font-semibold text-ink-primary">
+            Recovery link is no longer valid
+          </h1>
+          <p className="text-[13.5px] text-ink-secondary">
             {err || "Single-use recovery tokens expire after 15 minutes or immediately after use."}
           </p>
           <Button className="w-full" onClick={handleStartOver}>
@@ -293,24 +325,7 @@ function ForgotPasswordContent() {
 
 export default function ForgotPasswordPage() {
   return (
-    <Suspense
-      fallback={
-        <AuthSplitShell
-          previewTitle="Recovery Handshake"
-          previewBadge="Single-Use · 15m TTL"
-          previewContent={
-            <div className="rounded-[6px] bg-code border border-subtle p-3.5 text-[12.5px] text-ink-secondary">
-              Loading password recovery…
-            </div>
-          }
-        >
-          <div className="space-y-3" role="status" aria-live="polite">
-            <div className="section-label text-accent">Recovery</div>
-            <h1 className="text-[22px] font-semibold text-ink-primary">Loading recovery form</h1>
-          </div>
-        </AuthSplitShell>
-      }
-    >
+    <Suspense fallback={<AuthCardSkeleton />}>
       <ForgotPasswordContent />
     </Suspense>
   );

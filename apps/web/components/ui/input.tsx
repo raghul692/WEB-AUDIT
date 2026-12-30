@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { AlertCircle } from "lucide-react";
+import React, { useState } from "react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface InputProps extends Readonly<React.InputHTMLAttributes<HTMLInputElement>> {
@@ -9,15 +9,37 @@ export interface InputProps extends Readonly<React.InputHTMLAttributes<HTMLInput
   error?: string;
   hint?: string;
   leftAdornment?: React.ReactNode;
+  rightAdornment?: React.ReactNode;
+  enablePasswordToggle?: boolean;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, hint, leftAdornment, id, disabled, ...props }, ref) => {
+  (
+    {
+      className,
+      label,
+      error,
+      hint,
+      leftAdornment,
+      rightAdornment,
+      enablePasswordToggle,
+      type,
+      id,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
     const generatedId = React.useId();
     const inputId = id || generatedId;
     const hintId = hint ? `${inputId}-hint` : undefined;
     const errorId = error ? `${inputId}-error` : undefined;
     const describedBy = errorId || hintId || props["aria-describedby"];
+
+    const isPassword = type === "password";
+    const showToggle = Boolean(isPassword && (enablePasswordToggle ?? true));
+    const [revealed, setRevealed] = useState(false);
+    const effectiveType = showToggle && revealed ? "text" : type;
 
     return (
       <div className="space-y-1.5 w-full">
@@ -41,6 +63,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
+            type={effectiveType}
             disabled={disabled}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
@@ -50,6 +73,25 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             )}
             {...props}
           />
+          {showToggle && (
+            <button
+              type="button"
+              onClick={() => setRevealed((prev) => !prev)}
+              aria-label={revealed ? "Hide password" : "Show password"}
+              aria-pressed={revealed}
+              disabled={disabled}
+              className="pr-3 pl-1.5 min-h-[44px] sm:min-h-[34px] inline-flex items-center justify-center text-ink-muted hover:text-ink-primary transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus rounded-r-[5px]"
+            >
+              {revealed ? (
+                <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          )}
+          {rightAdornment && (
+            <div className="pr-3 text-ink-muted flex items-center shrink-0">{rightAdornment}</div>
+          )}
         </div>
         {error ? (
           <p

@@ -10,7 +10,8 @@ import { getStoredWorkspaceId, setStoredWorkspaceId } from "@/lib/auth";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 
 interface WorkspaceRecord {
   id: string;
@@ -28,6 +29,8 @@ export default function WorkspacesDirectoryPage() {
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadWorkspaces = useCallback(async () => {
@@ -42,6 +45,8 @@ export default function WorkspacesDirectoryPage() {
       setWorkspaces(items);
       const currentStored = getStoredWorkspaceId() || meRes?.workspace_id || items[0]?.id || "";
       setSelectedId(currentStored);
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load workspaces.");
     } finally {
@@ -64,27 +69,39 @@ export default function WorkspacesDirectoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary px-4 sm:px-8 py-10">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-subtle">
-          <Link href="/" className="inline-flex items-center gap-2.5 text-ink-primary font-semibold">
-            <BrandMark size={26} />
-            <span>Website Audit</span>
+    <div className="min-h-screen bg-canvas hero-blueprint-grid text-ink-primary flex flex-col">
+      <header className="sticky top-0 z-20 h-14 px-4 sm:px-8 glass-instrument border-b border-subtle flex items-center justify-between gap-4">
+        <Link href="/" className="inline-flex items-center gap-2.5 text-ink-primary font-display font-semibold">
+          <BrandMark size={24} />
+          <span>Website Audit</span>
+        </Link>
+        <div className="flex items-center gap-3 text-xs">
+          <Link href="/trust" className="text-ink-secondary hover:text-ink-primary transition-colors duration-quick">
+            Trust Center
           </Link>
-          <Link href="/dashboard" className="text-xs text-accent hover:underline">
+          <Link href="/dashboard" prefetch={false} className="text-accent hover:underline">
             Return to Overview →
           </Link>
-        </header>
-
-        <div>
-          <span className="section-label">Multi-Workspace Directory</span>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            Select a workspace
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Each workspace enforces strict tenant isolation, scoped RBAC roles, and independent target verification proofs.
-          </p>
         </div>
+      </header>
+
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-8 py-10 space-y-6">
+        <PageHeader
+          title="Select a workspace"
+          badge={`${workspaces.length} isolated`}
+          subtitle="Each workspace enforces PostgreSQL FORCE ROW LEVEL SECURITY, scoped RBAC roles, and independent domain verification proofs."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadWorkspaces}
+          actions={
+            <Link
+              href="/onboarding"
+              className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick"
+            >
+              New workspace
+            </Link>
+          }
+        />
 
         {error && (
           <div
@@ -102,8 +119,8 @@ export default function WorkspacesDirectoryPage() {
           </div>
         )}
 
-        {loading ? (
-          <TableRowsSkeleton rows={3} />
+        {loading && !hasLoadedOnce ? (
+          <DirectorySkeleton />
         ) : workspaces.length === 0 ? (
           <EmptyState
             icon={Building2}
@@ -177,7 +194,7 @@ export default function WorkspacesDirectoryPage() {
             })}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

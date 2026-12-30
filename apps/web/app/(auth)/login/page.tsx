@@ -3,14 +3,16 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Globe } from "lucide-react";
+import { Globe, Lock } from "lucide-react";
 import { apiRequest, parseErrorResponse } from "@/lib/api-client";
 import { purgeLegacyStoredToken } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { loginSchema } from "@/lib/validators";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
+import { AuthModeSwitcher } from "@/components/shells/auth-mode-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 import { GoogleSignInButton } from "@/components/google-signin-button";
 
 function LoginFormContent() {
@@ -68,10 +70,14 @@ function LoginFormContent() {
 
   return (
     <AuthSplitShell>
+      <AuthModeSwitcher active="login" quickUrl={quickUrl} returnTo={returnTo} />
+
       <div>
-        <h1 className="text-[22px] font-semibold text-ink-primary tracking-[-0.025em]">Sign in</h1>
-        <p className="mt-1.5 text-[14px] text-ink-secondary">
-          Access your verified domains, active scans, and audit reports.
+        <h1 className="font-display text-[24px] font-semibold text-ink-primary tracking-[-0.025em]">
+          Sign in to workspace
+        </h1>
+        <p className="mt-1 text-[13.5px] text-ink-secondary">
+          Access verified targets, active audit runs, and frozen reports.
         </p>
       </div>
 
@@ -84,6 +90,14 @@ function LoginFormContent() {
           </span>
         </div>
       )}
+
+      <GoogleSignInButton quickUrl={quickUrl} label="Continue with Google" />
+
+      <div className="flex items-center gap-3 text-[12px] text-ink-muted">
+        <span className="flex-1 h-px bg-subtle" />
+        <span>or continue with email</span>
+        <span className="flex-1 h-px bg-subtle" />
+      </div>
 
       {error && (
         <div
@@ -131,35 +145,18 @@ function LoginFormContent() {
           />
         </div>
 
-        <Button type="submit" loading={loading} className="w-full">
-          Sign in
+        <Button type="submit" loading={loading} className="w-full h-10">
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Sign in</span>
         </Button>
       </form>
-
-      <div className="flex items-center gap-3 text-[12.5px] text-ink-muted">
-        <span className="flex-1 h-px bg-subtle" />
-        <span>or</span>
-        <span className="flex-1 h-px bg-subtle" />
-      </div>
-
-      <GoogleSignInButton quickUrl={quickUrl} label="Continue with Google" />
-
-      <p className="text-[13px] text-ink-secondary text-center">
-        New to Website Audit?{" "}
-        <Link
-          href={quickUrl ? `/register?quick_url=${encodeURIComponent(quickUrl)}` : "/register"}
-          className="text-accent font-medium hover:underline underline-offset-4"
-        >
-          Create workspace
-        </Link>
-      </p>
     </AuthSplitShell>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+    <Suspense fallback={<AuthCardSkeleton />}>
       <LoginFormContent />
     </Suspense>
   );

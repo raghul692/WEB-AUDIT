@@ -3,10 +3,11 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Clock, MailWarning } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, MailWarning } from "lucide-react";
 import { ApiError, apiJson } from "@/lib/api-client";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
 import { Button } from "@/components/ui/button";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 
 type VerifyState = "pending" | "checking" | "verified" | "already_verified" | "expired";
 
@@ -96,44 +97,23 @@ function VerifyEmailContent() {
   }
 
   return (
-    <AuthSplitShell
-      previewTitle="Verification Handshake"
-      previewBadge="Single-Use · 24h TTL"
-      previewContent={
-        <div className="rounded-control bg-code border border-subtle p-3.5 text-xs text-ink-secondary space-y-1.5">
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Token lifetime</span>
-            <span className="text-ink-primary tabular-nums">24 hours</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Replay guard</span>
-            <span className="text-ink-primary">Single-use hashed token</span>
-          </div>
-          <div className="pt-1 border-t border-subtle text-ink-secondary">
-            {state === "verified" || state === "already_verified"
-              ? "Email ownership confirmed on this account."
-              : state === "checking"
-                ? "Validating token against backend auth service…"
-                : state === "expired"
-                  ? "Link was rejected, expired, or previously consumed."
-                  : "Open the verification link from your inbox to complete setup."}
-          </div>
-        </div>
-      }
-    >
+    <AuthSplitShell statusBadge="Verification Handshake · 24h TTL">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/login"
-          className="text-xs text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center"
+          className="text-xs text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5"
         >
-          ← Sign in
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Sign in</span>
         </Link>
       </div>
 
       {state === "checking" && (
         <div className="space-y-3" role="status" aria-live="polite">
-          <div className="section-label text-accent">Verifying token</div>
-          <h1 className="text-xl font-semibold text-ink-primary">Validating verification link</h1>
+          <div className="w-28 h-1.5 rounded-full skeleton-bar" aria-hidden="true" />
+          <h1 className="font-display text-xl font-semibold text-ink-primary">
+            Validating verification link
+          </h1>
           <p className="text-sm text-ink-secondary">
             Checking your single-use verification token and binding your confirmed email to your account.
           </p>
@@ -238,24 +218,7 @@ function VerifyEmailContent() {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense
-      fallback={
-        <AuthSplitShell
-          previewTitle="Verification Handshake"
-          previewBadge="Single-Use · 24h TTL"
-          previewContent={
-            <div className="rounded-control bg-code border border-subtle p-3.5 text-xs text-ink-secondary">
-              Loading verification status…
-            </div>
-          }
-        >
-          <div className="space-y-3" role="status" aria-live="polite">
-            <div className="section-label text-accent">Verifying token</div>
-            <h1 className="text-xl font-semibold text-ink-primary">Loading verification page</h1>
-          </div>
-        </AuthSplitShell>
-      }
-    >
+    <Suspense fallback={<AuthCardSkeleton />}>
       <VerifyEmailContent />
     </Suspense>
   );

@@ -3,11 +3,12 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { purgeLegacyStoredToken, setStoredWorkspaceId } from "@/lib/auth";
+import { AuthSplitShell } from "@/components/shells/auth-split-shell";
 import { Button } from "@/components/ui/button";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 
 function GoogleCallbackContent() {
   const searchParams = useSearchParams();
@@ -48,39 +49,47 @@ function GoogleCallbackContent() {
   }, [searchParams]);
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
-      <div className="w-full max-w-[420px] rounded-[10px] bg-sheet border border-subtle shadow-grounded p-7 text-center space-y-4">
-        <div className="flex justify-center">
-          <BrandMark size={28} />
-        </div>
-        {error ? (
-          <>
-            <div className="w-10 h-10 rounded-[8px] bg-status-critical-bg border border-status-critical-border text-status-critical-fg flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <h1 className="text-[18px] font-semibold text-ink-primary">Google Sign-In Failed</h1>
+    <AuthSplitShell statusBadge="Google OAuth · BFF Exchange">
+      {error ? (
+        <div className="space-y-4 text-center py-2">
+          <div className="w-11 h-11 rounded-[8px] bg-status-critical-bg border border-status-critical-border text-status-critical-fg flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-display text-[20px] font-semibold text-ink-primary">
+              Google Sign-In Failed
+            </h1>
             <p className="text-[13.5px] text-ink-secondary">{error}</p>
-            <Link href="/login" className="inline-block">
-              <Button variant="outline">Return to Sign In</Button>
-            </Link>
-          </>
-        ) : (
-          <>
-            <div className="w-40 h-1.5 rounded-full skeleton-bar mx-auto" aria-hidden="true" />
-            <h1 className="text-[18px] font-semibold text-ink-primary">Completing Google Sign-In</h1>
+          </div>
+          <Link href="/login" className="block">
+            <Button variant="outline" className="w-full">
+              Return to Sign In
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-4 text-center py-4" role="status" aria-live="polite">
+          <div className="w-11 h-11 rounded-[8px] bg-status-verified-bg border border-status-verified-border text-status-verified-fg flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="w-40 h-1.5 rounded-full skeleton-bar mx-auto" aria-hidden="true" />
+          <div className="space-y-1">
+            <h1 className="font-display text-[20px] font-semibold text-ink-primary">
+              Completing Google Sign-In
+            </h1>
             <p className="text-[13.5px] text-ink-secondary">
-              Binding workspace session and verifying token…
+              Exchanging OAuth authorization code for an HttpOnly workspace session…
             </p>
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        </div>
+      )}
+    </AuthSplitShell>
   );
 }
 
 export default function GoogleCallbackPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+    <Suspense fallback={<AuthCardSkeleton />}>
       <GoogleCallbackContent />
     </Suspense>
   );

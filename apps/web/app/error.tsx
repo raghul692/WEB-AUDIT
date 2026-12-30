@@ -13,18 +13,27 @@ export default function GlobalErrorPage({
   reset: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col">
-      <header className="h-14 px-6 border-b border-subtle flex items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-2.5 text-[14px] font-semibold">
+    <div className="min-h-screen bg-canvas hero-blueprint-grid text-ink-primary flex flex-col">
+      <header className="h-14 px-6 glass-instrument border-b border-subtle flex items-center justify-between">
+        <Link href="/" className="inline-flex items-center gap-2.5 text-[14px] font-display font-semibold">
           <BrandMark size={24} />
           <span>Website Audit</span>
         </Link>
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center min-h-[32px] text-[13.5px] text-ink-secondary hover:text-ink-primary"
-        >
-          Overview →
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="inline-flex items-center min-h-[32px] text-[13px] text-ink-secondary hover:text-ink-primary"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/dashboard"
+            prefetch={false}
+            className="inline-flex items-center min-h-[32px] text-[13.5px] text-accent hover:underline"
+          >
+            Overview →
+          </Link>
+        </div>
       </header>
       <main className="flex-1 flex items-center justify-center p-6">
         <ErrorBoundaryPanel

@@ -1,113 +1,97 @@
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2, FileLock2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 
 export interface AuthSplitShellProps {
   readonly children: React.ReactNode;
+  readonly maxWidth?: "compact" | "wide";
+  readonly statusBadge?: string;
+  /** Deprecated split-aside props retained only for backwards compatibility during cleanup. */
   readonly previewTitle?: string;
   readonly previewBadge?: string;
   readonly previewContent?: React.ReactNode;
 }
 
-const CAPABILITY_PROOF = [
-  {
-    icon: ShieldCheck,
-    title: "Bounded, non-destructive checks",
-    detail: "Every audit honors explicit rate ceilings, path scope rules, and verified domain ownership for deep inspection.",
-  },
-  {
-    icon: FileLock2,
-    title: "Redacted evidence by default",
-    detail: "Cookies, authorization headers, and sensitive tokens are masked before artifacts are stored or exported.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Honest coverage separation",
-    detail: "Unrun or blocked checks stay marked Not tested and are never folded into a passing posture score.",
-  },
-];
+const FOOTER_LINKS = [
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/trust", label: "Trust Center" },
+  { href: "/trust/security", label: "Security" },
+] as const;
 
 export function AuthSplitShell({
   children,
-  previewBadge = "Deterministic engine",
-  previewContent,
+  maxWidth = "compact",
+  statusBadge,
 }: AuthSplitShellProps) {
+  const cardWidthClass = maxWidth === "wide" ? "max-w-[520px]" : "max-w-[440px]";
+
   return (
-    <div className="min-h-[100dvh] bg-canvas text-ink-primary grid grid-cols-1 lg:grid-cols-[46fr_54fr]">
-      <main className="px-5 py-6 sm:px-12 sm:py-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-subtle">
+    <div className="min-h-[100dvh] bg-canvas hero-blueprint-grid text-ink-primary flex flex-col justify-between relative overflow-x-clip">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(226,148,75,0.07),transparent_70%)]"
+      />
+
+      <header className="relative z-20 sticky top-0 h-14 px-4 sm:px-8 glass-instrument border-b border-subtle flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 min-h-[36px] text-[14.5px] font-semibold text-ink-primary w-fit rounded-[6px]"
+          className="inline-flex items-center gap-2.5 min-h-[36px] text-[14.5px] font-display font-semibold tracking-[-0.02em] text-ink-primary rounded-[6px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <BrandMark size={24} />
           <span>Website Audit</span>
         </Link>
 
-        <div className="w-full max-w-[400px] mx-auto my-8 space-y-5">{children}</div>
-
-        <div className="flex flex-wrap items-center gap-3 text-[12.5px] text-ink-muted">
-          <Link href="/terms" className="min-h-[28px] inline-flex items-center hover:text-ink-primary transition-colors duration-quick">
-            Terms
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/privacy" className="min-h-[28px] inline-flex items-center hover:text-ink-primary transition-colors duration-quick">
-            Privacy
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/trust" className="min-h-[28px] inline-flex items-center hover:text-ink-primary transition-colors duration-quick">
+        <nav aria-label="External resources" className="flex items-center gap-1.5 sm:gap-2 text-[12.5px]">
+          <Link
+            href="/trust"
+            className="min-h-[34px] px-2.5 rounded-control text-ink-secondary hover:text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick whitespace-nowrap"
+          >
             Trust Center
           </Link>
-        </div>
-      </main>
+          <Link
+            href="/trust/security"
+            className="hidden sm:inline-flex min-h-[34px] px-2.5 rounded-control text-ink-secondary hover:text-ink-primary hover:bg-interactive items-center transition-colors duration-quick whitespace-nowrap"
+          >
+            Security
+          </Link>
+        </nav>
+      </header>
 
-      <aside
-        aria-label="Platform capabilities overview"
-        className="hidden lg:flex bg-rail p-12 items-center justify-center"
-      >
-        <div className="w-full max-w-[500px] space-y-7">
-          <div className="space-y-2.5">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-accent-soft border border-accent-border text-[11.5px] font-medium text-accent">
-              {previewBadge}
-            </span>
-            <h2 className="text-[24px] font-semibold text-ink-primary tracking-[-0.02em] leading-tight">
-              Audit web applications with reproducible proof, not guesswork.
-            </h2>
-            <p className="text-[14px] text-ink-secondary leading-relaxed">
-              Every scan records what ran, what was skipped, and the exact redacted headers and
-              configurations behind each finding.
-            </p>
-          </div>
-
-          {previewContent || (
-            <div className="space-y-4 border-t border-subtle pt-6">
-              {CAPABILITY_PROOF.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.title} className="flex items-start gap-3">
-                    <span className="w-8 h-8 rounded-[6px] bg-sheet border border-subtle flex items-center justify-center text-accent shrink-0 mt-0.5">
-                      <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold text-ink-primary">
-                        {item.title}
-                      </div>
-                      <p className="text-[13px] text-ink-secondary mt-0.5 leading-relaxed">
-                        {item.detail}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-12">
+        <section
+          data-testid="auth-stage-card"
+          className={`glass-instrument w-full ${cardWidthClass} rounded-outer shadow-grounded p-6 sm:p-8 space-y-5`}
+        >
+          {statusBadge && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-tag bg-elevated border border-subtle text-[11px] font-medium text-ink-secondary">
+              <ShieldCheck className="w-3.5 h-3.5 text-status-verified-fg shrink-0" aria-hidden="true" />
+              <span>{statusBadge}</span>
             </div>
           )}
+          {children}
+        </section>
+      </main>
 
-          <div className="rounded-[8px] bg-code border border-subtle px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
-            <span className="text-ink-secondary">Sample report format</span>
-            <span className="font-mono text-ink-muted">Posture Index · Check Coverage · SHA-256</span>
-          </div>
+      <footer className="relative z-10 border-t border-subtle bg-rail/60 px-4 sm:px-8 py-4">
+        <div className="max-w-[1040px] mx-auto flex flex-wrap items-center justify-between gap-3 text-[12px] text-ink-muted">
+          <nav aria-label="Legal and trust links" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {FOOTER_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="min-h-[28px] inline-flex items-center hover:text-ink-primary transition-colors duration-quick"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <span className="font-mono text-[11px] text-ink-muted">
+            HttpOnly cookie sessions · SSRF-isolated verification
+          </span>
         </div>
-      </aside>
+      </footer>
     </div>
   );
 }

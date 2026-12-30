@@ -2,12 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Check, Copy, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Copy, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { copyTextSafe } from "@/lib/clipboard";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 
 interface MeMfaInfo {
   id: string;
@@ -147,36 +148,19 @@ export default function MfaSetupPage() {
     setTimeout(() => setCopiedCodes("idle"), 2000);
   }
 
+  if (loading) {
+    return <AuthCardSkeleton />;
+  }
+
   return (
-    <AuthSplitShell
-      previewTitle="Two-Factor Security"
-      previewBadge="RFC 6238 TOTP"
-      previewContent={
-        <div className="rounded-control bg-code border border-subtle p-3.5 text-xs text-ink-secondary space-y-2">
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Authenticator standard</span>
-            <span className="text-ink-primary">RFC 6238 (30s window)</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Secret custody</span>
-            <span className="text-ink-primary">Encrypted at rest</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Recovery codes</span>
-            <span className="text-ink-primary">8 single-use hashed codes</span>
-          </div>
-          <div className="pt-1.5 border-t border-subtle text-status-verified-fg">
-            Status: {loading ? "Checking…" : me?.mfa_enabled ? "Enabled on account" : "Not enrolled"}
-          </div>
-        </div>
-      }
-    >
+    <AuthSplitShell maxWidth="wide" statusBadge="RFC 6238 · 30s TOTP">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/dashboard/account"
-          className="text-xs text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center"
+          className="text-xs text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5"
         >
-          ← Account Security
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Account Security</span>
         </Link>
         {me && (
           <span
@@ -216,9 +200,7 @@ export default function MfaSetupPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="py-8 text-sm text-ink-muted">Loading MFA status…</div>
-      ) : recoveryCodes ? (
+      {recoveryCodes ? (
         <div className="space-y-4">
           <div className="section-label text-status-verified-fg">Single-Use Recovery Codes</div>
           <div>
@@ -311,7 +293,7 @@ export default function MfaSetupPage() {
             value={totpCode}
             onChange={(e) => setTotpCode(e.target.value)}
             placeholder="123456"
-            className="font-mono"
+            className="font-mono tracking-[0.25em]"
             maxLength={6}
             inputMode="numeric"
             required

@@ -74,7 +74,7 @@ export default function PrivacyPage() {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-7 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-10 items-start">
         <aside
           aria-label="Privacy and DPA sections"
-          className="lg:sticky lg:top-24 rounded-inner border border-subtle bg-rail p-3 space-y-1"
+          className="lg:sticky lg:top-24 glass-instrument rounded-inner p-3 space-y-1"
         >
           <div className="section-label px-2.5 py-1.5 border-b border-subtle mb-1">Contents</div>
           {SECTIONS.map((s) => (

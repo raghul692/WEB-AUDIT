@@ -3,11 +3,13 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { clearStoredAuth, setStoredWorkspaceId } from "@/lib/auth";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 
 type InviteState = "accept" | "mismatch" | "expired";
@@ -68,43 +70,22 @@ function AcceptInvitationContent() {
   }
 
   return (
-    <AuthSplitShell
-      previewTitle="Scoped RBAC Permissions"
-      previewBadge="Email-Bound Token"
-      previewContent={
-        <div className="rounded-control bg-code border border-subtle p-3.5 text-xs text-ink-secondary space-y-2">
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Scans</span>
-            <span className="text-ink-primary">Launch &amp; compare runs</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Findings</span>
-            <span className="text-ink-primary">Triage, verify &amp; retest</span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-ink-muted">Reports</span>
-            <span className="text-ink-primary">Export &amp; share snapshots</span>
-          </div>
-        </div>
-      }
-    >
+    <AuthSplitShell statusBadge="Email-bound RBAC invite">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/login"
-          className="text-xs text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center"
+          className="text-xs text-ink-secondary hover:text-ink-primary min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5"
         >
-          ← Sign in
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Sign in</span>
         </Link>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-ink-muted uppercase tracking-wider">UI Preview State</span>
-          <Tabs
+        <Tabs
             ariaLabel="UI Preview State for invitation"
             idPrefix="invite-preview"
             options={INVITE_TABS}
             value={view}
             onChange={setView}
           />
-        </div>
       </div>
 
       {view === "accept" && (
@@ -174,7 +155,7 @@ function AcceptInvitationContent() {
 
 export default function AcceptInvitationPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+    <Suspense fallback={<AuthCardSkeleton />}>
       <AcceptInvitationContent />
     </Suspense>
   );

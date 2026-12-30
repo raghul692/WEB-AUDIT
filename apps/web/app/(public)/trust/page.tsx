@@ -118,7 +118,7 @@ export default function TrustCenterPage() {
                 <Link
                   key={doc.href}
                   href={doc.href}
-                  className="block rounded-inner border border-subtle bg-rail p-4 hover:bg-sheet hover:border-strong transition-colors duration-quick space-y-1.5"
+                  className="glass-instrument block rounded-inner p-4 hover:bg-sheet hover:border-strong transition-colors duration-quick space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[14.5px] font-semibold text-ink-primary">

@@ -65,16 +65,16 @@ export function PublicShell({ children }: PublicShellProps) {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col">
-      <header className="sticky top-0 z-40 h-16 bg-canvas/95 border-b border-subtle">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-7 h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 shrink-0">
+    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col overflow-x-clip">
+      <header className="sticky top-0 z-40 h-16 glass-instrument border-b border-subtle">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-7 h-full flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileOpen}
-              className="md:hidden h-11 w-11 rounded-control border border-strong flex items-center justify-center text-ink-primary hover:bg-interactive transition-colors duration-quick"
+              className="md:hidden h-11 w-11 shrink-0 rounded-control border border-strong flex items-center justify-center text-ink-primary hover:bg-interactive transition-colors duration-quick"
             >
               {mobileOpen ? (
                 <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -84,10 +84,10 @@ export function PublicShell({ children }: PublicShellProps) {
             </button>
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 min-h-[36px] text-[15px] font-display font-semibold tracking-[-0.02em] text-ink-primary rounded-control"
+              className="inline-flex items-center gap-2 sm:gap-2.5 min-h-[36px] min-w-0 text-[13.5px] sm:text-[15px] font-display font-semibold tracking-[-0.02em] text-ink-primary rounded-control"
             >
-              <BrandMark size={26} />
-              <span className="whitespace-nowrap">Website Audit</span>
+              <BrandMark size={24} />
+              <span className="truncate">Website Audit</span>
             </Link>
           </div>
 
@@ -129,7 +129,7 @@ export function PublicShell({ children }: PublicShellProps) {
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex items-center justify-center h-9 min-h-[44px] sm:min-h-[36px] px-4 rounded-control bg-action text-action-ink text-[13.5px] font-semibold hover:bg-action-hover active:scale-[0.98] transition-all duration-quick whitespace-nowrap"
+                  className="inline-flex items-center justify-center h-9 min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-4 rounded-control bg-action text-action-ink text-[12.5px] sm:text-[13.5px] font-semibold hover:bg-action-hover active:scale-[0.98] transition-all duration-quick whitespace-nowrap"
                 >
                   Start free audit
                 </Link>

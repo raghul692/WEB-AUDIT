@@ -3,34 +3,19 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Globe } from "lucide-react";
+import { Globe, ShieldPlus } from "lucide-react";
 import { apiRequest, parseErrorResponse } from "@/lib/api-client";
 import { purgeLegacyStoredToken } from "@/lib/auth";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { registerSchema } from "@/lib/validators";
 import { AuthSplitShell } from "@/components/shells/auth-split-shell";
+import { AuthModeSwitcher } from "@/components/shells/auth-mode-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordStrengthMeter } from "@/components/ui/password-strength";
+import { AuthCardSkeleton } from "@/components/ui/skeleton";
 import { GoogleSignInButton } from "@/components/google-signin-button";
-
-const ONBOARDING_STEPS = [
-  {
-    num: "01",
-    title: "Verify domain ownership",
-    desc: "Confirm control via DNS TXT record before any deep active scan runs.",
-  },
-  {
-    num: "02",
-    title: "Run non-destructive checks",
-    desc: "Inspect TLS, headers, cookies, and public routes with bounded rate limits.",
-  },
-  {
-    num: "03",
-    title: "Share redacted proof",
-    desc: "Export frozen PDF snapshots or share read-only links with your team.",
-  },
-] as const;
 
 function RegisterFormContent() {
   const searchParams = useSearchParams();
@@ -59,7 +44,6 @@ function RegisterFormContent() {
 
   useEffect(() => {
     if (!email && !workspaceName && !workspaceSlug) return;
-    // Password is intentionally excluded (and stripped by saveDraft).
     saveDraft("register", { email, workspaceName, workspaceSlug });
   }, [email, workspaceName, workspaceSlug]);
 
@@ -133,31 +117,15 @@ function RegisterFormContent() {
   }
 
   return (
-    <AuthSplitShell
-      previewTitle="Workspace Setup"
-      previewBadge="Tenant RLS Isolated"
-      previewContent={
-        <div className="divide-y divide-subtle">
-          {ONBOARDING_STEPS.map((step) => (
-            <div key={step.num} className="py-3 first:pt-0 last:pb-0 flex items-start gap-3">
-              <span className="text-[12px] font-semibold text-accent pt-0.5 tabular-nums">
-                {step.num}
-              </span>
-              <div>
-                <div className="text-[13.5px] font-semibold text-ink-primary">{step.title}</div>
-                <p className="text-[12.5px] text-ink-secondary mt-0.5 leading-relaxed">{step.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      }
-    >
+    <AuthSplitShell>
+      <AuthModeSwitcher active="register" quickUrl={quickUrl} returnTo={returnTo} />
+
       <div>
-        <h1 className="text-[22px] font-semibold text-ink-primary tracking-[-0.025em]">
+        <h1 className="font-display text-[24px] font-semibold text-ink-primary tracking-[-0.025em]">
           Create workspace
         </h1>
-        <p className="mt-1.5 text-[14px] text-ink-secondary">
-          Start auditing your verified domains with reproducible evidence.
+        <p className="mt-1 text-[13.5px] text-ink-secondary">
+          Provision an isolated tenant for bounded web security and quality audits.
         </p>
       </div>
 
@@ -171,6 +139,14 @@ function RegisterFormContent() {
         </div>
       )}
 
+      <GoogleSignInButton quickUrl={quickUrl} label="Sign up with Google" />
+
+      <div className="flex items-center gap-3 text-[12px] text-ink-muted">
+        <span className="flex-1 h-px bg-subtle" />
+        <span>or provision with email</span>
+        <span className="flex-1 h-px bg-subtle" />
+      </div>
+
       {error && (
         <div
           className="rounded-[6px] bg-status-critical-bg border border-status-critical-border px-3 py-2 text-[13px] text-status-critical-fg"
@@ -180,34 +156,37 @@ function RegisterFormContent() {
         </div>
       )}
 
-      <form onSubmit={handleRegister} className="space-y-3" noValidate>
-        <Input
-          id="reg-ws-name"
-          name="workspace_name"
-          label="Workspace name"
-          type="text"
-          autoComplete="organization"
-          value={workspaceName}
-          error={fieldErrors.workspace_name}
-          onChange={(e) => autoSlug(e.target.value)}
-          placeholder="Your workspace name"
-        />
-        <Input
-          id="reg-ws-slug"
-          name="workspace_slug"
-          label="Workspace slug"
-          type="text"
-          autoComplete="off"
-          value={workspaceSlug}
-          error={fieldErrors.workspace_slug}
-          onChange={(e) => {
-            const val = e.target.value.toLowerCase();
-            setWorkspaceSlug(val);
-            setSlugEdited(val.length > 0);
-          }}
-          placeholder="your-workspace-slug"
-          className="font-mono"
-        />
+      <form onSubmit={handleRegister} className="space-y-3.5" noValidate>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input
+            id="reg-ws-name"
+            name="workspace_name"
+            label="Workspace name"
+            type="text"
+            autoComplete="organization"
+            value={workspaceName}
+            error={fieldErrors.workspace_name}
+            onChange={(e) => autoSlug(e.target.value)}
+            placeholder="Core WebOps"
+          />
+          <Input
+            id="reg-ws-slug"
+            name="workspace_slug"
+            label="Workspace slug"
+            type="text"
+            autoComplete="off"
+            value={workspaceSlug}
+            error={fieldErrors.workspace_slug}
+            onChange={(e) => {
+              const val = e.target.value.toLowerCase();
+              setWorkspaceSlug(val);
+              setSlugEdited(val.length > 0);
+            }}
+            placeholder="core-webops"
+            className="font-mono"
+          />
+        </div>
+
         <Input
           id="reg-email"
           name="email"
@@ -219,46 +198,46 @@ function RegisterFormContent() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@yourcompany.com"
         />
-        <Input
-          id="reg-password"
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          error={fieldErrors.password}
-          hint="Minimum 8 characters"
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <Button type="submit" loading={loading} className="w-full">
-          Create workspace
+
+        <div className="space-y-2">
+          <Input
+            id="reg-password"
+            name="password"
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            error={fieldErrors.password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Minimum 8 characters"
+          />
+          <PasswordStrengthMeter password={password} />
+        </div>
+
+        <Button type="submit" loading={loading} className="w-full h-10">
+          <ShieldPlus className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Create workspace</span>
         </Button>
+
+        <p className="text-[11.5px] text-ink-muted leading-relaxed text-center pt-0.5">
+          By creating a workspace you agree to the{" "}
+          <Link href="/terms" className="text-ink-secondary hover:text-accent underline underline-offset-2">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-ink-secondary hover:text-accent underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
-
-      <div className="flex items-center gap-3 text-[12.5px] text-ink-muted">
-        <span className="flex-1 h-px bg-subtle" />
-        <span>or</span>
-        <span className="flex-1 h-px bg-subtle" />
-      </div>
-
-      <GoogleSignInButton quickUrl={quickUrl} label="Sign up with Google" />
-
-      <p className="text-[13px] text-ink-secondary text-center">
-        Already have a workspace?{" "}
-        <Link
-          href={quickUrl ? `/login?quick_url=${encodeURIComponent(quickUrl)}` : "/login"}
-          className="text-accent font-medium hover:underline underline-offset-4"
-        >
-          Sign in
-        </Link>
-      </p>
     </AuthSplitShell>
   );
 }
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
+    <Suspense fallback={<AuthCardSkeleton />}>
       <RegisterFormContent />
     </Suspense>
   );

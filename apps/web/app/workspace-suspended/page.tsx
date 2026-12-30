@@ -23,17 +23,25 @@ export default function WorkspaceSuspendedPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-lg rounded-inner bg-sheet border border-subtle border-t-2 border-t-status-medium-fg p-7 space-y-5 shadow-grounded">
-        <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 text-sm font-semibold">
-            <BrandMark size={22} />
-            <span>Website Audit</span>
+    <div className="min-h-screen bg-canvas hero-blueprint-grid text-ink-primary flex flex-col justify-between">
+      <header className="h-14 px-4 sm:px-8 glass-instrument border-b border-subtle flex items-center justify-between gap-4">
+        <Link href="/" className="inline-flex items-center gap-2.5 text-sm font-display font-semibold">
+          <BrandMark size={24} />
+          <span>Website Audit</span>
+        </Link>
+        <Link href="/workspaces" className="text-xs text-accent hover:underline">
+          Switch workspace →
+        </Link>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="glass-instrument w-full max-w-lg rounded-outer border-t-2 border-t-status-medium-fg p-7 space-y-5 shadow-grounded">
+          <div className="flex items-center justify-between gap-2">
+            <span className="section-label text-ink-muted">Tenant Status Gate</span>
+            <span className="px-2 py-0.5 rounded-tag bg-status-medium-bg border border-status-medium-border text-xs font-medium text-status-medium-fg">
+              Workspace suspended
+            </span>
           </div>
-          <span className="px-2 py-0.5 rounded-tag bg-status-medium-bg border border-status-medium-border text-xs font-medium text-status-medium-fg">
-            Workspace suspended
-          </span>
-        </div>
 
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-status-medium-fg">
@@ -71,6 +79,7 @@ export default function WorkspaceSuspendedPage() {
           </Link>
           <Link
             href="/dashboard/settings/deletion"
+            prefetch={false}
             className="h-9 px-3.5 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center"
           >
             Deletion &amp; export status
@@ -83,6 +92,7 @@ export default function WorkspaceSuspendedPage() {
           </Link>
         </div>
       </div>
+      </main>
     </div>
   );
 }

@@ -51,9 +51,16 @@ export function GoogleSignInButton({
       <button
         type="button"
         disabled={loading}
+        aria-busy={loading || undefined}
         onClick={handleGoogleClick}
-        className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-[6px] bg-transparent border border-strong hover:bg-interactive text-[13.5px] font-medium text-ink-primary flex items-center justify-center gap-2 transition-colors duration-quick disabled:opacity-50 disabled:cursor-not-allowed"
+        className="relative overflow-hidden w-full h-10 min-h-[44px] sm:min-h-[38px] px-3.5 rounded-[6px] bg-elevated/80 border border-strong hover:bg-interactive text-[13.5px] font-medium text-ink-primary flex items-center justify-center gap-2.5 transition-colors duration-quick focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 disabled:cursor-not-allowed"
       >
+        {loading && (
+          <span
+            aria-hidden="true"
+            className="skeleton-bar absolute inset-x-0 bottom-0 h-[2px] bg-accent opacity-75"
+          />
+        )}
         <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"

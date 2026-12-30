@@ -130,40 +130,46 @@ export default function WorkspaceOnboardingPage() {
 
   return (
     <AuthSplitShell
-      previewTitle="Website Audit"
-      previewBadge={createdWorkspaceId ? "Workspace provisioned" : "Draft manifest"}
-      previewContent={
-        <div className="space-y-2.5">
-          <div className="section-label">Workspace manifest preview</div>
-          <div className="rounded-[6px] bg-code border border-subtle p-3.5 text-[12.5px] text-ink-secondary space-y-2">
-            <div className="flex justify-between gap-2">
-              <span className="text-ink-muted">Name</span>
-              <span className="text-ink-primary">{wsName || "Not set"}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-ink-muted">Slug</span>
-              <span className="font-mono text-ink-primary">{wsSlug || "—"}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-ink-muted">Residency</span>
-              <span className="text-status-verified-fg">{region}</span>
-            </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-ink-muted">Preset</span>
-              <span className="text-accent capitalize">{intent}</span>
-            </div>
-          </div>
-        </div>
-      }
+      maxWidth="wide"
+      statusBadge={createdWorkspaceId ? "Workspace provisioned" : `Step 0${step} of 03`}
     >
-      <div className="flex items-center justify-between text-[12.5px] text-ink-muted tabular-nums">
-        <span className="section-label">Step 0{step} of 03</span>
-        <Link
-          href="/dashboard"
-          className="text-accent hover:underline underline-offset-4 min-h-[32px] inline-flex items-center"
-        >
-          Skip to console
-        </Link>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between text-[12.5px] text-ink-muted tabular-nums">
+          <span className="section-label">Workspace Onboarding</span>
+          <Link
+            href="/dashboard"
+            prefetch={false}
+            className="text-accent hover:underline underline-offset-4 min-h-[32px] inline-flex items-center"
+          >
+            Skip to console
+          </Link>
+        </div>
+
+        <nav aria-label="Onboarding progress" className="grid grid-cols-3 gap-1.5">
+          {[
+            { n: 1, label: "Intent" },
+            { n: 2, label: "Workspace" },
+            { n: 3, label: "First Project" },
+          ].map((item) => {
+            const done = step > item.n;
+            const current = step === item.n;
+            return (
+              <div
+                key={item.n}
+                className={`px-2.5 py-1.5 rounded-[6px] border text-[11px] font-medium flex items-center gap-1.5 tabular-nums ${
+                  done
+                    ? "bg-status-verified-bg border-status-verified-border text-status-verified-fg"
+                    : current
+                      ? "bg-accent-soft border-accent-border text-accent"
+                      : "bg-code border-subtle text-ink-muted"
+                }`}
+              >
+                <span className="font-mono">0{item.n}</span>
+                <span className="truncate">{item.label}</span>
+              </div>
+            );
+          })}
+        </nav>
       </div>
 
       {error && (
@@ -315,6 +321,22 @@ export default function WorkspaceOnboardingPage() {
             onChange={(e) => setProjectName(e.target.value)}
             placeholder="Primary Web Platform"
           />
+
+          <div className="rounded-[6px] bg-code border border-subtle p-3 text-[12px] text-ink-secondary space-y-1.5">
+            <div className="flex justify-between gap-2">
+              <span className="text-ink-muted">Tenant</span>
+              <span className="text-ink-primary font-medium truncate">
+                {wsName || "Workspace"} (<span className="font-mono">{wsSlug || "slug"}</span>)
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-ink-muted">Residency &amp; Preset</span>
+              <span className="text-status-verified-fg">
+                {region} · <span className="capitalize text-accent">{intent}</span>
+              </span>
+            </div>
+          </div>
+
           <div className="flex gap-2.5">
             <Button
               variant="outline"
