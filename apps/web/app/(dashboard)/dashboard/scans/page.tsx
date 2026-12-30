@@ -1,11 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Play } from "lucide-react";
+import { Play, Search } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
-import { formatDateUtc, formatScanStatus, normalizeList, pluralize } from "@/lib/api-utils";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { formatDateShort, formatDateUtc, formatScanStatus, normalizeList, pluralize } from "@/lib/api-utils";
+import { ActiveScanMonitor } from "@/features/dashboard-overview/components/active-scan-monitor";
+import type { ScanStatusSnapshot } from "@/features/dashboard-overview/types";
+import { Button } from "@/components/ui/button";
+import { ScanStageRailAsset } from "@/components/ui/instrument-assets";
+import { MetricStrip } from "@/components/ui/metric-strip";
+import { PageHeader } from "@/components/ui/page-header";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import {
   AppliedFilterChips,
@@ -19,12 +25,17 @@ import {
 interface ScanRunItem {
   id: string;
   target_id: string;
-  mode?: string | null;
+  mode: string;
   state: string;
   coverage_pct: number | null;
   risk_score: number | null;
-  formula_version: string;
+  formula_version?: string;
   created_at: string;
+}
+
+interface TargetItem {
+  id: string;
+  domain: string;
 }
 
 type StatusFilter = "all" | "running" | "completed" | "partial" | "failed";
@@ -68,45 +79,101 @@ function matchesFilter(scan: ScanRunItem, filter: StatusFilter): boolean {
   return FAILED_STATES.has(scan.state);
 }
 
+function average(nums: readonly number[]): number | null {
+  if (nums.length === 0) return null;
+  return nums.reduce((a, b) => a + b, 0) / nums.length;
+}
+
 export default function ScansHistoryPage() {
   const [scans, setScans] = useState<ScanRunItem[]>([]);
+  const [targets, setTargets] = useState<TargetItem[]>([]);
+  const [activeStatus, setActiveStatus] = useState<ScanStatusSnapshot | null>(null);
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [search, setSearch] = useState("");
   const [sortField, setSortField] = useState<SortField>("created_at");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  async function loadScans() {
-    setLoading(true);
+  const loadScans = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
     try {
-      const res = await apiJson<unknown>("/api/v1/scans?limit=50");
-      setScans(normalizeList<ScanRunItem>(res));
+      const [scansRes, targetsRes] = await Promise.allSettled([
+        apiJson<unknown>("/api/v1/scans?limit=50"),
+        apiJson<unknown>("/api/v1/targets?limit=50"),
+      ]);
+      if (scansRes.status !== "fulfilled") {
+        throw scansRes.reason instanceof Error
+          ? scansRes.reason
+          : new Error("Failed to load scan history");
+      }
+      setScans(normalizeList<ScanRunItem>(scansRes.value));
+      setTargets(
+        targetsRes.status === "fulfilled" ? normalizeList<TargetItem>(targetsRes.value) : []
+      );
+      setSyncedAt(new Date().toISOString());
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load scan history");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }
-
-  useEffect(() => {
-    void loadScans();
   }, []);
 
+  useEffect(() => {
+    void loadScans(false);
+  }, [loadScans]);
+
   const activeRun = scans.find((s) => ACTIVE_STATES.has(s.state));
-  const filtered = scans.filter((s) => matchesFilter(s, filter));
+  const activeRunId = activeRun?.id ?? null;
+
+  useEffect(() => {
+    if (!activeRunId) {
+      setActiveStatus(null);
+      return;
+    }
+    let cancelled = false;
+    async function poll() {
+      try {
+        const snapshot = await apiJson<ScanStatusSnapshot>(`/api/v1/scans/${activeRunId}/status`);
+        if (!cancelled) setActiveStatus(snapshot);
+      } catch {
+        // Keep last live snapshot on transient poll errors.
+      }
+    }
+    void poll();
+    const timer = window.setInterval(() => void poll(), 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activeRunId]);
+
+  const targetById = new Map(targets.map((t) => [t.id, t.domain]));
+  const scoredRuns = scans.filter((s) => typeof s.risk_score === "number");
+  const coveredRuns = scans.filter((s) => typeof s.coverage_pct === "number");
+  const meanPosture = average(scoredRuns.map((s) => s.risk_score as number));
+  const meanCoverage = average(coveredRuns.map((s) => s.coverage_pct as number));
+  const completedCount = scans.filter((s) => s.state === "completed").length;
+
+  const filtered = scans.filter((s) => {
+    if (!matchesFilter(s, filter)) return false;
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    const domain = (targetById.get(s.target_id) || "").toLowerCase();
+    return s.id.toLowerCase().includes(q) || domain.includes(q) || s.mode.toLowerCase().includes(q);
+  });
+
   const sorted = [...filtered].sort((a, b) => {
     const dir = sortDir === "asc" ? 1 : -1;
-    if (sortField === "coverage_pct") {
-      return ((a.coverage_pct ?? -1) - (b.coverage_pct ?? -1)) * dir;
-    }
-    if (sortField === "risk_score") {
-      return ((a.risk_score ?? -1) - (b.risk_score ?? -1)) * dir;
-    }
-    if (sortField === "state") {
-      return a.state.localeCompare(b.state) * dir;
-    }
+    if (sortField === "coverage_pct") return ((a.coverage_pct ?? -1) - (b.coverage_pct ?? -1)) * dir;
+    if (sortField === "risk_score") return ((a.risk_score ?? -1) - (b.risk_score ?? -1)) * dir;
+    if (sortField === "state") return a.state.localeCompare(b.state) * dir;
     return a.created_at.localeCompare(b.created_at) * dir;
   });
 
@@ -115,98 +182,115 @@ export default function ScansHistoryPage() {
   const pageItems = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   function toggleSort(next: SortField) {
-    if (sortField === next) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
+    if (sortField === next) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
       setSortField(next);
       setSortDir(next === "created_at" ? "desc" : "asc");
     }
     setPage(1);
   }
 
+  function resetFilters() {
+    setFilter("all");
+    setSearch("");
+    setPage(1);
+  }
+
   const filterTabs = [
     { value: "all" as const, label: "All", badge: scans.length },
     { value: "running" as const, label: "Running", badge: scans.filter((s) => ACTIVE_STATES.has(s.state)).length },
-    { value: "completed" as const, label: "Completed", badge: scans.filter((s) => s.state === "completed").length },
+    { value: "completed" as const, label: "Completed", badge: completedCount },
     { value: "partial" as const, label: "Partial", badge: scans.filter((s) => s.state === "completed_with_warnings" || s.state === "partial").length },
     { value: "failed" as const, label: "Failed / Stopped", badge: scans.filter((s) => FAILED_STATES.has(s.state)).length },
   ];
 
-  const chips: AppliedFilterChip[] =
-    filter !== "all"
-      ? [{ key: "status", label: `Status: ${filter}`, onRemove: () => { setFilter("all"); setPage(1); } }]
-      : [];
+  const chips: AppliedFilterChip[] = [
+    ...(filter !== "all" ? [{ key: "status", label: `Status: ${filter}`, onRemove: () => { setFilter("all"); setPage(1); } }] : []),
+    ...(search.trim() ? [{ key: "q", label: `Search: ${search.trim()}`, onRemove: () => { setSearch(""); setPage(1); } }] : []),
+  ];
+
+  if (loading) {
+    return <DirectorySkeleton />;
+  }
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
-            Scans
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Monitor active runs, inspect engine coverage, and compare historical results.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {scans[0] && (
+      <PageHeader
+        title="Scans"
+        subtitle="Monitor active pipeline execution, inspect engine coverage, and compare historical baselines."
+        badge={`${scans.length} runs`}
+        syncedAt={syncedAt}
+        refreshing={refreshing}
+        onRefresh={() => void loadScans(true)}
+        actions={
+          <>
+            {scans[0] && (
+              <Link
+                href={`/dashboard/scan/${scans[0].id}/compare`}
+                className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
+              >
+                Compare runs
+              </Link>
+            )}
             <Link
-              href={`/dashboard/scan/${scans[0].id}/compare`}
-              className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
+              href="/dashboard/scan-setup"
+              className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center gap-1.5 transition-colors duration-quick"
             >
-              Compare runs
+              <Play className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>New scan</span>
             </Link>
-          )}
-          <Link
-            href="/dashboard/scan-setup"
-            className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center gap-1.5 transition-colors duration-quick"
-          >
-            <Play className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>New scan</span>
-          </Link>
-        </div>
-      </section>
-
-      {activeRun && (
-        <div className="rounded-lg bg-sheet border border-accent-border px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 min-w-0">
-            <span className="px-2 py-0.5 rounded bg-accent-soft border border-accent-border text-xs font-medium text-accent">
-              Running
-            </span>
-            <span className="text-sm text-ink-primary truncate">
-              <span className="font-mono text-xs text-accent">{activeRun.id.slice(0, 8)}</span>
-              {" · "}
-              <span className="capitalize">{formatScanModeLabel(activeRun.mode)}</span>
-              {" · "}
-              <span className="text-ink-secondary">{formatScanStatus(activeRun.state)}</span>
-            </span>
-          </div>
-          <Link
-            href={`/dashboard/scan/${activeRun.id}`}
-            className="min-h-[44px] sm:min-h-[28px] inline-flex items-center text-sm font-medium text-accent hover:underline"
-          >
-            Inspect run →
-          </Link>
-        </div>
-      )}
+          </>
+        }
+      />
 
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-status-critical-bg border border-status-critical-border px-3.5 py-2.5 text-sm text-status-critical-fg flex flex-wrap items-center justify-between gap-3"
+          className="rounded-control bg-status-critical-bg border border-status-critical-border px-4 py-3 text-sm text-status-critical-fg flex flex-wrap items-center justify-between gap-3"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={loadScans}
-            className="min-h-[44px] sm:min-h-[28px] px-2.5 rounded border border-status-critical-border text-xs font-medium hover:bg-status-critical-border/30 transition-colors duration-quick"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadScans(false)}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
-      <div className="space-y-2.5 pb-3 border-b border-subtle">
+      {activeRun && (
+        <ActiveScanMonitor
+          scan={activeRun}
+          status={activeStatus}
+          targetDomain={targetById.get(activeRun.target_id) || activeRun.id.slice(0, 8)}
+        />
+      )}
+
+      <MetricStrip
+        ariaLabel="Scan execution summary"
+        items={[
+          { label: "Total Scan Runs", value: scans.length, hint: "Public + authorized deep runs" },
+          {
+            label: "Completed Cleanly",
+            value: completedCount,
+            tone: "verified",
+            hint: "Deterministic reports sealed",
+          },
+          {
+            label: "Mean Posture Index",
+            value: meanPosture !== null ? `${meanPosture.toFixed(0)} / 100` : "N/A",
+            tone: "accent",
+            progressPct: meanPosture,
+            hint: "0–100 · higher is healthier",
+          },
+          {
+            label: "Mean Check Coverage",
+            value: meanCoverage !== null ? `${meanCoverage.toFixed(0)}%` : "N/A",
+            tone: "verified",
+            progressPct: meanCoverage,
+            hint: "Not tested never inflates score",
+          },
+        ]}
+      />
+
+      <div className="rounded-inner glass-instrument border border-subtle p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
             ariaLabel="Scan status filter"
@@ -218,114 +302,188 @@ export default function ScansHistoryPage() {
               setPage(1);
             }}
           />
-          <span className="text-xs text-ink-muted tabular-nums shrink-0">
-            {pluralize(sorted.length, "run")}
-          </span>
+
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-60">
+              <Search
+                className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.65}
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Filter by domain or run..."
+                aria-label="Filter scan runs"
+                className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-9 pr-3 rounded-control bg-code border border-strong text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+              />
+            </div>
+            <span className="text-xs text-ink-muted tabular-nums shrink-0">
+              {pluralize(sorted.length, "run")}
+            </span>
+          </div>
         </div>
-        <AppliedFilterChips chips={chips} onClearAll={() => { setFilter("all"); setPage(1); }} />
+        <AppliedFilterChips chips={chips} onClearAll={resetFilters} />
       </div>
 
-      {loading ? (
-        <TableRowsSkeleton rows={6} />
-      ) : sorted.length === 0 ? (
-        <div className="rounded-lg border border-subtle bg-sheet">
+      {sorted.length === 0 ? (
+        <div className="rounded-inner border border-subtle bg-sheet">
           {scans.length === 0 ? (
             <TableEmptyNotice kind="no_data" entityLabel="scan runs" />
           ) : (
             <TableEmptyNotice
               kind="no_filter_match"
               entityLabel="scan runs"
-              onResetFilters={() => { setFilter("all"); setPage(1); }}
+              onResetFilters={resetFilters}
             />
           )}
         </div>
       ) : (
-        <div className="rounded-lg border border-subtle bg-sheet overflow-x-auto">
-          <table role="grid" className="w-full min-w-[720px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-subtle text-xs font-medium text-ink-muted">
-                <SortableHeader
-                  label="Status"
-                  active={sortField === "state"}
-                  direction={sortDir}
-                  onSort={() => toggleSort("state")}
-                  className="py-2.5 px-4"
-                />
-                <th className="py-2.5 px-4">Run ID</th>
-                <th className="py-2.5 px-4">Mode</th>
-                <SortableHeader
-                  label="Coverage"
-                  active={sortField === "coverage_pct"}
-                  direction={sortDir}
-                  onSort={() => toggleSort("coverage_pct")}
-                  className="py-2.5 px-4"
-                />
-                <SortableHeader
-                  label="Security Posture Index"
-                  active={sortField === "risk_score"}
-                  direction={sortDir}
-                  onSort={() => toggleSort("risk_score")}
-                  className="py-2.5 px-4"
-                />
-                <th className="py-2.5 px-4 text-right">Formula</th>
-                <SortableHeader
-                  label="Started"
-                  active={sortField === "created_at"}
-                  direction={sortDir}
-                  onSort={() => toggleSort("created_at")}
-                  className="py-2.5 px-4"
-                />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-subtle text-sm">
-              {pageItems.map((s) => (
-                <tr
+        <>
+          <div className="md:hidden space-y-3">
+            {pageItems.map((s) => {
+              const domain = targetById.get(s.target_id) || s.id.slice(0, 8);
+              return (
+                <Link
                   key={s.id}
-                  className="hover:bg-interactive/60 transition-colors duration-quick"
+                  href={`/dashboard/scan/${s.id}`}
+                  className="block rounded-inner border border-subtle bg-sheet p-4 space-y-3 hover:border-strong transition-colors duration-quick"
                 >
-                  <td className="py-3 px-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-sm font-semibold text-ink-primary truncate">
+                        {domain}
+                      </div>
+                      <div className="font-mono text-xs text-ink-muted">
+                        {s.id.slice(0, 8)} · {formatScanModeLabel(s.mode)}
+                      </div>
+                    </div>
                     <span
-                      className={`inline-flex px-2 py-0.5 rounded border text-xs font-medium whitespace-nowrap ${scanStateBadgeClass(
+                      className={`inline-flex px-2 py-0.5 rounded-tag border text-xs font-medium shrink-0 ${scanStateBadgeClass(
                         s.state
                       )}`}
                     >
                       {formatScanStatus(s.state)}
                     </span>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-xs whitespace-nowrap">
-                    <Link
-                      href={`/dashboard/scan/${s.id}`}
-                      className="min-h-[24px] inline-flex items-center text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus rounded-sm"
-                    >
-                      {s.id.slice(0, 8)}…
-                    </Link>
-                  </td>
-                  <td className="py-3 px-4 text-xs text-ink-secondary capitalize">
-                    {formatScanModeLabel(s.mode)}
-                  </td>
-                  <td className="py-3 px-4 text-xs text-ink-primary tabular-nums">
-                    {typeof s.coverage_pct === "number" ? `${s.coverage_pct.toFixed(1)}%` : "N/A"}
-                  </td>
-                  <td className="py-3 px-4 text-xs text-ink-primary tabular-nums">
-                    {typeof s.risk_score === "number" ? s.risk_score.toFixed(1) : "N/A"}
-                  </td>
-                  <td className="py-3 px-4 text-xs text-ink-muted text-right tabular-nums font-mono">
-                    {s.formula_version ? `v${s.formula_version.replace(/^v/i, "")}` : "N/A"}
-                  </td>
-                  <td className="py-3 px-4 text-xs text-ink-muted tabular-nums whitespace-nowrap">
-                    {formatDateUtc(s.created_at)}
-                  </td>
+                  </div>
+                  <ScanStageRailAsset state={s.state} />
+                  <div className="flex items-center justify-between text-xs tabular-nums text-ink-secondary">
+                    <span>
+                      Posture:{" "}
+                      <strong className="font-mono text-ink-primary">
+                        {typeof s.risk_score === "number" ? s.risk_score.toFixed(0) : "N/A"}
+                      </strong>
+                    </span>
+                    <span>
+                      Coverage:{" "}
+                      <strong className="font-mono text-status-verified-fg">
+                        {typeof s.coverage_pct === "number" ? `${s.coverage_pct.toFixed(0)}%` : "N/A"}
+                      </strong>
+                    </span>
+                    <span className="text-ink-muted">{formatDateShort(s.created_at)}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block rounded-inner border border-subtle bg-sheet overflow-x-auto">
+            <table role="grid" className="w-full min-w-[780px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-subtle text-xs font-medium text-ink-muted">
+                  <SortableHeader
+                    label="Status"
+                    active={sortField === "state"}
+                    direction={sortDir}
+                    onSort={() => toggleSort("state")}
+                    className="py-2.5 px-4"
+                  />
+                  <th className="py-2.5 px-4">Origin &amp; Run ID</th>
+                  <th className="py-2.5 px-4 w-32">Pipeline</th>
+                  <th className="py-2.5 px-4">Mode</th>
+                  <SortableHeader
+                    label="Coverage"
+                    active={sortField === "coverage_pct"}
+                    direction={sortDir}
+                    onSort={() => toggleSort("coverage_pct")}
+                    className="py-2.5 px-4"
+                  />
+                  <SortableHeader
+                    label="Posture"
+                    active={sortField === "risk_score"}
+                    direction={sortDir}
+                    onSort={() => toggleSort("risk_score")}
+                    className="py-2.5 px-4"
+                  />
+                  <SortableHeader
+                    label="Started"
+                    active={sortField === "created_at"}
+                    direction={sortDir}
+                    onSort={() => toggleSort("created_at")}
+                    className="py-2.5 px-4"
+                  />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <TablePagination
-            page={safePage}
-            pageSize={PAGE_SIZE}
-            totalItems={sorted.length}
-            onPageChange={setPage}
-          />
-        </div>
+              </thead>
+              <tbody className="divide-y divide-subtle text-sm">
+                {pageItems.map((s) => {
+                  const domain = targetById.get(s.target_id);
+                  return (
+                    <tr
+                      key={s.id}
+                      className="hover:bg-elevated transition-colors duration-quick"
+                    >
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-tag border text-xs font-medium whitespace-nowrap ${scanStateBadgeClass(
+                            s.state
+                          )}`}
+                        >
+                          {formatScanStatus(s.state)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <Link
+                          href={`/dashboard/scan/${s.id}`}
+                          className="min-h-[24px] inline-flex items-center font-mono text-xs font-medium text-accent hover:underline"
+                        >
+                          {domain || s.id.slice(0, 8)}
+                        </Link>
+                        {domain && (
+                          <div className="font-mono text-[11px] text-ink-muted">{s.id.slice(0, 8)}</div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <ScanStageRailAsset state={s.state} />
+                      </td>
+                      <td className="py-3 px-4 text-xs text-ink-secondary capitalize">
+                        {formatScanModeLabel(s.mode)}
+                      </td>
+                      <td className="py-3 px-4 text-xs font-mono text-status-verified-fg tabular-nums">
+                        {typeof s.coverage_pct === "number" ? `${s.coverage_pct.toFixed(1)}%` : "N/A"}
+                      </td>
+                      <td className="py-3 px-4 text-xs font-mono text-ink-primary tabular-nums">
+                        {typeof s.risk_score === "number" ? `${s.risk_score.toFixed(0)} / 100` : "N/A"}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                        {formatDateUtc(s.created_at)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <TablePagination
+              page={safePage}
+              pageSize={PAGE_SIZE}
+              totalItems={sorted.length}
+              onPageChange={setPage}
+            />
+          </div>
+        </>
       )}
     </div>
   );

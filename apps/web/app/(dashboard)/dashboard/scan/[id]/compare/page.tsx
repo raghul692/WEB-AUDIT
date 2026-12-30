@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { ArrowLeftRight, GitCompare } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
 import { normalizeList } from "@/lib/api-utils";
@@ -10,6 +9,7 @@ import { CompareRunSummary, computeScanDelta, swapScanPair } from "@/lib/compare
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { CodeWell } from "@/components/ui/code-well";
 import { SeverityBadge } from "@/components/severity-badge";
 
@@ -94,10 +94,13 @@ export default function ScanComparisonPage() {
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [showRawJson, setShowRawJson] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
   const [err, setErr] = useState("");
 
   const loadScans = useCallback(async () => {
+    setRefreshing(true);
     try {
       const res = await apiJson<unknown>("/api/v1/scans?limit=25");
       const list: ScanOption[] = normalizeList<RawScanOption>(res).map((s) => ({
@@ -107,9 +110,12 @@ export default function ScanComparisonPage() {
       setAllScans(list);
       const others = list.filter((s) => s.id !== scanId);
       if (others.length > 0) setBaselineId((prev) => prev || others[0].id);
+      setSyncedAt(new Date().toISOString());
       setLoadError("");
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Failed to load scan runs for comparison");
+    } finally {
+      setRefreshing(false);
     }
   }, [scanId]);
 
@@ -154,20 +160,15 @@ export default function ScanComparisonPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div>
-          <Link
-            href={`/dashboard/scan/${scanId}`}
-            className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-          >
-            ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
-          </Link>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            Compare scan runs
-          </h1>
-          <p className="text-sm text-ink-secondary mt-0.5">
-            Track regressions, resolved findings, persistent issues, and Security Posture Index deltas across compatible runs.
-          </p>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/scan/${scanId}`}
+          backLabel={`Scan ${scanId.slice(0, 8)}`}
+          title="Compare scan runs"
+          subtitle="Track regressions, resolved findings, persistent issues, and Security Posture Index deltas across compatible runs."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={refreshing}
+          onRefresh={loadScans}
+        />
         <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
       </div>
 

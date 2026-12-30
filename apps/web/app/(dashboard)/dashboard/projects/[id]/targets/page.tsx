@@ -15,6 +15,9 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { DomainRevocationModal } from "@/components/domain-revocation-modal";
 import { EmptyState } from "@/components/ui/empty-state";
+import { DomainTopologyAsset } from "@/components/ui/instrument-assets";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkbenchSplitSkeleton } from "@/components/ui/skeleton";
 
 interface TargetItem {
   id: string;
@@ -46,10 +49,15 @@ export default function ProjectTargetsVerificationPage() {
   const [copiedProof, setCopiedProof] = useState(false);
   const [revokeModalOpen, setRevokeModalOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
     setError("");
     try {
       const [p, t] = await Promise.all([
@@ -66,13 +74,17 @@ export default function ProjectTargetsVerificationPage() {
         }
         return list.length > 0 ? list[0] : null;
       });
+      setSyncedAt(new Date().toISOString());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load targets.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
   }, [projectId]);
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
   }, [loadData]);
 
   async function handleAddTarget(e: React.FormEvent) {
@@ -157,46 +169,40 @@ export default function ProjectTargetsVerificationPage() {
   }
 
   const subnav = buildProjectSubnav(projectId, { targets: targets.length });
+  const verifiedCount = targets.filter((t) => t.verified).length;
 
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+        <PageHeader
+          backHref={`/dashboard/projects/${projectId}`}
+          backLabel={projectName}
+          title="Targets & domain verification"
+          subtitle="Exact-host ownership verification is required before running deep or authenticated scans."
+          badge="Project-scoped"
+          syncedAt={syncedAt}
+          refreshing={refreshing}
+          onRefresh={() => void loadData(true)}
+          actions={
+            <>
               <Link
-                href={`/dashboard/projects/${projectId}`}
-                className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary"
+                href={`/dashboard/projects/${projectId}/scope`}
+                className="h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
               >
-                ← {projectName}
+                Scope rules
               </Link>
-              <span className="px-2 py-0.5 rounded-tag bg-elevated border border-subtle text-xs text-ink-muted">
-                Project-scoped
-              </span>
-            </div>
-            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-              Targets &amp; domain verification
-            </h1>
-            <p className="text-sm text-ink-secondary mt-0.5">
-              Exact-host ownership verification is required before running deep or authenticated scans.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href={`/dashboard/projects/${projectId}/scope`}
-              className="h-9 min-h-11 sm:min-h-9 px-3 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
-            >
-              Scope rules
-            </Link>
-            <Button onClick={() => setRegisterOpen(true)}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Register target</span>
-            </Button>
-          </div>
-        </div>
+              <Button onClick={() => setRegisterOpen(true)}>
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>Register target</span>
+              </Button>
+            </>
+          }
+        />
 
         <ContextSubnav items={subnav} ariaLabel="Project navigation" />
       </div>
+
+      <DomainTopologyAsset verifiedCount={verifiedCount} totalCount={targets.length} />
 
       {error && (
         <div
@@ -218,7 +224,9 @@ export default function ProjectTargetsVerificationPage() {
         </div>
       )}
 
-      {targets.length === 0 ? (
+      {loading ? (
+        <WorkbenchSplitSkeleton />
+      ) : targets.length === 0 ? (
         <EmptyState
           icon={Globe}
           title="No target origins registered"

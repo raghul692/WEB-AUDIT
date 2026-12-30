@@ -42,6 +42,8 @@
     --surface-interactive: var(--p-graphite-650);
     --surface-code: var(--p-graphite-950);
     --surface-code-head: var(--p-graphite-850);
+    --surface-glass: rgba(33, 32, 28, 0.8);
+    --glass-highlight: rgba(242, 239, 233, 0.08);
 
     --border-subtle: var(--p-graphite-550);
     --border-strong: var(--p-stone-450);
@@ -310,5 +312,28 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+.glass-instrument {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-grounded);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-instrument {
+    background-color: var(--surface-sheet);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media print {
+  .glass-instrument {
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
   }
 }

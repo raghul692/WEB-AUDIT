@@ -9,6 +9,8 @@ import { normalizeList } from "@/lib/api-utils";
 import { quickUrlSchema } from "@/lib/validators";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkbenchSplitSkeleton } from "@/components/ui/skeleton";
 
 interface TargetOption {
   id: string;
@@ -196,20 +198,15 @@ function ScanSetupContent() {
 
   return (
     <form onSubmit={handleLaunch} className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-subtle">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">New scan</h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Configure target, scan profile, bounded page budget, and authorization before launch.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/scans"
-          className="text-sm text-ink-secondary hover:text-ink-primary min-h-11 sm:min-h-[24px] inline-flex items-center"
-        >
-          ← Scan History
-        </Link>
-      </div>
+      <PageHeader
+        backHref="/dashboard/scans"
+        backLabel="Scan history"
+        title="New scan"
+        subtitle="Configure target origin, scan profile, bounded crawl limits, and explicit operator authorization."
+        badge="SSRF-isolated"
+        refreshing={loadingTargets}
+        onRefresh={() => void loadTargets()}
+      />
 
       {targetsError && (
         <div
@@ -401,8 +398,8 @@ function ScanSetupContent() {
           </section>
         </div>
 
-        {/* Right: Sticky Summary + Attestation + Primary Launch CTA */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-6 rounded-inner bg-elevated border border-strong p-5 space-y-4">
+        {/* Right: Sticky Frosted Summary + Attestation + Primary Launch CTA */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-20 rounded-inner glass-instrument border border-strong p-5 space-y-4">
           <div>
             <span className="section-label">Run summary</span>
             <h2 className="text-base font-semibold text-ink-primary mt-1">Ready to inspect</h2>
@@ -490,9 +487,7 @@ function ScanSetupContent() {
 
 export default function ScanSetupPage() {
   return (
-    <Suspense
-      fallback={<div className="p-8 text-sm text-ink-muted">Loading guided scan setup…</div>}
-    >
+    <Suspense fallback={<WorkbenchSplitSkeleton />}>
       <ScanSetupContent />
     </Suspense>
   );

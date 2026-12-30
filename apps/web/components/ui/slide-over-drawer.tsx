@@ -45,9 +45,9 @@ export function SlideOverDrawer({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative z-10 w-full max-w-[540px] bg-sheet border-l border-strong h-[100dvh] flex flex-col shadow-grounded focus:outline-none"
+        className="relative z-10 w-full max-w-[540px] glass-instrument border-l border-strong h-[100dvh] flex flex-col focus:outline-none"
       >
-        <div className="px-5 py-4 border-b border-subtle flex items-start justify-between gap-3 bg-sheet">
+        <div className="px-5 py-4 border-b border-subtle flex items-start justify-between gap-3 bg-sheet/80">
           <div className="min-w-0">
             <h2
               id={titleId}

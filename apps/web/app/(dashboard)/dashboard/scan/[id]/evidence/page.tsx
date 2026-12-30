@@ -10,8 +10,9 @@ import { downloadTextSafe } from "@/lib/download";
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { CopyEvidenceBlock } from "@/components/copy-evidence-block";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { DirectorySkeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 
 interface FindingEvidenceSource {
@@ -106,6 +107,8 @@ export default function ScanEvidencePage() {
   const [filter, setFilter] = useState<EvidenceFilter>("all");
   const [selectedId, setSelectedId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadEvidence = useCallback(async () => {
@@ -131,6 +134,8 @@ export default function ScanEvidencePage() {
       setTotalCount(totalVal);
       setArtifactsByOcc(artMap);
       if (list.length > 0) setSelectedId((prev) => prev || list[0].id);
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load scan evidence");
@@ -201,26 +206,21 @@ export default function ScanEvidencePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <Link
-              href={`/dashboard/scan/${scanId}`}
-              className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-            >
-              ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
-            </Link>
-            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-              Scan evidence ledger
-            </h1>
-            <p className="text-sm text-ink-secondary mt-0.5">
-              Sanitized captures and header excerpts retained from this run. Sensitive credentials appear as [REDACTED].
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={exportManifest} disabled={visible.length === 0}>
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Export JSON manifest
-          </Button>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/scan/${scanId}`}
+          backLabel={`Scan ${scanId.slice(0, 8)}`}
+          title="Scan evidence ledger"
+          subtitle="Sanitized captures and header excerpts retained from this run. Sensitive credentials appear as [REDACTED]."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadEvidence}
+          actions={
+            <Button variant="outline" size="sm" onClick={exportManifest} disabled={visible.length === 0}>
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              Export JSON manifest
+            </Button>
+          }
+        />
 
         <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
       </div>
@@ -244,7 +244,7 @@ export default function ScanEvidencePage() {
       <div
         role="tablist"
         aria-label="Scan evidence category filter"
-        className="inline-flex flex-wrap max-w-full p-0.5 rounded-md bg-sheet border border-subtle gap-0.5"
+        className="glass-instrument inline-flex flex-wrap max-w-full p-1 rounded-inner gap-1"
       >
         {filterTabs.map((t) => (
           <button
@@ -265,8 +265,8 @@ export default function ScanEvidencePage() {
         ))}
       </div>
 
-      {loading ? (
-        <TableRowsSkeleton rows={5} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={Vault}

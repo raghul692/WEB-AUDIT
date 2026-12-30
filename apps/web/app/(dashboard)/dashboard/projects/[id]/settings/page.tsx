@@ -2,11 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { apiJson } from "@/lib/api-client";
 import { buildProjectSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 
@@ -19,11 +19,14 @@ export default function ProjectSettingsPage() {
   const [status, setStatus] = useState("active");
   const [retentionDays, setRetentionDays] = useState("90");
   const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [archiveModal, setArchiveModal] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
   const loadSettings = useCallback(async () => {
+    setRefreshing(true);
     setErr("");
     try {
       const p = await apiJson<{ name: string; description?: string; status: string }>(
@@ -32,8 +35,11 @@ export default function ProjectSettingsPage() {
       setName(p.name || "");
       setDescription(p.description || "");
       setStatus(p.status || "active");
+      setSyncedAt(new Date().toISOString());
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to load project settings.");
+    } finally {
+      setRefreshing(false);
     }
   }, [projectId]);
 
@@ -82,25 +88,16 @@ export default function ProjectSettingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/dashboard/projects/${projectId}`}
-              className="text-xs text-ink-secondary hover:text-ink-primary"
-            >
-              ← Back to Project
-            </Link>
-            <span className="px-2 py-0.5 rounded-tag bg-elevated border border-subtle text-xs text-ink-muted">
-              Project-scoped
-            </span>
-          </div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            Project settings
-          </h1>
-          <p className="text-sm text-ink-secondary mt-0.5">
-            Manage project identity, evidence retention window, and archive freeze controls.
-          </p>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/projects/${projectId}`}
+          backLabel="Back to Project"
+          title="Project settings"
+          badge="Project-scoped"
+          subtitle="Manage project identity, evidence retention window, and archive freeze controls."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={refreshing}
+          onRefresh={loadSettings}
+        />
         <ContextSubnav items={subnav} ariaLabel="Project navigation" />
       </div>
 

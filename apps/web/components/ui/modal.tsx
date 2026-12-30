@@ -55,7 +55,7 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`relative z-10 w-full ${maxWidthClass} rounded-[10px] bg-sheet border border-strong shadow-grounded overflow-hidden focus:outline-none`}
+        className={`relative z-10 w-full ${maxWidthClass} rounded-[10px] glass-instrument border border-strong overflow-hidden focus:outline-none`}
       >
         <div className="px-5 py-4 border-b border-subtle flex items-start justify-between gap-3">
           <div className="min-w-0">

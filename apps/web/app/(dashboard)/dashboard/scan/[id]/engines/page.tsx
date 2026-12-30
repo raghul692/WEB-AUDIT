@@ -13,7 +13,8 @@ import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { CodeWell } from "@/components/ui/code-well";
 import { Tabs } from "@/components/ui/tabs";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 import { SeverityBadge } from "@/components/severity-badge";
 import { VerificationBadge } from "@/components/verification-badge";
 
@@ -64,6 +65,8 @@ export default function ScanEnginesMatrixPage() {
   const [filter, setFilter] = useState<EngineFilter>("all");
   const [selectedId, setSelectedId] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [err, setErr] = useState("");
 
   const loadEngines = useCallback(async () => {
@@ -85,6 +88,8 @@ export default function ScanEnginesMatrixPage() {
       setFindings(findList);
       setFindingsTotal(totalVal);
       if (list.length > 0) setSelectedId((prev) => prev || list[0].id);
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
       setErr("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to load engines");
@@ -118,20 +123,15 @@ export default function ScanEnginesMatrixPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div>
-          <Link
-            href={`/dashboard/scan/${scanId}`}
-            className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-          >
-            ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
-          </Link>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            Audit Engines &amp; Execution Matrix
-          </h1>
-          <p className="text-sm text-ink-secondary mt-0.5 tabular-nums">
-            {completedCount} of {engines.length} dispatched engine jobs completed. Select any engine below to inspect its execution status and real findings for this run.
-          </p>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/scan/${scanId}`}
+          backLabel={`Scan ${scanId.slice(0, 8)}`}
+          title="Audit Engines & Execution Matrix"
+          subtitle={`${completedCount} of ${engines.length} dispatched engine jobs completed. Select any engine below to inspect its execution status and real findings for this run.`}
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadEngines}
+        />
         <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
       </div>
 
@@ -159,8 +159,8 @@ export default function ScanEnginesMatrixPage() {
         onChange={setFilter}
       />
 
-      {loading ? (
-        <TableRowsSkeleton rows={5} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 rounded-lg border border-subtle bg-sheet overflow-x-auto">

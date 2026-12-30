@@ -2,8 +2,9 @@
 
 import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Lock, Printer, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Download, Lock, Printer, AlertTriangle } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
+import { CryptographicSealAsset } from "@/components/ui/instrument-assets";
 import { SeverityBadge } from "@/components/severity-badge";
 import { VerificationBadge } from "@/components/verification-badge";
 import { CodeWell } from "@/components/ui/code-well";
@@ -117,7 +118,11 @@ export default function PublicSharedReportPage({
   }
 
   useEffect(() => {
-    if (!isDemo) {
+    if (isDemo) {
+      setViewMode("unlocked");
+      setError("");
+    } else {
+      setViewMode("gate");
       void inspectShareLink();
     }
     return () => {
@@ -132,8 +137,8 @@ export default function PublicSharedReportPage({
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col print:bg-white print:text-black">
-      <header className="sticky top-0 z-40 h-14 px-4 sm:px-7 bg-canvas border-b border-subtle flex items-center justify-between gap-4 print:static print:bg-white print:border-neutral-300">
+    <div className="min-h-screen bg-canvas hero-blueprint-grid text-ink-primary flex flex-col print:bg-white print:text-black print:[background-image:none]">
+      <header className="sticky top-0 z-40 h-14 px-4 sm:px-7 glass-instrument border-b border-subtle flex items-center justify-between gap-4 print:static print:bg-white print:border-neutral-300">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
@@ -216,11 +221,21 @@ export default function PublicSharedReportPage({
 
       <main className="flex-1 max-w-[1040px] w-full mx-auto px-4 sm:px-7 py-10 space-y-6 print:py-6 print:px-0">
         {viewMode === "gate" ? (
-          <div className="max-w-[420px] mx-auto my-8 rounded-[10px] bg-sheet border border-subtle shadow-grounded p-6 space-y-5">
-            <div className="flex items-center gap-2 text-accent">
-              <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              <span className="section-label text-accent">Passphrase-protected guest snapshot</span>
+          <div
+            data-testid="shared-passphrase-gate"
+            className="max-w-[440px] mx-auto my-8 glass-instrument rounded-outer p-6 space-y-5"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-accent">
+                <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <span className="section-label text-accent">Passphrase-protected guest snapshot</span>
+              </div>
             </div>
+
+            <CryptographicSealAsset
+              digest={isDemo ? "44c9a8e210f3c9" : token.slice(0, 14)}
+              status="ready"
+            />
 
             <div>
               <h1 className="text-[20px] font-semibold text-ink-primary tracking-[-0.02em]">
@@ -303,10 +318,10 @@ export default function PublicSharedReportPage({
                     )}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-status-verified-bg border border-status-verified-border text-xs font-medium text-status-verified-fg print:bg-transparent print:text-black print:border-neutral-400">
-                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  {isDemo ? "Sample checksum · preview only" : "SHA-256 Verified"}
-                </span>
+                <CryptographicSealAsset
+                  digest={isDemo ? "44c9a8e210f3c9" : token.slice(0, 14)}
+                  status="ready"
+                />
               </div>
 
               {pdfBlobUrl && (

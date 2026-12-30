@@ -12,7 +12,8 @@ import { ContextSubnav } from "@/components/shells/context-subnav";
 import { DomainRevocationModal } from "@/components/domain-revocation-modal";
 import { Button } from "@/components/ui/button";
 import { CodeWell } from "@/components/ui/code-well";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DossierSkeleton } from "@/components/ui/skeleton";
 
 interface ProjectDetail {
   id: string;
@@ -66,11 +67,14 @@ export default function ProjectTargetDetailPage() {
   const [revokeModalOpen, setRevokeModalOpen] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
-  const loadTarget = useCallback(async () => {
-    setLoading(true);
+  const loadTarget = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
     setError("");
     setScopeWarning("");
     setScansWarning("");
@@ -106,15 +110,17 @@ export default function ProjectTargetDetailPage() {
         setScans([]);
         setScansWarning("Could not load recent scan runs for this target.");
       }
+      setSyncedAt(new Date().toISOString());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load target detail.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [projectId, targetId]);
 
   useEffect(() => {
-    void loadTarget();
+    void loadTarget(false);
   }, [loadTarget]);
 
   async function handleStartChallenge(method: "dns_txt" | "http_file") {
@@ -174,64 +180,44 @@ export default function ProjectTargetDetailPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/dashboard/projects/${projectId}/targets`}
-                className="text-xs text-ink-secondary hover:text-ink-primary"
-              >
-                ← {project?.name || "Project"} / Targets
-              </Link>
-              <span className="px-2 py-0.5 rounded-tag bg-elevated border border-subtle text-xs text-ink-muted">
-                Project-scoped
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 mt-1">
-              <h1 className="text-2xl font-semibold font-mono text-ink-primary tracking-tight">
-                {target?.domain || targetId.slice(0, 8)}
-              </h1>
-              {target && (
-                <span
-                  className={`px-2 py-0.5 rounded-tag border text-xs font-medium ${
-                    target.verified
-                      ? "bg-status-verified-bg border-status-verified-border text-status-verified-fg"
-                      : "bg-status-medium-bg border-status-medium-border text-status-medium-fg"
-                  }`}
-                >
-                  {target.verified ? "Verified" : "Unverified (Public mode only)"}
-                </span>
+        <PageHeader
+          backHref={`/dashboard/projects/${projectId}/targets`}
+          backLabel={`${project?.name || "Project"} / Targets`}
+          title={target?.domain || targetId.slice(0, 8)}
+          subtitle={target ? `${target.url} · ${target.environment}` : "Origin verification & scope"}
+          badge={
+            target
+              ? target.verified
+                ? "Verified"
+                : "Unverified (Public mode only)"
+              : "Target"
+          }
+          syncedAt={syncedAt}
+          refreshing={refreshing}
+          onRefresh={() => void loadTarget(true)}
+          actions={
+            <>
+              {target?.verified && (
+                <Button size="sm" variant="outline" onClick={() => setRevokeModalOpen(true)}>
+                  Revoke proof
+                </Button>
               )}
-            </div>
-            {target && (
-              <p className="text-xs text-ink-secondary mt-0.5">
-                <span className="font-mono">{target.url}</span> ·{" "}
-                <span className="capitalize">{target.environment}</span>
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {target?.verified && (
-              <Button size="sm" variant="outline" onClick={() => setRevokeModalOpen(true)}>
-                Revoke proof
-              </Button>
-            )}
-            <Link
-              href={`/dashboard/projects/${projectId}/scope`}
-              className="h-9 min-h-11 sm:min-h-9 px-3 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
-            >
-              Edit scope rules
-            </Link>
-            <Link
-              href={`/dashboard/scan-setup?project_id=${projectId}&target_id=${targetId}`}
-              className="h-9 min-h-11 sm:min-h-9 px-3.5 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center gap-1.5 transition-colors duration-quick"
-            >
-              <Play className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Run scan</span>
-            </Link>
-          </div>
-        </div>
+              <Link
+                href={`/dashboard/projects/${projectId}/scope`}
+                className="h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-strong text-sm font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
+              >
+                Edit scope rules
+              </Link>
+              <Link
+                href={`/dashboard/scan-setup?project_id=${projectId}&target_id=${targetId}`}
+                className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center gap-1.5 transition-colors duration-quick"
+              >
+                <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Run scan</span>
+              </Link>
+            </>
+          }
+        />
 
         <ContextSubnav items={subnav} ariaLabel="Project navigation" />
       </div>
@@ -242,7 +228,7 @@ export default function ProjectTargetDetailPage() {
           role="alert"
         >
           <span>{error}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void loadTarget()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadTarget(false)}>
             Retry
           </Button>
         </div>
@@ -257,7 +243,7 @@ export default function ProjectTargetDetailPage() {
       )}
 
       {loading ? (
-        <TableRowsSkeleton rows={4} />
+        <DossierSkeleton />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <section className="rounded-inner bg-sheet border border-subtle p-5 space-y-4">

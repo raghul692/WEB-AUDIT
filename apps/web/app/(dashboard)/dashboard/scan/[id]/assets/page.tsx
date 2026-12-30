@@ -10,8 +10,9 @@ import { downloadTextSafe } from "@/lib/download";
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { SeverityBadge } from "@/components/severity-badge";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 
 interface FindingItem {
   id: string;
@@ -65,6 +66,8 @@ export default function ScanDiscoveredAssetsPage() {
   const [findings, setFindings] = useState<FindingItem[]>([]);
   const [selectedAsset, setSelectedAsset] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadAssets = useCallback(async () => {
@@ -74,6 +77,8 @@ export default function ScanDiscoveredAssetsPage() {
       const list = normalizeList<FindingItem>(res);
       setFindings(list);
       if (list.length > 0) setSelectedAsset(list[0].affected_asset || "/");
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load discovered assets");
@@ -104,26 +109,21 @@ export default function ScanDiscoveredAssetsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <Link
-              href={`/dashboard/scan/${scanId}`}
-              className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-            >
-              ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
-            </Link>
-            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-              Discovered assets
-            </h1>
-            <p className="text-sm text-ink-secondary mt-0.5">
-              Routes and surfaces observed in findings for this bounded scan run.
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={exportCsv} disabled={assetRows.length === 0}>
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Export CSV
-          </Button>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/scan/${scanId}`}
+          backLabel={`Scan ${scanId.slice(0, 8)}`}
+          title="Discovered assets"
+          subtitle="Routes and surfaces observed in findings for this bounded scan run."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadAssets}
+          actions={
+            <Button variant="outline" size="sm" onClick={exportCsv} disabled={assetRows.length === 0}>
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              Export CSV
+            </Button>
+          }
+        />
         <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
       </div>
 
@@ -143,8 +143,8 @@ export default function ScanDiscoveredAssetsPage() {
         </div>
       )}
 
-      {loading ? (
-        <TableRowsSkeleton rows={5} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : assetRows.length === 0 ? (
         <div className="rounded-lg bg-sheet border border-subtle p-8 text-center text-sm text-ink-muted">
           No affected asset routes recorded for this scan yet.

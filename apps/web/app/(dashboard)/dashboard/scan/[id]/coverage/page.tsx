@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { apiJson } from "@/lib/api-client";
 import {
   CATEGORY_WEIGHTS,
@@ -13,7 +12,8 @@ import {
 import { buildScanSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { CoverageMeter } from "@/components/coverage-meter";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 
 interface EngineRow {
   engine: string;
@@ -88,6 +88,8 @@ export default function ScanCoveragePage() {
 
   const [coverageData, setCoverageData] = useState<CoverageApiPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadCoverage = useCallback(async () => {
@@ -95,6 +97,8 @@ export default function ScanCoveragePage() {
     try {
       const data = await apiJson<CoverageApiPayload>(`/api/v1/scans/${scanId}/coverage`);
       setCoverageData(data);
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load coverage telemetry");
@@ -127,20 +131,15 @@ export default function ScanCoveragePage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div>
-          <Link
-            href={`/dashboard/scan/${scanId}`}
-            className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-          >
-            ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
-          </Link>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            Coverage &amp; Scoring Weights
-          </h1>
-          <p className="text-sm text-ink-secondary mt-0.5">
-            Transparent Eq. 2 check coverage kept strictly separate from the Security Posture Index.
-          </p>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/scan/${scanId}`}
+          backLabel={`Scan ${scanId.slice(0, 8)}`}
+          title="Coverage & Scoring Weights"
+          subtitle="Transparent Eq. 2 check coverage kept strictly separate from the Security Posture Index."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadCoverage}
+        />
         <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
       </div>
 
@@ -151,8 +150,8 @@ export default function ScanCoveragePage() {
         </div>
       )}
 
-      {loading ? (
-        <TableRowsSkeleton rows={4} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

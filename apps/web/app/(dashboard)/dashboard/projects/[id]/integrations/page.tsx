@@ -9,7 +9,8 @@ import { normalizeList } from "@/lib/api-utils";
 import { buildProjectSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 
 interface ProjectDetail {
   id: string;
@@ -66,6 +67,8 @@ export default function ProjectIntegrationsPage() {
     database_connections: [],
   });
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
@@ -87,6 +90,8 @@ export default function ProjectIntegrationsPage() {
           ? integ.database_connections
           : [],
       });
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load project integrations.");
     } finally {
@@ -123,33 +128,24 @@ export default function ProjectIntegrationsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/dashboard/projects/${projectId}`}
-                className="text-xs text-ink-secondary hover:text-ink-primary"
-              >
-                ← {project?.name || "Project"}
-              </Link>
-              <span className="px-2 py-0.5 rounded-tag bg-elevated border border-subtle text-xs text-ink-muted">
-                Project-scoped
-              </span>
-            </div>
-            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-              Project integrations
-            </h1>
-            <p className="text-sm text-ink-secondary mt-0.5">
-              Read-only Git repositories, PostgreSQL catalogs, and OpenAPI specifications bound to project targets.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/integrations"
-            className="h-9 min-h-11 sm:min-h-9 px-3.5 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick"
-          >
-            Manage workspace connectors →
-          </Link>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/projects/${projectId}`}
+          backLabel={project?.name || "Project"}
+          title="Project integrations"
+          badge="Project-scoped"
+          subtitle="Read-only Git repositories, PostgreSQL catalogs, and OpenAPI specifications bound to project targets."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadIntegrations}
+          actions={
+            <Link
+              href="/dashboard/integrations"
+              className="h-9 min-h-11 sm:min-h-9 px-3.5 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick"
+            >
+              Manage workspace connectors →
+            </Link>
+          }
+        />
 
         <ContextSubnav items={subnav} ariaLabel="Project navigation" />
       </div>
@@ -174,8 +170,8 @@ export default function ProjectIntegrationsPage() {
         </div>
       )}
 
-      {loading ? (
-        <TableRowsSkeleton rows={4} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <section className="rounded-inner bg-sheet border border-subtle p-4 space-y-3">

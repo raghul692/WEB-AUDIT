@@ -9,6 +9,7 @@ import { normalizeList } from "@/lib/api-utils";
 import { buildProjectSubnav } from "@/lib/subnav";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 
 interface TargetItem {
@@ -47,6 +48,8 @@ export default function ProjectScopeRulesPage() {
   const [ruleType, setRuleType] = useState("path_prefix");
   const [testPath, setTestPath] = useState("/admin/users");
   const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -63,6 +66,7 @@ export default function ProjectScopeRulesPage() {
   }, []);
 
   const loadTargets = useCallback(async () => {
+    setRefreshing(true);
     setErr("");
     try {
       const res = await apiJson<unknown>(`/api/v1/targets?project_id=${projectId}`);
@@ -71,8 +75,11 @@ export default function ProjectScopeRulesPage() {
       if (list.length > 0) {
         await loadScope(list[0].id);
       }
+      setSyncedAt(new Date().toISOString());
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to load targets.");
+    } finally {
+      setRefreshing(false);
     }
   }, [projectId, loadScope]);
 
@@ -122,30 +129,21 @@ export default function ProjectScopeRulesPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/dashboard/projects/${projectId}`}
-                className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary"
-              >
-                ← Back to Project
-              </Link>
-              <span className="px-2 py-0.5 rounded-tag bg-elevated border border-subtle text-xs text-ink-muted">
-                Project-scoped
-              </span>
-            </div>
-            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-              Scope rules &amp; safety policy
-            </h1>
-            <p className="text-sm text-ink-secondary mt-0.5">
-              Control included paths, exclusions, and crawl ceilings. Exclusion rules always take precedence.
-            </p>
-          </div>
-          <Button loading={saving} onClick={() => void publishScope()} disabled={!selectedId}>
-            Publish scope
-          </Button>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/projects/${projectId}`}
+          backLabel="Back to Project"
+          title="Scope rules & safety policy"
+          badge="Project-scoped"
+          subtitle="Control included paths, exclusions, and crawl ceilings. Exclusion rules always take precedence."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={refreshing}
+          onRefresh={loadTargets}
+          actions={
+            <Button loading={saving} onClick={() => void publishScope()} disabled={!selectedId}>
+              Publish scope
+            </Button>
+          }
+        />
         <ContextSubnav items={subnav} ariaLabel="Project navigation" />
       </div>
 

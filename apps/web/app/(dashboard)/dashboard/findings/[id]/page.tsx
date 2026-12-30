@@ -34,7 +34,8 @@ import { VerificationBadge } from "@/components/verification-badge";
 import { WorkflowBadge } from "@/components/workflow-badge";
 import { ConfidenceBadge } from "@/components/confidence-badge";
 import { CopyEvidenceBlock } from "@/components/copy-evidence-block";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DossierSkeleton } from "@/components/ui/skeleton";
 
 interface AiAdvisoryPayload {
   summary?: string;
@@ -124,30 +125,38 @@ function FindingDetailRetestContent() {
   const [showDismissBox, setShowDismissBox] = useState(false);
   const [advisoryError, setAdvisoryError] = useState("");
   const [advisoryFeedback, setAdvisoryFeedback] = useState<"helpful" | "not_helpful" | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [fRes, occRes, histRes, commRes] = await Promise.allSettled([
-      apiJson<FindingDetailRecord>(`/api/v1/findings/${findingId}`),
-      apiJson<unknown>(`/api/v1/findings/${findingId}/occurrences`),
-      apiJson<unknown>(`/api/v1/findings/${findingId}/history`),
-      apiJson<unknown>(`/api/v1/findings/${findingId}/comments`),
-    ]);
+    setRefreshing(true);
+    try {
+      const [fRes, occRes, histRes, commRes] = await Promise.allSettled([
+        apiJson<FindingDetailRecord>(`/api/v1/findings/${findingId}`),
+        apiJson<unknown>(`/api/v1/findings/${findingId}/occurrences`),
+        apiJson<unknown>(`/api/v1/findings/${findingId}/history`),
+        apiJson<unknown>(`/api/v1/findings/${findingId}/comments`),
+      ]);
 
-    if (fRes.status === "fulfilled") {
-      setFinding(fRes.value);
-      setError("");
-    } else {
-      const reason = fRes.reason;
-      setError(reason instanceof Error ? reason.message : "Failed to load finding");
-    }
-    if (occRes.status === "fulfilled") {
-      try { setOccurrences(normalizeList<OccurrenceRecord>(occRes.value)); } catch { setOccurrences([]); }
-    }
-    if (histRes.status === "fulfilled") {
-      try { setHistory(normalizeList<HistoryRecord>(histRes.value)); } catch { setHistory([]); }
-    }
-    if (commRes.status === "fulfilled") {
-      try { setComments(normalizeList<CommentRecord>(commRes.value)); } catch { setComments([]); }
+      if (fRes.status === "fulfilled") {
+        setFinding(fRes.value);
+        setSyncedAt(new Date().toISOString());
+        setError("");
+      } else {
+        const reason = fRes.reason;
+        setError(reason instanceof Error ? reason.message : "Failed to load finding");
+      }
+      if (occRes.status === "fulfilled") {
+        try { setOccurrences(normalizeList<OccurrenceRecord>(occRes.value)); } catch { setOccurrences([]); }
+      }
+      if (histRes.status === "fulfilled") {
+        try { setHistory(normalizeList<HistoryRecord>(histRes.value)); } catch { setHistory([]); }
+      }
+      if (commRes.status === "fulfilled") {
+        try { setComments(normalizeList<CommentRecord>(commRes.value)); } catch { setComments([]); }
+      }
+    } finally {
+      setRefreshing(false);
     }
   }, [findingId]);
 
@@ -283,7 +292,7 @@ function FindingDetailRetestContent() {
   }
 
   if (!finding && !error) {
-    return <TableRowsSkeleton rows={6} />;
+    return <DossierSkeleton />;
   }
 
   if (!finding) {
@@ -326,26 +335,30 @@ function FindingDetailRetestContent() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-5 border-b border-subtle flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="space-y-2 min-w-0">
-          <Link
-            href={backFindingsHref}
-            className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-          >
-            ← Findings
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <SeverityBadge severity={finding.severity} />
-            <VerificationBadge verification={finding.verification} />
-            <ConfidenceBadge confidence={finding.confidence || "medium"} />
-            <WorkflowBadge status={finding.status} />
-            <EvidenceSourceBadge source={evidenceSource} />
-            <span className="font-mono text-xs text-accent">{finding.rule_id}</span>
-          </div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
-            {finding.title}
-          </h1>
-          <p className="font-mono text-xs text-ink-muted break-all">{finding.affected_asset}</p>
+      <PageHeader
+        backHref={backFindingsHref}
+        backLabel="Findings"
+        title={finding.title}
+        badge={finding.rule_id}
+        subtitle={finding.affected_asset}
+        syncedAt={syncedAt ?? undefined}
+        refreshing={refreshing}
+        onRefresh={loadAll}
+        actions={
+          <Button loading={busy} onClick={handleRetest}>
+            <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Request retest</span>
+          </Button>
+        }
+      />
+
+      <div className="glass-instrument rounded-inner p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <SeverityBadge severity={finding.severity} />
+          <VerificationBadge verification={finding.verification} />
+          <ConfidenceBadge confidence={finding.confidence || "medium"} />
+          <WorkflowBadge status={finding.status} />
+          <EvidenceSourceBadge source={evidenceSource} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -374,10 +387,6 @@ function FindingDetailRetestContent() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => setActiveModal("manual_resolution")}>
             Assign / Manual resolve
-          </Button>
-          <Button loading={busy} onClick={handleRetest}>
-            <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Request retest</span>
           </Button>
         </div>
       </div>
@@ -819,7 +828,7 @@ function FindingDetailRetestContent() {
 
 export default function FindingDetailRetestPage() {
   return (
-    <Suspense fallback={<TableRowsSkeleton rows={6} />}>
+    <Suspense fallback={<DossierSkeleton />}>
       <FindingDetailRetestContent />
     </Suspense>
   );

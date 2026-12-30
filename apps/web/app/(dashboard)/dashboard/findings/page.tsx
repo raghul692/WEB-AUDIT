@@ -1,17 +1,21 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ClipboardList,
   Copy,
   Download,
   ExternalLink,
+  EyeOff,
   RotateCw,
   Search,
+  ShieldAlert,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -21,9 +25,12 @@ import { escapeCsvCell, formatEngineName, normalizeList, pluralize } from "@/lib
 import { copyTextSafe } from "@/lib/clipboard";
 import { downloadTextSafe } from "@/lib/download";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { MetricStrip, type MetricTileItem } from "@/components/ui/metric-strip";
 import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { DirectorySkeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
+import { computeFindingsMetrics } from "@/features/findings/selectors";
 import {
   AppliedFilterChips,
   SortableHeader,
@@ -126,6 +133,8 @@ function FindingsExplorerContent() {
   const [sortDir, setSortDir] = useState<SortDirection>("asc");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
   const abortRef = useRef<AbortController | null>(null);
 
@@ -160,6 +169,8 @@ function FindingsExplorerContent() {
       });
       if (!controller.signal.aborted) {
         setFindings(normalizeList<FindingItem>(data));
+        setSyncedAt(new Date().toISOString());
+        setHasLoadedOnce(true);
         setError("");
       }
     } catch (err) {
@@ -419,41 +430,146 @@ function FindingsExplorerContent() {
     { value: "risk_fp" as const, label: "Risk accepted / FP", badge: riskFpCount },
   ];
 
+  const metrics = useMemo(() => computeFindingsMetrics(findings), [findings]);
+  const metricItems: MetricTileItem[] = useMemo(
+    () => [
+      {
+        label: "Critical + High",
+        value: metrics.criticalHigh,
+        hint: `of ${metrics.total} total observations`,
+        tone: metrics.criticalHigh > 0 ? "critical" : "verified",
+        icon: <ShieldAlert className="w-4 h-4" aria-hidden="true" />,
+      },
+      {
+        label: "Verified Proof",
+        value: metrics.confirmed,
+        hint: `${metrics.total > 0 ? Math.round((metrics.confirmed / metrics.total) * 100) : 0}% deterministically confirmed`,
+        tone: "verified",
+        icon: <CheckCircle2 className="w-4 h-4" aria-hidden="true" />,
+      },
+      {
+        label: "Awaiting Triage",
+        value: metrics.needsTriage,
+        hint: "new, triaged, or reopened",
+        tone: metrics.needsTriage > 0 ? "accent" : "neutral",
+        icon: <ClipboardList className="w-4 h-4" aria-hidden="true" />,
+      },
+      {
+        label: "Muted / Risk",
+        value: metrics.suppressed,
+        hint: "accepted risk or false positive",
+        tone: "neutral",
+        icon: <EyeOff className="w-4 h-4" aria-hidden="true" />,
+      },
+    ],
+    [metrics]
+  );
+
   return (
     <div className="space-y-5 min-w-0">
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
-            Findings
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1 tabular-nums">
-            {pluralize(findings.length, "observation")}
-            {scanIdParam ? (
-              <>
-                {" "}for scan <span className="font-mono text-xs">{scanIdParam.slice(0, 8)}</span>
-              </>
-            ) : (
-              " across workspace"
-            )}
-            . Select any row to inspect sanitized evidence.
-          </p>
-        </div>
+      <PageHeader
+        title="Findings"
+        badge={scanIdParam ? `Scan ${scanIdParam.slice(0, 8)}` : undefined}
+        subtitle={`${pluralize(findings.length, "observation")} ${
+          scanIdParam ? `for scan ${scanIdParam.slice(0, 8)}` : "across workspace"
+        }. Select any row to inspect sanitized evidence.`}
+        syncedAt={syncedAt ?? undefined}
+        refreshing={loading && hasLoadedOnce}
+        onRefresh={loadFindings}
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={exportCsv} disabled={filtered.length === 0}>
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              Export CSV
+            </Button>
+            <Link
+              href="/dashboard/scan-setup"
+              className="h-8 min-h-[44px] sm:min-h-[32px] px-3 rounded-md bg-action text-action-ink text-xs font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick"
+            >
+              New scan
+            </Link>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv} disabled={filtered.length === 0}>
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Export CSV
-          </Button>
-          <Link
-            href="/dashboard/scan-setup"
-            className="h-8 min-h-[44px] sm:min-h-[32px] px-3 rounded-md bg-action text-action-ink text-xs font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick"
+      {!loading && findings.length > 0 && (
+        <>
+          <MetricStrip items={metricItems} ariaLabel="Findings posture metrics" columns={4} />
+
+          <section
+            aria-label="Severity and verification breakdown"
+            className="grid grid-cols-1 lg:grid-cols-2 gap-4"
           >
-            New scan
-          </Link>
-        </div>
-      </section>
+            <div className="rounded-inner border border-subtle bg-sheet p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-secondary">
+                  Severity distribution
+                </h2>
+                <span className="text-xs font-mono text-ink-muted tabular-nums">
+                  {metrics.total} total
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-code overflow-hidden flex gap-0.5">
+                {metrics.severitySegments.map(
+                  (seg) =>
+                    seg.count > 0 && (
+                      <div
+                        key={seg.key}
+                        style={{ width: `${Math.max(seg.pct, 4)}%` }}
+                        className={`${seg.barClass} h-full transition-all duration-moderate`}
+                        title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
+                      />
+                    )
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                {metrics.severitySegments.map((seg) => (
+                  <span key={seg.key} className="inline-flex items-center gap-1.5 text-ink-secondary tabular-nums">
+                    <span className={`w-2 h-2 rounded-full ${seg.dotClass}`} aria-hidden="true" />
+                    <span>{seg.label}</span>
+                    <span className="font-mono text-ink-primary font-semibold">{seg.count}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
 
-      <div className="space-y-3 pb-3.5 border-b border-subtle min-w-0 max-w-full">
+            <div className="rounded-inner border border-subtle bg-sheet p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-secondary">
+                  Verification honesty
+                </h2>
+                <span className="text-xs font-mono text-status-verified-fg tabular-nums">
+                  {metrics.confirmed} confirmed
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-code overflow-hidden flex gap-0.5">
+                {metrics.verificationSegments.map(
+                  (seg) =>
+                    seg.count > 0 && (
+                      <div
+                        key={seg.key}
+                        style={{ width: `${Math.max(seg.pct, 4)}%` }}
+                        className={`${seg.barClass} h-full transition-all duration-moderate`}
+                        title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
+                      />
+                    )
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                {metrics.verificationSegments.map((seg) => (
+                  <span key={seg.key} className="inline-flex items-center gap-1.5 text-ink-secondary tabular-nums">
+                    <span className={`w-2 h-2 rounded-full ${seg.dotClass}`} aria-hidden="true" />
+                    <span>{seg.label}</span>
+                    <span className="font-mono text-ink-primary font-semibold">{seg.count}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
+      <div className="glass-instrument rounded-inner p-3.5 space-y-3 min-w-0 max-w-full">
         <div className="flex flex-wrap items-center justify-between gap-2.5 min-w-0 max-w-full">
           <div className="relative w-full sm:w-64 min-w-0">
             <Search
@@ -571,8 +687,8 @@ function FindingsExplorerContent() {
         </div>
       )}
 
-      {loading ? (
-        <TableRowsSkeleton rows={6} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-subtle bg-sheet">
           {findings.length === 0 && !hasActiveFilters ? (
@@ -901,7 +1017,7 @@ function FindingsExplorerContent() {
 
 export default function FindingsPage() {
   return (
-    <Suspense fallback={<TableRowsSkeleton rows={5} />}>
+    <Suspense fallback={<DirectorySkeleton />}>
       <FindingsExplorerContent />
     </Suspense>
   );

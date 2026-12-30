@@ -11,7 +11,8 @@ import { ContextSubnav } from "@/components/shells/context-subnav";
 import { SeverityBadge } from "@/components/severity-badge";
 import { VerificationBadge } from "@/components/verification-badge";
 import { Button } from "@/components/ui/button";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 
 interface ProjectDetail {
@@ -43,6 +44,8 @@ export default function ProjectFindingsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadFindings = useCallback(async () => {
@@ -55,6 +58,8 @@ export default function ProjectFindingsPage() {
       ]);
       setProject(p);
       setFindings(normalizeList<FindingItem>(f));
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load project findings.");
     } finally {
@@ -118,25 +123,16 @@ export default function ProjectFindingsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/dashboard/projects/${projectId}`}
-              className="text-xs text-ink-secondary hover:text-ink-primary"
-            >
-              ← {project?.name || "Project"}
-            </Link>
-            <span className="px-2 py-0.5 rounded-tag bg-elevated border border-subtle text-xs text-ink-muted">
-              Project-scoped
-            </span>
-          </div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-            Project findings
-          </h1>
-          <p className="text-sm text-ink-secondary mt-0.5">
-            All audit observations detected across verified and public targets within this project.
-          </p>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/projects/${projectId}`}
+          backLabel={project?.name || "Project"}
+          title="Project findings"
+          badge="Project-scoped"
+          subtitle="All audit observations detected across verified and public targets within this project."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadFindings}
+        />
 
         <ContextSubnav items={subnav} ariaLabel="Project navigation" />
       </div>
@@ -153,7 +149,7 @@ export default function ProjectFindingsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="glass-instrument rounded-inner p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Severity filter"
@@ -211,8 +207,8 @@ export default function ProjectFindingsPage() {
         </div>
       </div>
 
-      {loading ? (
-        <TableRowsSkeleton rows={5} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={ShieldAlert}

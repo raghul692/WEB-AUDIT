@@ -1,8 +1,21 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Download, ExternalLink, FileText, Link2, Share2, Trash2 } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  Link2,
+  Search,
+  Share2,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { apiJson, apiRequest } from "@/lib/api-client";
 import { formatDateUtc, normalizeList } from "@/lib/api-utils";
 import { copyTextSafe } from "@/lib/clipboard";
@@ -10,8 +23,11 @@ import { downloadBlobSafe } from "@/lib/download";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/ui/page-header";
+import { MetricStrip, type MetricTileItem } from "@/components/ui/metric-strip";
+import { CryptographicSealAsset } from "@/components/ui/instrument-assets";
 import { RadioGroup } from "@/components/ui/radio-group";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 
 interface ReportItem {
@@ -95,12 +111,17 @@ export default function DashboardReportsPage() {
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [revokingLinkId, setRevokingLinkId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const loadReports = useCallback(async () => {
     setLoading(true);
     try {
       const data = await apiJson<unknown>("/api/v1/reports");
       setReports(normalizeList<ReportItem>(data));
+      setSyncedAt(new Date().toISOString());
+      setHasLoadedOnce(true);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load reports");
@@ -203,24 +224,79 @@ export default function DashboardReportsPage() {
     }
   }
 
+  const readyCount = useMemo(
+    () => reports.filter((r) => (r.status || "ready").toLowerCase() === "ready").length,
+    [reports]
+  );
+  const pendingCount = reports.length - readyCount;
+  const latestReadyReport = useMemo(
+    () => reports.find((r) => (r.status || "ready").toLowerCase() === "ready" && r.sha256) ?? reports[0],
+    [reports]
+  );
+
+  const filteredReports = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return reports;
+    return reports.filter(
+      (r) =>
+        r.id.toLowerCase().includes(q) ||
+        r.scan_run_id.toLowerCase().includes(q) ||
+        (r.sha256 || "").toLowerCase().includes(q) ||
+        (r.status || "ready").toLowerCase().includes(q)
+    );
+  }, [reports, search]);
+
+  const metricItems: MetricTileItem[] = useMemo(
+    () => [
+      {
+        label: "Frozen Snapshots",
+        value: reports.length,
+        hint: "immutable PDF artifacts",
+        tone: "neutral",
+        icon: <FileText className="w-4 h-4" aria-hidden="true" />,
+      },
+      {
+        label: "Sealed & Ready",
+        value: readyCount,
+        hint: "checksummed & downloadable",
+        tone: readyCount > 0 ? "verified" : "neutral",
+        icon: <CheckCircle2 className="w-4 h-4" aria-hidden="true" />,
+      },
+      {
+        label: "Generating / Pending",
+        value: pendingCount,
+        hint: "awaiting SHA-256 finalization",
+        tone: pendingCount > 0 ? "accent" : "neutral",
+        icon: <Clock className="w-4 h-4" aria-hidden="true" />,
+      },
+      {
+        label: "Integrity Ledger",
+        value: readyCount > 0 ? "SHA-256" : "Idle",
+        hint: "deterministic custody active",
+        tone: readyCount > 0 ? "verified" : "neutral",
+        icon: <ShieldCheck className="w-4 h-4" aria-hidden="true" />,
+      },
+    ],
+    [reports.length, readyCount, pendingCount]
+  );
+
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
-            Reports
-          </h1>
-          <p className="text-sm text-ink-secondary mt-1">
-            Frozen audit snapshots, SHA-256 checksummed PDF exports, and revocable client share links.
-          </p>
-        </div>
-        <Link
-          href="/dashboard/scans"
-          className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick print:hidden"
-        >
-          Generate from Scan →
-        </Link>
-      </section>
+      <PageHeader
+        title="Reports"
+        subtitle="Frozen audit snapshots, SHA-256 checksummed PDF exports, and revocable client share links."
+        syncedAt={syncedAt ?? undefined}
+        refreshing={loading && hasLoadedOnce}
+        onRefresh={loadReports}
+        actions={
+          <Link
+            href="/dashboard/scans"
+            className="h-9 min-h-[44px] sm:min-h-[36px] px-3.5 rounded-md bg-action text-action-ink text-sm font-semibold hover:bg-action-hover inline-flex items-center transition-colors duration-quick print:hidden"
+          >
+            Generate from Scan →
+          </Link>
+        }
+      />
 
       {error && (
         <div
@@ -238,8 +314,35 @@ export default function DashboardReportsPage() {
         </div>
       )}
 
+      {!loading && reports.length > 0 && (
+        <>
+          <MetricStrip items={metricItems} ariaLabel="Report ledger metrics" columns={4} />
+
+          <div className="glass-instrument rounded-inner p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 print:hidden">
+            <CryptographicSealAsset
+              digest={latestReadyReport?.sha256}
+              status={latestReadyReport?.status || "ready"}
+            />
+            <div className="relative w-full lg:w-72">
+              <Search
+                className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Filter reports"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter snapshot, scan ID, SHA-256..."
+                className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-8 pr-3 rounded-md bg-canvas border border-strong text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+              />
+            </div>
+          </div>
+        </>
+      )}
+
       {shareUrl && (
-        <div className="rounded-lg bg-sheet border border-status-verified-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="glass-instrument rounded-inner border border-status-verified-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div className="text-xs text-ink-secondary">
             <span className="text-status-verified-fg font-semibold">
               Share link active ({activeShareTtl} · max 5 downloads):
@@ -268,8 +371,8 @@ export default function DashboardReportsPage() {
         </div>
       )}
 
-      {loading ? (
-        <TableRowsSkeleton rows={4} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : reports.length === 0 ? (
         <EmptyState
           icon={FileText}
@@ -282,6 +385,17 @@ export default function DashboardReportsPage() {
             >
               View Scan History
             </Link>
+          }
+        />
+      ) : filteredReports.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title="No reports match filter"
+          description="Clear the search filter to inspect all frozen snapshots."
+          action={
+            <Button size="sm" variant="outline" onClick={() => setSearch("")}>
+              Clear filter
+            </Button>
           }
         />
       ) : (
@@ -299,7 +413,7 @@ export default function DashboardReportsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-subtle text-sm">
-              {reports.map((r) => {
+              {filteredReports.map((r) => {
                 const isReady = (r.status || "ready").toLowerCase() === "ready";
                 return (
                   <tr key={r.id} className="hover:bg-interactive/50 transition-colors duration-quick">

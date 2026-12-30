@@ -91,3 +91,66 @@ export function TableRowsSkeleton({ rows = 5 }: TableRowsSkeletonProps) {
     </div>
   );
 }
+
+export function DirectorySkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading directory">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-9 w-20 rounded-[6px]" />
+          <Skeleton className="h-9 w-32 rounded-[6px]" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <TelemetryCardSkeleton />
+        <TelemetryCardSkeleton />
+        <TelemetryCardSkeleton />
+        <TelemetryCardSkeleton />
+      </div>
+      <TableRowsSkeleton rows={6} />
+    </div>
+  );
+}
+
+export function WorkbenchSplitSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading workbench">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-56" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+        </div>
+        <Skeleton className="h-9 w-28 rounded-[6px]" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-4">
+          <RailListSkeleton rows={5} />
+        </div>
+        <div className="lg:col-span-8">
+          <ChartPanelSkeleton />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DossierSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading dossier">
+      <div className="rounded-[8px] bg-sheet border border-subtle p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="h-5 w-24" />
+        </div>
+        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-4 w-1/2" />
+      </div>
+      <TableRowsSkeleton rows={5} />
+    </div>
+  );
+}

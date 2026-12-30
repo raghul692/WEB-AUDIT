@@ -13,9 +13,11 @@ import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/ui/page-header";
+import { CryptographicSealAsset } from "@/components/ui/instrument-assets";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { CodeWell } from "@/components/ui/code-well";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { DirectorySkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ReportPreviewAppendix } from "@/components/report-preview-appendix";
 
@@ -114,6 +116,8 @@ export default function ScanReportPage() {
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [revokingLinkId, setRevokingLinkId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const loadReportData = useCallback(async () => {
@@ -130,6 +134,8 @@ export default function ScanReportPage() {
       try {
         const repList = normalizeList<ReportItem>(repsResult.value);
         setReports(repList);
+        setSyncedAt(new Date().toISOString());
+        setHasLoadedOnce(true);
         setError("");
         if (repList.length > 0) {
           setLoadingLiveLinks(true);
@@ -265,26 +271,22 @@ export default function ScanReportPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <Link
-              href={`/dashboard/scan/${scanId}`}
-              className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick print:hidden"
-            >
-              ← Scan <span className="font-mono ml-1">{scanId.slice(0, 8)}</span>
-            </Link>
-            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight mt-1">
-              Scan report &amp; share links
-            </h1>
-            <p className="text-sm text-ink-secondary mt-0.5">
-              Immutable SHA-256 checksummed PDF snapshots with signed evidence summaries and honest coverage caveats.
-            </p>
-          </div>
-          <Button size="sm" loading={generating} onClick={handleGeneratePdf} className="print:hidden">
-            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-            Generate Frozen PDF
-          </Button>
-        </div>
+        <PageHeader
+          backHref={`/dashboard/scan/${scanId}`}
+          backLabel={`Scan ${scanId.slice(0, 8)}`}
+          title="Scan report & share links"
+          badge={scan?.mode ? scan.mode.toUpperCase() : undefined}
+          subtitle="Immutable SHA-256 checksummed PDF snapshots with signed evidence summaries and honest coverage caveats."
+          syncedAt={syncedAt ?? undefined}
+          refreshing={loading && hasLoadedOnce}
+          onRefresh={loadReportData}
+          actions={
+            <Button size="sm" loading={generating} onClick={handleGeneratePdf} className="print:hidden">
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              Generate Frozen PDF
+            </Button>
+          }
+        />
 
         <div className="print:hidden">
           <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
@@ -308,7 +310,7 @@ export default function ScanReportPage() {
       )}
 
       {shareUrl && (
-        <div className="rounded-lg bg-sheet border border-status-verified-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="glass-instrument rounded-inner border border-status-verified-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div className="text-xs text-ink-secondary">
             <span className="text-status-verified-fg font-semibold">
               Share link active ({activeShareTtl} · max 5 downloads):
@@ -337,8 +339,8 @@ export default function ScanReportPage() {
         </div>
       )}
 
-      {loading ? (
-        <TableRowsSkeleton rows={3} />
+      {loading && !hasLoadedOnce ? (
+        <DirectorySkeleton />
       ) : reports.length === 0 ? (
         <EmptyState
           icon={FileText}
@@ -409,10 +411,15 @@ export default function ScanReportPage() {
                 </div>
 
                 {r.sha256 && (
-                  <CodeWell
-                    label="Report integrity SHA-256"
-                    lines={[{ text: r.sha256, variant: "default" }]}
-                  />
+                  <div className="flex flex-col md:flex-row md:items-center gap-3">
+                    <CryptographicSealAsset digest={r.sha256} status={r.status || "ready"} />
+                    <div className="flex-1 min-w-0">
+                      <CodeWell
+                        label="Report integrity SHA-256"
+                        lines={[{ text: r.sha256, variant: "default" }]}
+                      />
+                    </div>
+                  </div>
                 )}
               </div>
             );

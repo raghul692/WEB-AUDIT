@@ -23,6 +23,7 @@ import { Modal } from "@/components/ui/modal";
 import { ScoreGauge } from "@/components/ui/score-gauge";
 import { CoverageMeter } from "@/components/coverage-meter";
 import { PartialCoverageBanner } from "@/components/ui/partial-coverage-banner";
+import { PageHeader } from "@/components/ui/page-header";
 import { SeverityBadge } from "@/components/severity-badge";
 import { VerificationBadge } from "@/components/verification-badge";
 import { TelemetryCardSkeleton } from "@/components/ui/skeleton";
@@ -172,6 +173,8 @@ export default function ScanDetailPage() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [pollingPaused, setPollingPaused] = useState(false);
+  const [manualRefreshing, setManualRefreshing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const pollErrorsRef = useRef(0);
@@ -241,6 +244,7 @@ export default function ScanDetailPage() {
       setStatus(stRes.value);
       pollErrorsRef.current = 0;
       setPollingPaused(false);
+      setSyncedAt(new Date().toISOString());
       setError("");
       return { state: stRes.value.state, ok: true };
     }
@@ -342,6 +346,15 @@ export default function ScanDetailPage() {
     await refresh();
   }
 
+  async function handleManualRefresh() {
+    setManualRefreshing(true);
+    try {
+      await handleRetryPoll();
+    } finally {
+      setManualRefreshing(false);
+    }
+  }
+
   const isTerminal = status ? TERMINAL_STATES.has(status.state) : false;
   const currentStage = stageIndexForState(status?.state || "queued");
   const engineCoverage = computeEngineExecutionCoverage(engines.map((e) => ({ status: e.state })));
@@ -373,60 +386,48 @@ export default function ScanDetailPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <Link
-              href="/dashboard/scans"
-              className="min-h-[24px] inline-flex items-center text-xs text-ink-secondary hover:text-ink-primary transition-colors duration-quick"
-            >
-              ← Scans
-            </Link>
-            <div className="flex flex-wrap items-center gap-2.5 mt-1">
-              <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
-                Scan Detail
-              </h1>
-              <span className="font-mono text-xs px-2 py-0.5 rounded bg-elevated border border-subtle text-accent">
-                {scanId.slice(0, 8)}
-              </span>
-              {status && (
-                <span className="text-xs font-medium px-2 py-0.5 rounded border border-strong text-ink-secondary">
-                  {formatScanStatus(status.state)}
-                </span>
+        <PageHeader
+          backHref="/dashboard/scans"
+          backLabel="All scans"
+          title={`Scan ${scanId.slice(0, 8)}`}
+          subtitle="Live engine execution, deterministic Posture Index, independent Check Coverage, and sealed evidence."
+          badge={status ? formatScanStatus(status.state) : "Loading"}
+          syncedAt={syncedAt}
+          refreshing={manualRefreshing}
+          onRefresh={() => void handleManualRefresh()}
+          actions={
+            <>
+              {!isTerminal && (
+                <Button variant="destructive" size="sm" onClick={() => setCancelModalOpen(true)}>
+                  <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  Cancel run
+                </Button>
               )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {!isTerminal && (
-              <Button variant="destructive" size="sm" onClick={() => setCancelModalOpen(true)}>
-                <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                Cancel run
-              </Button>
-            )}
-            <Link
-              href={`/dashboard/scan/${scanId}/compare`}
-              className="h-8 min-h-[44px] sm:min-h-[32px] px-3 rounded-md border border-strong text-xs font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
-            >
-              Compare runs
-            </Link>
-            {reportInfo ? (
-              <Button
-                size="sm"
-                loading={downloading}
-                disabled={!reportReady}
-                onClick={() => handleDownloadPdf(reportInfo.id)}
+              <Link
+                href={`/dashboard/scan/${scanId}/compare`}
+                className="h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-strong text-xs font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
               >
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                Download PDF
-              </Button>
-            ) : (
-              <Button size="sm" loading={exporting} onClick={handleGeneratePdf}>
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                Export PDF report
-              </Button>
-            )}
-          </div>
-        </div>
+                Compare runs
+              </Link>
+              {reportInfo ? (
+                <Button
+                  size="sm"
+                  loading={downloading}
+                  disabled={!reportReady}
+                  onClick={() => handleDownloadPdf(reportInfo.id)}
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  Download PDF
+                </Button>
+              ) : (
+                <Button size="sm" loading={exporting} onClick={handleGeneratePdf}>
+                  <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                  Export PDF report
+                </Button>
+              )}
+            </>
+          }
+        />
 
         <ContextSubnav items={subnav} ariaLabel="Scan detail navigation" />
       </div>
