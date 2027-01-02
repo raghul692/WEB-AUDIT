@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuthUser } from "@/components/auth-user-context";
 import {
   applyAppearanceToDocument,
   persistAndApplyAppearance,
@@ -71,6 +72,9 @@ export interface UseSettingsStoreResult {
 }
 
 export function useSettingsStore(): UseSettingsStoreResult {
+  const { user: authUser, isProvided, refreshUser, setUserData } = useAuthUser();
+  const authUserRef = useRef(authUser);
+  authUserRef.current = authUser;
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -87,23 +91,27 @@ export function useSettingsStore(): UseSettingsStoreResult {
     setToast(null);
   }, []);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setLoadError("");
     try {
       const localAppearance = readLocalAppearance();
       applyAppearanceToDocument(localAppearance);
-      const data = await fetchUserSettings();
+      let prefetchedMe = isProvided ? authUserRef.current : null;
+      if (isProvided && (forceRefresh || !prefetchedMe)) {
+        prefetchedMe = await refreshUser();
+      }
+      const data = await fetchUserSettings(prefetchedMe);
       setSettings(data);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Unable to load settings.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isProvided, refreshUser]);
 
   useEffect(() => {
-    void reload();
+    void reload(false);
   }, [reload]);
 
   useEffect(() => {
@@ -192,7 +200,10 @@ export function useSettingsStore(): UseSettingsStoreResult {
       setSettings({ ...settings, account: draft });
 
       try {
-        await patchAccountProfile(draft);
+        const updatedMe = await patchAccountProfile(draft);
+        if (isProvided) {
+          setUserData(updatedMe);
+        }
         markDirty("account", false);
         showToast("success", "Account profile saved.");
         return true;
@@ -204,7 +215,7 @@ export function useSettingsStore(): UseSettingsStoreResult {
         setSavingSection(null);
       }
     },
-    [settings, markDirty, showToast, handleApiFailure]
+    [settings, isProvided, setUserData, markDirty, showToast, handleApiFailure]
   );
 
   const revokeSessionOptimistic = useCallback(
@@ -415,7 +426,7 @@ export function useSettingsStore(): UseSettingsStoreResult {
     dirtySections,
     rateLimitRemaining,
     toast,
-    reload,
+    reload: () => reload(true),
     dismissToast,
     showToast,
     markDirty,

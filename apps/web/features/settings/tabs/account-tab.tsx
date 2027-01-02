@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { CheckCircle2, Mail, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DangerZoneModal } from "../components/danger-zone-modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SettingCard } from "../components/setting-card";
 import { StickySaveBar } from "../components/sticky-save-bar";
 import {
@@ -21,9 +22,29 @@ import {
   type AccountProfile,
   type SessionInfo,
 } from "../types";
-import { AccountAvatarCropper } from "./account-avatar-cropper";
 import { AccountMfaCard } from "./account-mfa-card";
 import { AccountSessionsCard } from "./account-sessions-card";
+
+const AccountAvatarCropper = dynamic(
+  () => import("./account-avatar-cropper").then((mod) => mod.AccountAvatarCropper),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-wrap items-center gap-4" aria-hidden="true">
+        <Skeleton className="h-16 w-16 rounded-full shrink-0" />
+        <div className="space-y-2 flex-1 min-w-0">
+          <Skeleton className="h-8 w-36 rounded-[6px]" />
+          <Skeleton className="h-3.5 w-64 max-w-full" />
+        </div>
+      </div>
+    ),
+  }
+);
+
+const DangerZoneModal = dynamic(
+  () => import("../components/danger-zone-modal").then((mod) => mod.DangerZoneModal),
+  { ssr: false }
+);
 
 export interface AccountTabProps {
   readonly account: AccountProfile;

@@ -8,7 +8,6 @@
     --p-graphite-950: #0C0C0B;
     --p-graphite-900: #111110;
     --p-graphite-850: #151413;
-    --p-graphite-800: #171614;
     --p-graphite-750: #1B1A17;
     --p-graphite-700: #22201C;
     --p-graphite-650: #2A2823;
@@ -26,13 +25,9 @@
     --p-amber-300: #F4B673;
 
     --p-coral-350: #FF948E;
-    --p-coral-500: #E8655E;
     --p-gold-350: #E8CC68;
-    --p-gold-500: #D9B236;
     --p-blue-350: #89B9FA;
-    --p-blue-500: #60A5FA;
     --p-teal-350: #5FD4B8;
-    --p-teal-500: #4AB89E;
 
     /* Layer 2: Semantic Surface, Border, Text, Action & Status Tokens */
     --surface-canvas: var(--p-graphite-900);
@@ -85,25 +80,11 @@
     --status-untested-bg: rgba(166, 160, 148, 0.08);
     --status-untested-border: var(--p-stone-450);
 
-    /* Layer 3: Typography, Radii, Elevation & Motion Tokens */
-    --font-display-stack: var(--font-bricolage), var(--font-ibm-sans), system-ui, -apple-system, sans-serif;
+    /* Layer 3: Typography, Radii & Motion Tokens */
     --font-sans-stack: var(--font-ibm-sans), var(--font-noto-tamil), system-ui, -apple-system, sans-serif;
     --font-mono-stack: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    --text-display: 2.5rem;
-    --text-page-title: 1.5rem;
-    --text-section-title: 1rem;
-    --text-body: 0.9375rem;
-    --text-supporting: 0.875rem;
-    --text-caption: 0.75rem;
-    --text-code: 0.78125rem;
-
-    --r-outer: 10px;
-    --r-inner: 8px;
-    --r-control: 6px;
     --r-tag: 4px;
-
-    --shadow-grounded: 0 14px 34px -10px rgba(0, 0, 0, 0.55);
 
     --motion-quick: 120ms;
     --motion-standard: 180ms;
@@ -134,7 +115,7 @@
     --action-primary: #9e5410;
     --action-primary-hover: #84450b;
     --action-primary-ink: #ffffff;
-    --accent-text: #9e5410;
+    --accent-text: #84450b;
     --accent-soft: rgba(158, 84, 16, 0.12);
     --accent-border: rgba(158, 84, 16, 0.38);
 
@@ -346,14 +327,47 @@
   white-space: nowrap;
 }
 
-.motion-standard {
-  transition-timing-function: var(--ease-standard);
-  transition-duration: var(--motion-standard);
+@keyframes dialog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.motion-quick {
-  transition-timing-function: var(--ease-standard);
-  transition-duration: var(--motion-quick);
+@keyframes dialog-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.dialog-backdrop-enter {
+  animation: dialog-backdrop-in 140ms var(--ease-standard) both;
+}
+
+.dialog-panel-enter {
+  animation: dialog-panel-in 160ms var(--ease-standard) both;
+}
+
+.drawer-panel-enter {
+  animation: drawer-panel-in 180ms var(--ease-standard) both;
 }
 
 @keyframes skeleton-pulse {
@@ -404,7 +418,7 @@
     min-height: 44px;
   }
 
-  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
   select,
   textarea {
     font-size: 16px !important;

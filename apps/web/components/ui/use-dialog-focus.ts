@@ -5,6 +5,9 @@ import { useEffect, useRef } from "react";
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+let activeScrollLocks = 0;
+let previousBodyOverflow = "";
+
 export interface UseDialogFocusOptions {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -47,6 +50,21 @@ export function useDialogFocus(
       }
     }
   }, [open, panelRef]);
+
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    if (activeScrollLocks === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    activeScrollLocks += 1;
+    return () => {
+      activeScrollLocks = Math.max(0, activeScrollLocks - 1);
+      if (activeScrollLocks === 0) {
+        document.body.style.overflow = previousBodyOverflow;
+      }
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

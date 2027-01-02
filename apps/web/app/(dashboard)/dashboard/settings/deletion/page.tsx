@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Clock, FileArchive, RefreshCw, ShieldAlert } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { formatDateUtc } from "@/lib/api-utils";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -31,6 +32,7 @@ interface DeletionStatusResponse {
 }
 
 export default function DeletionProgressPage() {
+  const { user, isProvided } = useAuthUser();
   const [workspaceId, setWorkspaceId] = useState("");
   const [workspaceSlug, setWorkspaceSlug] = useState("");
   const [statusData, setStatusData] = useState<DeletionStatusResponse | null>(null);
@@ -45,7 +47,10 @@ export default function DeletionProgressPage() {
     setLoading(true);
     setErr("");
     try {
-      const me = await apiJson<{ workspace_id: string; workspace_slug: string }>("/api/v1/auth/me");
+      const me =
+        isProvided && user
+          ? user
+          : await apiJson<{ workspace_id: string; workspace_slug: string }>("/api/v1/auth/me");
       setWorkspaceId(me.workspace_id);
       setWorkspaceSlug(me.workspace_slug);
       const res = await apiJson<DeletionStatusResponse>(
@@ -57,7 +62,7 @@ export default function DeletionProgressPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isProvided, user]);
 
   useEffect(() => {
     void loadDeletionStatus();

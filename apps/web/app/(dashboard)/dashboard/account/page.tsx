@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser, type AuthUser } from "@/components/auth-user-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -13,7 +14,7 @@ interface MeData {
   display_name?: string | null;
   role: string;
   workspace_name: string;
-  mfa_enabled: boolean;
+  mfa_enabled?: boolean;
   preferences?: {
     timezone?: string;
     landing_route?: string;
@@ -23,6 +24,7 @@ interface MeData {
 }
 
 export default function PersonalAccountPage() {
+  const { user: authUser, isProvided, refreshUser, setUserData } = useAuthUser();
   const [me, setMe] = useState<MeData | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [timezone, setTimezone] = useState("Asia/Kolkata");
@@ -37,8 +39,8 @@ export default function PersonalAccountPage() {
     setMe(data);
     setDisplayName(data.display_name || "");
     const prefs = data.preferences || {};
-    if (prefs.timezone) setTimezone(prefs.timezone);
-    if (prefs.landing_route) setLandingRoute(prefs.landing_route);
+    if (typeof prefs.timezone === "string" && prefs.timezone) setTimezone(prefs.timezone);
+    if (typeof prefs.landing_route === "string" && prefs.landing_route) setLandingRoute(prefs.landing_route);
     if (typeof prefs.critical_alerts === "boolean") setCritAlerts(prefs.critical_alerts);
     if (typeof prefs.scan_digest === "boolean") setScanDigest(prefs.scan_digest);
   }, []);
@@ -46,16 +48,22 @@ export default function PersonalAccountPage() {
   const loadAccount = useCallback(async () => {
     setErr("");
     try {
-      const data = await apiJson<MeData>("/api/v1/auth/me");
-      applyMe(data);
+      const data = isProvided ? await refreshUser() : await apiJson<MeData>("/api/v1/auth/me");
+      if (data) applyMe(data as MeData);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to load account profile.");
     }
-  }, [applyMe]);
+  }, [applyMe, isProvided, refreshUser]);
 
   useEffect(() => {
-    void loadAccount();
-  }, [loadAccount]);
+    if (isProvided && authUser) {
+      applyMe(authUser as MeData);
+      return;
+    }
+    if (!isProvided) {
+      void loadAccount();
+    }
+  }, [applyMe, authUser, isProvided, loadAccount]);
 
   async function savePreferences(overrides?: { critical_alerts?: boolean; scan_digest?: boolean }) {
     setSaving(true);
@@ -73,6 +81,9 @@ export default function PersonalAccountPage() {
         }),
       });
       applyMe(updated);
+      if (isProvided) {
+        setUserData(updated as unknown as AuthUser);
+      }
       setSaved("Account preferences saved.");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed to save account preferences.");

@@ -173,7 +173,7 @@ describe("Warm Graphite Primitives", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("renders Button quiet loading bar without spinner and supports success variant", () => {
+  it("renders Button inline spinner with aria-busy when loading and supports success variant", () => {
     const { container } = render(
       <div>
         <Button loading>Saving</Button>
@@ -183,8 +183,12 @@ describe("Warm Graphite Primitives", () => {
         </Button>
       </div>
     );
-    expect(container.querySelector(".animate-spin")).toBeNull();
-    expect(screen.getByTestId("button-shimmer")).toBeTruthy();
+    const spinner = container.querySelector(".animate-spin");
+    expect(spinner).toBeTruthy();
+    expect(spinner?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByTestId("button-spinner")).toBeTruthy();
+    const savingBtn = screen.getByRole("button", { name: "Saving" });
+    expect(savingBtn.getAttribute("aria-busy")).toBe("true");
     const locked = screen.getByRole("button", { name: "Locked" });
     expect(locked.className).toContain("disabled:cursor-not-allowed");
     expect(locked.getAttribute("aria-disabled")).toBe("true");

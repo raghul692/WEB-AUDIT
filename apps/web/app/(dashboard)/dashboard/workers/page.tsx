@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Cpu, RefreshCw, ShieldAlert } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { formatDateUtc, formatScanStatus, normalizeList } from "@/lib/api-utils";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -73,6 +74,7 @@ const OPS_TABS = [
 ];
 
 export default function WorkerFleetOpsPage() {
+  const { user, isProvided } = useAuthUser();
   const [tab, setTab] = useState<OpsTab>("fleet");
   const [isPlatformAdmin, setIsPlatformAdmin] = useState<boolean | null>(null);
   const [fleet, setFleet] = useState<WorkerFleetResponse | null>(null);
@@ -90,8 +92,10 @@ export default function WorkerFleetOpsPage() {
     setLoading(true);
     setError("");
     try {
-      const me = await apiJson<{ is_platform_admin?: boolean }>("/api/v1/auth/me");
-      const admin = Boolean(me.is_platform_admin);
+      const admin =
+        isProvided && user
+          ? Boolean(user.is_platform_admin)
+          : Boolean((await apiJson<{ is_platform_admin?: boolean }>("/api/v1/auth/me")).is_platform_admin);
       setIsPlatformAdmin(admin);
 
       const scanRes = await apiJson<unknown>("/api/v1/scans?limit=10");
@@ -119,7 +123,7 @@ export default function WorkerFleetOpsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isProvided, user]);
 
   useEffect(() => {
     void loadOps();

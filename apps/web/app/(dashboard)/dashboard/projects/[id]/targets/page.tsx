@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useId, useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Check, Copy, Download, Globe, Plus, ShieldCheck } from "lucide-react";
@@ -13,8 +14,12 @@ import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { DomainRevocationModal } from "@/components/domain-revocation-modal";
 import { EmptyState } from "@/components/ui/empty-state";
+
+const DomainRevocationModal = dynamic(
+  () => import("@/components/domain-revocation-modal").then((mod) => mod.DomainRevocationModal),
+  { ssr: false }
+);
 import { DomainTopologyAsset } from "@/components/ui/instrument-assets";
 import { PageHeader } from "@/components/ui/page-header";
 import { WorkbenchSplitSkeleton } from "@/components/ui/skeleton";

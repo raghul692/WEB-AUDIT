@@ -343,7 +343,7 @@ export function SettingsLayout({
           matchCounts={matchCounts}
         />
 
-        <main
+        <div
           id={`settings-panel-${activeSection}`}
           role="tabpanel"
           aria-labelledby={`settings-tab-${activeSection}`}
@@ -370,7 +370,7 @@ export function SettingsLayout({
               {children}
             </>
           )}
-        </main>
+        </div>
       </div>
 
       {/* Unsaved Changes Navigation Guard Modal */}

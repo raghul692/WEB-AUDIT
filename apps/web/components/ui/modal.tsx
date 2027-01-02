@@ -46,7 +46,7 @@ export function Modal({
       aria-describedby={description ? descriptionId : undefined}
     >
       <div
-        className="fixed inset-0 bg-canvas/85"
+        className="dialog-backdrop-enter fixed inset-0 bg-canvas/85"
         onClick={() => {
           if (!disableBackdropClose) onClose();
         }}
@@ -55,7 +55,7 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`relative z-10 w-full ${maxWidthClass} rounded-[10px] glass-instrument border border-strong overflow-hidden focus:outline-none`}
+        className={`dialog-panel-enter relative z-10 w-full ${maxWidthClass} rounded-[10px] glass-instrument border border-strong overflow-hidden focus:outline-none`}
       >
         <div className="px-5 py-4 border-b border-subtle flex items-start justify-between gap-3">
           <div className="min-w-0">

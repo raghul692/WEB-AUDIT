@@ -1,14 +1,29 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import { SettingsLayout } from "./components/settings-layout";
 import { AccountTab } from "./tabs/account-tab";
-import { AppearanceTab } from "./tabs/appearance-tab";
-import { ApplicationTab } from "./tabs/application-tab";
-import { NotificationsTab } from "./tabs/notifications-tab";
-import { PrivacyTab } from "./tabs/privacy-tab";
 import type { SettingsSectionId } from "./types";
 import { useSettingsStore } from "./use-settings-store";
+
+const AppearanceTab = dynamic(
+  () => import("./tabs/appearance-tab").then((mod) => mod.AppearanceTab),
+  { ssr: false, loading: () => <TableRowsSkeleton rows={5} /> }
+);
+const ApplicationTab = dynamic(
+  () => import("./tabs/application-tab").then((mod) => mod.ApplicationTab),
+  { ssr: false, loading: () => <TableRowsSkeleton rows={5} /> }
+);
+const NotificationsTab = dynamic(
+  () => import("./tabs/notifications-tab").then((mod) => mod.NotificationsTab),
+  { ssr: false, loading: () => <TableRowsSkeleton rows={4} /> }
+);
+const PrivacyTab = dynamic(
+  () => import("./tabs/privacy-tab").then((mod) => mod.PrivacyTab),
+  { ssr: false, loading: () => <TableRowsSkeleton rows={4} /> }
+);
 
 export function SettingsWorkbench() {
   const [activeSection, setActiveSection] = useState<SettingsSectionId>("account");

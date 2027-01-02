@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -27,8 +28,12 @@ import { downloadTextSafe } from "@/lib/download";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { MetricStrip, type MetricTileItem } from "@/components/ui/metric-strip";
-import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
 import { DirectorySkeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
+
+const SlideOverDrawer = dynamic(
+  () => import("@/components/ui/slide-over-drawer").then((mod) => mod.SlideOverDrawer),
+  { ssr: false }
+);
 import { Tabs } from "@/components/ui/tabs";
 import { computeFindingsMetrics } from "@/features/findings/selectors";
 import {

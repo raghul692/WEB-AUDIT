@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useId, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -13,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { normalizeList } from "@/lib/api-utils";
 import { quickUrlSchema } from "@/lib/validators";
 import {
@@ -23,9 +25,19 @@ import {
 } from "@/features/scans/scan-profile-manifest";
 import { ScanProfileSelector } from "@/features/scans/components/scan-profile-selector";
 import { ExclusionChipsInput } from "@/features/scans/components/exclusion-chips-input";
-import { TargetCombobox } from "@/features/scans/components/target-combobox";
 import { Button } from "@/components/ui/button";
-import { WorkbenchSplitSkeleton } from "@/components/ui/skeleton";
+import { Skeleton, WorkbenchSplitSkeleton } from "@/components/ui/skeleton";
+
+const TargetCombobox = dynamic(
+  () =>
+    import("@/features/scans/components/target-combobox").then(
+      (mod) => mod.TargetCombobox
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-10 w-full rounded-[6px]" />,
+  }
+);
 
 interface TargetOption {
   id: string;
@@ -59,6 +71,7 @@ function isUrlFormatPlausible(rawUrl: string): boolean {
 function ScanSetupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, isProvided } = useAuthUser();
   const quickUrlParam = searchParams.get("quick_url") || "";
   const targetIdParam = searchParams.get("target_id") || "";
 
@@ -93,7 +106,9 @@ function ScanSetupContent() {
     setTargetsError("");
     const [targetsRes, meRes] = await Promise.allSettled([
       apiJson<unknown>("/api/v1/targets"),
-      apiJson<AuthMeCapabilities>("/api/v1/auth/me"),
+      isProvided
+        ? Promise.resolve<AuthMeCapabilities>({ scan_deep_enabled: Boolean(user?.scan_deep_enabled) })
+        : apiJson<AuthMeCapabilities>("/api/v1/auth/me"),
     ]);
 
     if (meRes.status === "fulfilled") {
@@ -121,7 +136,7 @@ function ScanSetupContent() {
     }
 
     setLoadingTargets(false);
-  }, [targetIdParam]);
+  }, [isProvided, targetIdParam, user?.scan_deep_enabled]);
 
   useEffect(() => {
     void loadWorkspaceContext();

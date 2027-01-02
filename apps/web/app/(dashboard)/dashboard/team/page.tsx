@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Check, Copy, RefreshCw, UserPlus, Users } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { normalizeList } from "@/lib/api-utils";
 import { copyTextSafe } from "@/lib/clipboard";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ interface MemberItem {
 }
 
 export default function DashboardTeamPage() {
+  const { user, isProvided } = useAuthUser();
   const [workspaceId, setWorkspaceId] = useState("");
   const [members, setMembers] = useState<MemberItem[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -33,16 +35,19 @@ export default function DashboardTeamPage() {
   const loadTeam = useCallback(async () => {
     setError("");
     try {
-      const me = await apiJson<{ workspace_id: string }>("/api/v1/auth/me");
-      setWorkspaceId(me.workspace_id);
-      const mems = await apiJson<unknown>(`/api/v1/workspaces/${me.workspace_id}/members`);
+      const resolvedWorkspaceId =
+        isProvided && user?.workspace_id
+          ? user.workspace_id
+          : (await apiJson<{ workspace_id: string }>("/api/v1/auth/me")).workspace_id;
+      setWorkspaceId(resolvedWorkspaceId);
+      const mems = await apiJson<unknown>(`/api/v1/workspaces/${resolvedWorkspaceId}/members`);
       setMembers(normalizeList<MemberItem>(mems));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load team");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isProvided, user?.workspace_id]);
 
   useEffect(() => {
     loadTeam();

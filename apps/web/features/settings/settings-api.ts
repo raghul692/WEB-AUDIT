@@ -17,7 +17,7 @@ import {
   type WebhookToggle,
 } from "./types";
 
-interface BackendMeResponse {
+export interface BackendMeResponse {
   id: string;
   email: string;
   display_name?: string | null;
@@ -270,8 +270,10 @@ async function fetchOptionalList<T>(path: string): Promise<T[]> {
   }
 }
 
-export async function fetchUserSettings(): Promise<UserSettings> {
-  const me = await apiJson<BackendMeResponse>("/api/v1/auth/me");
+export async function fetchUserSettings(
+  prefetchedMe?: BackendMeResponse | null
+): Promise<UserSettings> {
+  const me = prefetchedMe ?? (await apiJson<BackendMeResponse>("/api/v1/auth/me"));
   const prefs = me.preferences ?? {};
 
   const [keysRes, webhooksRes, logsRes] = await Promise.all([

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -15,17 +16,25 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { formatDateUtc, formatEngineName, normalizeList } from "@/lib/api-utils";
 import { copyTextSafe } from "@/lib/clipboard";
 import {
   canSelectResolvedDirectly,
   WORKFLOW_STATUS_OPTIONS,
 } from "@/lib/finding-governance";
-import {
+import type {
   ActiveGovernanceModal,
-  FindingGovernanceModals,
   WorkspaceMemberOption,
 } from "@/components/finding-governance-modals";
+
+const FindingGovernanceModals = dynamic(
+  () =>
+    import("@/components/finding-governance-modals").then(
+      (mod) => mod.FindingGovernanceModals
+    ),
+  { ssr: false }
+);
 import { EvidenceSourceBadge, inferEvidenceSource } from "@/components/evidence-source-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -98,6 +107,7 @@ function FindingDetailRetestContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, isProvided } = useAuthUser();
   const findingId = params.id;
   const returnFilters = searchParams.get("return_filters") || "";
   const backFindingsHref = returnFilters
@@ -162,10 +172,15 @@ function FindingDetailRetestContent() {
 
   useEffect(() => {
     void loadAll();
-    apiJson<{ workspace_id?: string }>("/api/v1/auth/me")
-      .then((me) => {
-        if (!me.workspace_id) return [];
-        return apiJson<unknown>(`/api/v1/workspaces/${me.workspace_id}/members`);
+    const resolveWorkspaceId =
+      isProvided && user?.workspace_id
+        ? Promise.resolve(user.workspace_id)
+        : apiJson<{ workspace_id?: string }>("/api/v1/auth/me").then((me) => me.workspace_id);
+
+    resolveWorkspaceId
+      .then((workspaceId) => {
+        if (!workspaceId) return [];
+        return apiJson<unknown>(`/api/v1/workspaces/${workspaceId}/members`);
       })
       .then((payload) => {
         setMembers(Array.isArray(payload) ? payload : normalizeList<WorkspaceMemberOption>(payload));
@@ -179,7 +194,7 @@ function FindingDetailRetestContent() {
             : "Member list unavailable for assignee picker."
         );
       });
-  }, [loadAll]);
+  }, [isProvided, loadAll, user?.workspace_id]);
 
   async function submitGovernancePatch(
     payload: Record<string, unknown>,

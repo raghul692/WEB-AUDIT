@@ -175,7 +175,7 @@ export function SettingsSidebar({
       </div>
 
       {/* Desktop Sticky Rail (>= 768px) */}
-      <aside className="hidden md:block w-60 shrink-0">
+      <aside aria-label="Settings sections" className="hidden md:block w-60 shrink-0">
         <nav
           aria-label="Settings navigation"
           role="tablist"

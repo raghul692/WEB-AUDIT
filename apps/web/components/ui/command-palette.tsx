@@ -228,14 +228,14 @@ export function CommandPalette({ open, onClose, isPlatformAdmin = false }: Comma
       aria-labelledby={titleId}
     >
       <div
-        className="fixed inset-0 bg-canvas/85"
+        className="dialog-backdrop-enter fixed inset-0 bg-canvas/85"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative z-10 w-full max-w-[560px] rounded-[10px] bg-sheet border border-strong shadow-grounded overflow-hidden focus:outline-none"
+        className="dialog-panel-enter relative z-10 w-full max-w-[560px] rounded-[10px] bg-sheet border border-strong shadow-grounded overflow-hidden focus:outline-none"
       >
         <h2 id={titleId} className="sr-only">
           Workspace search and quick navigation

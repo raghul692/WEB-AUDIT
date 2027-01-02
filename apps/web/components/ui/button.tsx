@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Variant =
@@ -70,14 +71,18 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {...props}
       >
+        <span className={cn("inline-flex items-center justify-center gap-2", loading && "opacity-0")}>
+          {children}
+        </span>
         {loading && (
-          <span
-            data-testid="button-shimmer"
-            aria-hidden="true"
-            className="skeleton-bar absolute inset-x-0 bottom-0 h-[2px] bg-current opacity-60"
-          />
+          <span className="pointer-events-none absolute inset-0 inline-flex items-center justify-center">
+            <Loader2
+              data-testid="button-spinner"
+              className="h-[14px] w-[14px] animate-spin shrink-0"
+              aria-hidden="true"
+            />
+          </span>
         )}
-        {children}
       </button>
     );
   }

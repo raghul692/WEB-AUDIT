@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Check, Copy, KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { formatDateUtc, normalizeList } from "@/lib/api-utils";
 import { copyTextSafe } from "@/lib/clipboard";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ interface CreateKeyResponse {
 }
 
 export default function DeveloperApiKeysPage() {
+  const { user, isProvided } = useAuthUser();
   const [workspaceId, setWorkspaceId] = useState("");
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
   const [webhooksCount, setWebhooksCount] = useState(0);
@@ -51,10 +53,13 @@ export default function DeveloperApiKeysPage() {
   const loadAll = useCallback(async () => {
     setErr("");
     try {
-      const me = await apiJson<{ workspace_id: string }>("/api/v1/auth/me");
-      setWorkspaceId(me.workspace_id);
+      const resolvedWorkspaceId =
+        isProvided && user?.workspace_id
+          ? user.workspace_id
+          : (await apiJson<{ workspace_id: string }>("/api/v1/auth/me")).workspace_id;
+      setWorkspaceId(resolvedWorkspaceId);
       const [kRes, whRes] = await Promise.all([
-        apiJson<unknown>(`/api/v1/workspaces/${me.workspace_id}/api-keys`),
+        apiJson<unknown>(`/api/v1/workspaces/${resolvedWorkspaceId}/api-keys`),
         apiJson<unknown>("/api/v1/webhooks"),
       ]);
       setKeys(normalizeList<ApiKeyItem>(kRes));
@@ -64,7 +69,7 @@ export default function DeveloperApiKeysPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isProvided, user?.workspace_id]);
 
   useEffect(() => {
     loadAll();

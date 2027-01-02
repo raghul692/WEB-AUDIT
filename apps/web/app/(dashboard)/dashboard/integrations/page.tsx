@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Database, FileCode2, GitBranch, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { apiJson } from "@/lib/api-client";
+import { useAuthUser } from "@/components/auth-user-context";
 import { normalizeList } from "@/lib/api-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,6 +85,7 @@ function isIntegrationBlocked(status?: string): boolean {
 }
 
 export default function DashboardIntegrationsPage() {
+  const { user, isProvided } = useAuthUser();
   const [data, setData] = useState<IntegrationsResponse>({
     integrations: [],
     api_specifications: [],
@@ -112,7 +114,9 @@ export default function DashboardIntegrationsPage() {
       const [integRaw, tgtsRaw, meRes] = await Promise.all([
         apiJson<unknown>("/api/v1/integrations"),
         apiJson<unknown>("/api/v1/targets"),
-        apiJson<{ scan_deep_enabled?: boolean }>("/api/v1/auth/me").catch(() => ({ scan_deep_enabled: false })),
+        isProvided
+          ? Promise.resolve({ scan_deep_enabled: Boolean(user?.scan_deep_enabled) })
+          : apiJson<{ scan_deep_enabled?: boolean }>("/api/v1/auth/me").catch(() => ({ scan_deep_enabled: false })),
       ]);
       setData(parseIntegrationsPayload(integRaw));
       setScanDeepEnabled(Boolean(meRes?.scan_deep_enabled));
@@ -124,7 +128,7 @@ export default function DashboardIntegrationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedTarget]);
+  }, [isProvided, selectedTarget, user?.scan_deep_enabled]);
 
   useEffect(() => {
     loadAll();

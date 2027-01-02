@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -35,7 +36,11 @@ import { normalizeList } from "@/lib/api-utils";
 import { clearStoredAuth, getStoredWorkspaceId, purgeLegacyStoredToken, setStoredWorkspaceId } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/safe-redirect";
 import { BrandMark } from "@/components/ui/brand-mark";
-import { CommandPalette } from "@/components/ui/command-palette";
+import {
+  AuthUserProvider,
+  useAuthUser,
+  type AuthUser,
+} from "@/components/auth-user-context";
 import {
   ChartPanelSkeleton,
   RailListSkeleton,
@@ -44,15 +49,14 @@ import {
 } from "@/components/ui/skeleton";
 import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 
-interface UserMe {
-  id: string;
-  email: string;
-  role: string;
-  is_platform_admin?: boolean;
-  workspace_id: string;
-  workspace_name: string;
-  workspace_slug: string;
-}
+const CommandPalette = dynamic(
+  () => import("@/components/ui/command-palette").then((mod) => mod.CommandPalette),
+  { ssr: false }
+);
+
+export { AuthUserProvider, useAuthUser, type AuthUser };
+
+type UserMe = AuthUser;
 
 interface WorkspaceOption {
   id: string;
@@ -180,6 +184,8 @@ export interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const advancedPanelId = useId();
 
@@ -225,58 +231,72 @@ export function AppShell({ children }: AppShellProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    purgeLegacyStoredToken();
+  const activeRef = useRef(true);
 
-    async function hydrateSession() {
-      try {
-        const res = await apiRequest("/api/v1/auth/me");
-        if (!active) return;
-        if (!res.ok) {
-          setApiHealthy(res.status < 500);
-          if (res.status === 401) {
-            const currentPath =
-              typeof window !== "undefined" ? window.location.pathname : "/dashboard";
-            const safeNext = sanitizeReturnTo(currentPath, "/dashboard");
-            router.replace(`/login?returnTo=${encodeURIComponent(safeNext)}`);
-          } else {
-            setAuthError("Session check unavailable");
-          }
-          return;
+  const refreshUser = useCallback(async (): Promise<UserMe | null> => {
+    try {
+      const res = await apiRequest("/api/v1/auth/me");
+      if (!activeRef.current) return null;
+      if (!res.ok) {
+        setApiHealthy(res.status < 500);
+        if (res.status === 401) {
+          const currentPath =
+            typeof window !== "undefined" ? window.location.pathname : "/dashboard";
+          const safeNext = sanitizeReturnTo(currentPath, "/dashboard");
+          routerRef.current.replace(`/login?returnTo=${encodeURIComponent(safeNext)}`);
+        } else {
+          setAuthError("Session check unavailable");
         }
-        const me = (await res.json()) as UserMe;
-        if (!active) return;
-        setApiHealthy(true);
-        setUser(me);
-        setAuthError(null);
-        if (!getStoredWorkspaceId()) {
-          setStoredWorkspaceId(me.workspace_id);
-        }
-
-        const wsRes = await apiRequest("/api/v1/workspaces", { skipAuthRedirect: true });
-        if (wsRes.ok && active) {
-          const wsBody: unknown = await wsRes.json();
-          setWorkspaces(normalizeList<WorkspaceOption>(wsBody));
-        } else if (active) {
-          setAuthError("Could not refresh workspace list");
-        }
-      } catch {
-        if (active) {
-          setApiHealthy(false);
-          setAuthError("Unable to reach API");
-        }
-      } finally {
-        if (active) setAuthLoading(false);
+        return null;
       }
-    }
+      const me = (await res.json()) as UserMe;
+      if (!activeRef.current) return null;
+      setApiHealthy(true);
+      setUser(me);
+      setAuthError(null);
+      if (!getStoredWorkspaceId()) {
+        setStoredWorkspaceId(me.workspace_id);
+      }
 
-    hydrateSession();
+      const wsRes = await apiRequest("/api/v1/workspaces", { skipAuthRedirect: true });
+      if (wsRes.ok && activeRef.current) {
+        const wsBody: unknown = await wsRes.json();
+        setWorkspaces(normalizeList<WorkspaceOption>(wsBody));
+      } else if (activeRef.current) {
+        setAuthError("Could not refresh workspace list");
+      }
+      return me;
+    } catch {
+      if (activeRef.current) {
+        setApiHealthy(false);
+        setAuthError("Unable to reach API");
+      }
+      return null;
+    } finally {
+      if (activeRef.current) setAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    activeRef.current = true;
+    purgeLegacyStoredToken();
+    void refreshUser();
 
     return () => {
-      active = false;
+      activeRef.current = false;
     };
-  }, [router]);
+  }, [refreshUser]);
+
+  const authContextValue = useMemo(
+    () => ({
+      user,
+      loading: authLoading,
+      error: authError,
+      refreshUser,
+      setUserData: setUser,
+    }),
+    [user, authLoading, authError, refreshUser]
+  );
 
   function handleWorkspaceSwitch(wsId: string) {
     setStoredWorkspaceId(wsId);
@@ -479,7 +499,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink-primary flex">
       {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:block sticky top-0 h-[100dvh] shrink-0 z-40">
+      <aside aria-label="Workspace sidebar" className="hidden lg:block sticky top-0 h-[100dvh] shrink-0 z-40">
         {sidebarContent}
       </aside>
 
@@ -632,7 +652,7 @@ export function AppShell({ children }: AppShellProps) {
               </div>
             </div>
           ) : (
-            children
+            <AuthUserProvider value={authContextValue}>{children}</AuthUserProvider>
           )}
         </main>
       </div>
