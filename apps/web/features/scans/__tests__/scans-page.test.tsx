@@ -75,7 +75,7 @@ describe("Scans & Scan Setup redesign", () => {
     expect(screen.queryByText(/scan-live/i)).toBeNull();
   });
 
-  it("keeps ScanSetupPage consent unchecked by default inside frosted summary rail", async () => {
+  it("keeps ScanSetupPage consent unchecked by default inside launch rail", async () => {
     mockApiJson.mockResolvedValue({
       items: [{ id: "t-1", project_id: "p-1", domain: "shop.example.com", url: "https://shop.example.com", verified: true }],
     });
@@ -85,6 +85,6 @@ describe("Scans & Scan Setup redesign", () => {
       name: /confirm this target is authorized/i,
     })) as HTMLInputElement;
     expect(checkbox.checked).toBe(false);
-    expect(screen.getByText(/Ready to inspect/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Start scan/i })).toBeTruthy();
   });
 });

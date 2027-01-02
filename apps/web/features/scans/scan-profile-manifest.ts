@@ -16,18 +16,19 @@ export const SCAN_PROFILES: readonly ScanProfileDefinition[] = [
     id: "public-standard",
     mode: "public",
     name: "Standard Public",
-    summary: "Bounded crawl, headers, TLS, DOM, accessibility & Core Web Vitals.",
+    summary:
+      "Bounded crawl with offline axe-core v4.14.1, Chromium CWV, security headers, TLS/DNS, SEO & routing checks.",
     durationEstimate: "~3 min",
-    engineCountLabel: "13 public engines",
+    engineCountLabel: "All passive engines",
     includedEngines: [
       "Security Config",
-      "TLS & Ciphers",
+      "TLS & DNS",
       "Frontend & DOM",
-      "Performance & CWV",
-      "Accessibility",
+      "Chromium Lab CWV",
+      "axe-core v4.14.1",
       "SEO & Indexing",
       "Privacy & Consent",
-      "Reliability & Routing",
+      "Routing & Errors",
     ],
     safetyNote: "Non-destructive read-only inspection on public routes.",
   },
@@ -35,7 +36,7 @@ export const SCAN_PROFILES: readonly ScanProfileDefinition[] = [
     id: "passive-headers",
     mode: "public",
     name: "Passive Headers & TLS",
-    summary: "Rapid cryptographic posture, HSTS, CSP, and cookie security probe.",
+    summary: "Fast surface check for HSTS, CSP policy, TLS cipher suites, and cookie security flags.",
     durationEstimate: "~45 sec",
     engineCountLabel: "4 passive engines",
     includedEngines: [
@@ -50,20 +51,20 @@ export const SCAN_PROFILES: readonly ScanProfileDefinition[] = [
     id: "deep-authorized",
     mode: "deep",
     name: "Deep Authorized Audit",
-    summary: "Full public suite plus verified-domain API contracts, auth & RLS checks.",
+    summary: "Authenticated runtime, source review, API contracts & database RLS inspection.",
     durationEstimate: "~8 min",
-    engineCountLabel: "All 15 engines",
+    engineCountLabel: "Full authorized suite",
     includedEngines: [
       "Security Config",
       "Backend Runtime",
       "API Contracts",
       "Database RLS & Access",
       "Frontend & DOM",
-      "Performance & CWV",
-      "Accessibility",
+      "Chromium Lab CWV",
+      "axe-core v4.14.1",
       "Cloud & Privacy",
     ],
-    safetyNote: "Requires DNS TXT or .well-known ownership proof before dispatch.",
+    safetyNote: "Requires server-side Deep Audit capability and verified domain ownership.",
   },
 ] as const;
 
@@ -76,10 +77,10 @@ export const EXCLUSION_PRESETS: readonly string[] = [
 ];
 
 export const MAX_PAGES_OPTIONS = [
-  { value: "10", label: "10 pages", hint: "Spot-check" },
-  { value: "25", label: "25 pages", hint: "Recommended" },
-  { value: "50", label: "50 pages", hint: "Extended" },
-  { value: "100", label: "100 pages", hint: "Max cap" },
+  { value: "10", label: "10", hint: "Spot-check" },
+  { value: "25", label: "25", hint: "Default" },
+  { value: "50", label: "50", hint: "Extended" },
+  { value: "100", label: "100", hint: "Max cap" },
 ] as const;
 
 export const RATE_LIMIT_OPTIONS = [
@@ -96,21 +97,21 @@ export const PENDING_ENGINE_QUEUE_PREVIEW: readonly {
   { key: "security_config", label: "Security Config", scope: "Headers & CSP" },
   { key: "infra_dns_tls", label: "TLS & DNS", scope: "Ciphers & HSTS" },
   { key: "frontend_browser", label: "Frontend & DOM", scope: "Console & Forms" },
-  { key: "performance_cwv", label: "Performance & CWV", scope: "LCP · CLS · TTFB" },
-  { key: "accessibility", label: "Accessibility", scope: "WCAG 2.2 AA" },
+  { key: "performance_cwv", label: "Chromium Lab CWV", scope: "LCP · CLS · TTFB" },
+  { key: "accessibility", label: "Offline axe-core", scope: "WCAG 2.2 AA" },
   { key: "seo_indexability", label: "SEO & Indexing", scope: "Robots & Meta" },
   { key: "api_contract", label: "API Contracts", scope: "CORS & OpenAPI" },
   { key: "privacy_consent", label: "Privacy & Consent", scope: "Trackers & Cookies" },
-  { key: "reliability_routing", label: "Reliability", scope: "Redirects & 4xx" },
+  { key: "reliability_routing", label: "Routing & Errors", scope: "Redirects & 4xx" },
 ];
 
 const TELEMETRY_EVENT_LABELS: Readonly<Record<string, string>> = {
-  "scan.queued": "Scan queued for worker dispatch",
-  "scan.validating": "SSRF & scope guardrails validated",
-  "scan.discovering": "Same-origin route discovery started",
-  "scan.scanning": "Parallel audit engines dispatched",
-  "scan.normalizing": "Findings normalized & Posture Index scored",
-  "scan.reporting": "Deterministic PDF dossier compiled",
+  "scan.queued": "Run queued for worker dispatch",
+  "scan.validating": "Target validated & SSRF checks passed",
+  "scan.discovering": "Crawler started on same-origin scope",
+  "scan.scanning": "Engines dispatched across discovered pages",
+  "scan.normalizing": "Findings normalized & posture score computed",
+  "scan.reporting": "Frozen PDF dossier compiled",
   "scan.completed": "Scan run completed and sealed",
   "scan.completed_with_warnings": "Completed with partial coverage warnings",
   "scan.partial": "Completed with partial engine coverage",
@@ -148,4 +149,27 @@ export function formatTelemetryEventLabel(rawType: string | undefined): string {
   const cleaned = normalized.replace(/[._]+/g, " ").trim();
   if (!cleaned) return "Telemetry event recorded";
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+export function formatElapsedTimer(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(clamped / 3600);
+  const mins = Math.floor((clamped % 3600) / 60);
+  const secs = clamped % 60;
+  const mm = String(mins).padStart(2, "0");
+  const ss = String(secs).padStart(2, "0");
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, "0")}:${mm}:${ss}`;
+  }
+  return `${mm}:${ss}`;
+}
+
+export function formatDurationCompact(ms: number | null | undefined): string {
+  if (typeof ms !== "number" || !Number.isFinite(ms) || ms < 0) return "—";
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  const mins = Math.floor(seconds / 60);
+  const remSec = Math.round(seconds % 60);
+  return `${mins}m ${String(remSec).padStart(2, "0")}s`;
 }

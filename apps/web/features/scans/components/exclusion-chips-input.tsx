@@ -45,11 +45,11 @@ export function ExclusionChipsInput({ value, onChange }: ExclusionChipsInputProp
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="block text-[13px] font-medium text-ink-secondary">
+        <label htmlFor={inputId} className="block text-[12.5px] font-medium text-ink-secondary">
           Excluded paths
         </label>
         <span className="text-[11px] font-mono text-ink-muted tabular-nums">
-          {paths.length} {paths.length === 1 ? "rule" : "rules"} active
+          {paths.length} {paths.length === 1 ? "rule" : "rules"}
         </span>
       </div>
 
@@ -58,7 +58,7 @@ export function ExclusionChipsInput({ value, onChange }: ExclusionChipsInputProp
           {paths.map((path) => (
             <li
               key={path}
-              className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-tag bg-code border border-subtle font-mono text-xs text-ink-primary"
+              className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-tag bg-code border border-subtle font-mono text-xs text-ink-primary"
             >
               <span>{path}</span>
               <button
@@ -96,8 +96,8 @@ export function ExclusionChipsInput({ value, onChange }: ExclusionChipsInputProp
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-        <span className="text-[11.5px] text-ink-muted mr-1">Presets:</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] text-ink-muted mr-1">Presets:</span>
         {EXCLUSION_PRESETS.map((preset) => {
           const active = paths.includes(preset);
           return (
@@ -106,7 +106,7 @@ export function ExclusionChipsInput({ value, onChange }: ExclusionChipsInputProp
               type="button"
               aria-pressed={active}
               onClick={() => (active ? removePath(preset) : addPath(preset))}
-              className={`min-h-[26px] px-2 py-0.5 rounded-tag border font-mono text-[11px] transition-colors duration-quick ${
+              className={`min-h-[24px] px-2 py-0.5 rounded-tag border font-mono text-[11px] transition-colors duration-quick ${
                 active
                   ? "bg-accent-soft border-accent-border text-accent"
                   : "bg-rail border-subtle text-ink-muted hover:text-ink-primary hover:border-strong"
@@ -118,8 +118,8 @@ export function ExclusionChipsInput({ value, onChange }: ExclusionChipsInputProp
         })}
       </div>
 
-      <p id={hintId} className="text-[12px] text-ink-muted">
-        Same-origin exclusions always override crawler discovery.
+      <p id={hintId} className="text-[11.5px] text-ink-muted">
+        Same-origin exclusions always take precedence during route discovery.
       </p>
     </div>
   );

@@ -1,23 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
+  ArrowLeft,
   Download,
+  ExternalLink,
   FileText,
-  MinusCircle,
+  RefreshCw,
   XCircle,
 } from "lucide-react";
 import { apiJson, apiRequest } from "@/lib/api-client";
 import {
-  formatCheckState,
   formatDateUtc,
-  formatEngineName,
-  formatEngineOutcome,
   formatScanStatus,
   formatStopReason,
   normalizeList,
@@ -25,21 +21,20 @@ import {
 import { downloadBlobSafe } from "@/lib/download";
 import { computeEngineExecutionCoverage } from "@/lib/scoring";
 import { buildScanSubnav } from "@/lib/subnav";
-import {
-  PENDING_ENGINE_QUEUE_PREVIEW,
-  formatTelemetryEventLabel,
-} from "@/features/scans/scan-profile-manifest";
+import { formatElapsedTimer, formatTelemetryEventLabel } from "@/features/scans/scan-profile-manifest";
 import { ScanPipelineStepper } from "@/features/scans/components/scan-pipeline-stepper";
+import { ScanKpiBand, type SeverityBreakdown } from "@/features/scans/components/scan-kpi-band";
+import {
+  EngineExecutionMatrix,
+  type EngineJobRow,
+} from "@/features/scans/components/engine-execution-matrix";
 import { ContextSubnav } from "@/components/shells/context-subnav";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { ScoreGauge } from "@/components/ui/score-gauge";
-import { CoverageMeter } from "@/components/coverage-meter";
 import { PartialCoverageBanner } from "@/components/ui/partial-coverage-banner";
-import { PageHeader } from "@/components/ui/page-header";
 import { SeverityBadge } from "@/components/severity-badge";
 import { VerificationBadge } from "@/components/verification-badge";
-import { TelemetryCardSkeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ScanStatus {
   id: string;
@@ -49,6 +44,7 @@ interface ScanStatus {
   risk_score: number | null;
   formula_version: string;
   stop_reason?: string | null;
+  completed_at?: string | null;
   assets_discovered?: number;
   engines_completed?: number;
   engines_total?: number;
@@ -60,12 +56,20 @@ interface ScanStatus {
   };
 }
 
-interface EngineJob {
+interface ScanRunMeta {
   id: string;
-  engine: string;
-  engine_version: string;
-  state: string;
-  error?: string;
+  target_id: string;
+  mode: string;
+  started_at?: string;
+  completed_at?: string | null;
+  created_at?: string;
+}
+
+interface TargetMeta {
+  id: string;
+  domain: string;
+  url: string;
+  verified?: boolean;
 }
 
 interface ScanEvent {
@@ -100,6 +104,14 @@ const TERMINAL_STATES = new Set([
   "expired",
 ]);
 
+const SEVERITY_ORDER: Readonly<Record<string, number>> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  informational: 4,
+};
+
 const MAX_CONSECUTIVE_POLL_ERRORS = 4;
 const BASE_POLL_MS = 3500;
 const MAX_POLL_MS = 30000;
@@ -110,7 +122,7 @@ const STOP_REASONS: Readonly<Record<string, string>> = {
   rejected: "Policy rejected — SSRF or scope guardrails blocked target egress.",
 };
 
-function resolveFailureReason(events: ScanEvent[], engines: EngineJob[]): string {
+function resolveFailureReason(events: ScanEvent[], engines: EngineJobRow[]): string {
   const text = [...events.map((e) => e.event_type), ...engines.map((e) => e.error || "")]
     .join(" ")
     .toLowerCase();
@@ -128,7 +140,7 @@ function resolveFailureReason(events: ScanEvent[], engines: EngineJob[]): string
   return "Infrastructure failure — worker or storage dependency interrupted the run.";
 }
 
-function resolveStopReason(status: ScanStatus, events: ScanEvent[], engines: EngineJob[]): string | null {
+function resolveStopReason(status: ScanStatus, events: ScanEvent[], engines: EngineJobRow[]): string | null {
   const s = status.state.toLowerCase();
   if (s === "completed") return null;
   const rawStop = (status.stop_reason || "").trim().toLowerCase();
@@ -141,17 +153,18 @@ function resolveStopReason(status: ScanStatus, events: ScanEvent[], engines: Eng
   return resolveFailureReason(events, engines);
 }
 
-function renderEngineStateIcon(state: string) {
-  if (state === "completed" || state === "passed") {
-    return <CheckCircle2 className="w-4 h-4 text-status-verified-fg shrink-0" aria-label="Completed" />;
+function statusPillClasses(state: string): string {
+  const s = state.toLowerCase();
+  if (s === "completed") {
+    return "bg-status-verified-bg border-status-verified-border text-status-verified-fg";
   }
-  if (state === "failed") {
-    return <AlertCircle className="w-4 h-4 text-status-critical-fg shrink-0" aria-label="Failed" />;
+  if (s === "completed_with_warnings" || s === "partial") {
+    return "bg-status-medium-bg border-status-medium-border text-status-medium-fg";
   }
-  if (state === "running" || state === "queued") {
-    return <Clock className="w-4 h-4 text-accent shrink-0" aria-label="In progress" />;
+  if (s === "failed" || s === "rejected" || s === "cancelled" || s === "expired") {
+    return "bg-status-critical-bg border-status-critical-border text-status-critical-fg";
   }
-  return <MinusCircle className="w-4 h-4 text-status-untested-fg shrink-0" aria-label={formatCheckState(state)} />;
+  return "bg-accent-soft border-accent-border text-accent";
 }
 
 function eventDotClass(eventType: string): string {
@@ -165,12 +178,25 @@ function eventDotClass(eventType: string): string {
   return "bg-action";
 }
 
+function formatStartTimeUtc(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm} UTC`;
+}
+
 export default function ScanDetailPage() {
   const params = useParams<{ id: string }>();
   const scanId = params.id;
 
   const [status, setStatus] = useState<ScanStatus | null>(null);
-  const [engines, setEngines] = useState<EngineJob[]>([]);
+  const [scanMeta, setScanMeta] = useState<ScanRunMeta | null>(null);
+  const [targetMeta, setTargetMeta] = useState<TargetMeta | null>(null);
+  const [headerLoading, setHeaderLoading] = useState(true);
+
+  const [engines, setEngines] = useState<EngineJobRow[]>([]);
   const [events, setEvents] = useState<ScanEvent[]>([]);
   const [findings, setFindings] = useState<FindingItem[]>([]);
   const [findingsTotal, setFindingsTotal] = useState<number>(0);
@@ -182,11 +208,46 @@ export default function ScanDetailPage() {
   const [cancelling, setCancelling] = useState(false);
   const [pollingPaused, setPollingPaused] = useState(false);
   const [manualRefreshing, setManualRefreshing] = useState(false);
-  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const pollErrorsRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Resolve scan run metadata & target host once (or until resolved)
+  useEffect(() => {
+    let active = true;
+    setHeaderLoading(true);
+
+    async function loadTargetIdentity() {
+      try {
+        const run = await apiJson<ScanRunMeta>(`/api/v1/scans/${scanId}`);
+        if (!active) return;
+        if (run && typeof run === "object") {
+          setScanMeta(run);
+          if (run.target_id) {
+            try {
+              const target = await apiJson<TargetMeta>(`/api/v1/targets/${run.target_id}`);
+              if (active && target && target.domain) {
+                setTargetMeta(target);
+              }
+            } catch {
+              // Graceful fallback to Run ID if target lookup fails
+            }
+          }
+        }
+      } catch {
+        // Graceful fallback to Run ID if scan meta lookup fails
+      } finally {
+        if (active) setHeaderLoading(false);
+      }
+    }
+
+    void loadTargetIdentity();
+    return () => {
+      active = false;
+    };
+  }, [scanId]);
 
   const refresh = useCallback(async (): Promise<{ state: string | null; ok: boolean }> => {
     const [stRes, engRes, evRes, repsRes, fndsRes] = await Promise.allSettled([
@@ -194,14 +255,14 @@ export default function ScanDetailPage() {
       apiJson<unknown>(`/api/v1/scans/${scanId}/engines`),
       apiJson<unknown>(`/api/v1/scans/${scanId}/events`),
       apiJson<unknown>(`/api/v1/reports?scan_id=${scanId}`),
-      apiJson<unknown>(`/api/v1/findings?scan_id=${scanId}&limit=10`),
+      apiJson<unknown>(`/api/v1/findings?scan_id=${scanId}&limit=100`),
     ]);
 
     const warnings: string[] = [];
 
     if (engRes.status === "fulfilled") {
       try {
-        setEngines(normalizeList<EngineJob>(engRes.value));
+        setEngines(normalizeList<EngineJobRow>(engRes.value));
       } catch {
         warnings.push("Engine matrix response could not be parsed.");
       }
@@ -216,7 +277,7 @@ export default function ScanDetailPage() {
         warnings.push("Event log unavailable.");
       }
     } else {
-      warnings.push("Event telemetry stream unavailable.");
+      warnings.push("Activity timeline unavailable.");
     }
 
     if (repsRes.status === "fulfilled") {
@@ -252,14 +313,13 @@ export default function ScanDetailPage() {
       setStatus(stRes.value);
       pollErrorsRef.current = 0;
       setPollingPaused(false);
-      setSyncedAt(new Date().toISOString());
       setError("");
       return { state: stRes.value.state, ok: true };
     }
 
     pollErrorsRef.current += 1;
     const reason = stRes.reason;
-    setError(reason instanceof Error ? reason.message : "Failed to load scan telemetry");
+    setError(reason instanceof Error ? reason.message : "Failed to load scan status");
     return { state: null, ok: false };
   }, [scanId]);
 
@@ -298,6 +358,74 @@ export default function ScanDetailPage() {
       clearTimer();
     };
   }, [refresh]);
+
+  const isTerminal = status ? TERMINAL_STATES.has(status.state) : false;
+
+  // Live 1s ticking elapsed timer strictly derived from real started_at while active
+  const startedIso = scanMeta?.started_at || scanMeta?.created_at || events[0]?.created_at;
+  const completedIso = status?.completed_at || scanMeta?.completed_at;
+
+  useEffect(() => {
+    if (isTerminal || !startedIso) return;
+    const interval = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [isTerminal, startedIso]);
+
+  const { elapsedSeconds, durationMs } = useMemo(() => {
+    if (!startedIso) return { elapsedSeconds: null, durationMs: null };
+    const startMs = Date.parse(startedIso);
+    if (Number.isNaN(startMs)) return { elapsedSeconds: null, durationMs: null };
+    if (completedIso) {
+      const endMs = Date.parse(completedIso);
+      if (!Number.isNaN(endMs) && endMs >= startMs) {
+        const diff = endMs - startMs;
+        return { elapsedSeconds: Math.floor(diff / 1000), durationMs: diff };
+      }
+    }
+    const diff = Math.max(0, nowMs - startMs);
+    return { elapsedSeconds: Math.floor(diff / 1000), durationMs: null };
+  }, [startedIso, completedIso, nowMs]);
+
+  const { findingsByEngine, severityBreakdown, topFindings } = useMemo(() => {
+    const byEngine: Record<string, number> = {};
+    const counts: {
+      critical: number;
+      high: number;
+      medium: number;
+      low: number;
+      informational: number;
+    } = {
+      critical: 0,
+      high: 0,
+      medium: 0,
+      low: 0,
+      informational: 0,
+    };
+
+    for (const f of findings) {
+      if (f.engine) {
+        byEngine[f.engine] = (byEngine[f.engine] ?? 0) + 1;
+      }
+      const sev = (f.severity || "informational").toLowerCase();
+      if (sev in counts) {
+        counts[sev as keyof typeof counts] += 1;
+      } else {
+        counts.informational += 1;
+      }
+    }
+
+    const sorted = [...findings].sort((a, b) => {
+      const ra = SEVERITY_ORDER[a.severity?.toLowerCase() || "informational"] ?? 99;
+      const rb = SEVERITY_ORDER[b.severity?.toLowerCase() || "informational"] ?? 99;
+      return ra - rb;
+    });
+
+    return {
+      findingsByEngine: byEngine,
+      severityBreakdown: counts as SeverityBreakdown,
+      topFindings: sorted.slice(0, 5),
+    };
+  }, [findings]);
 
   async function handleConfirmCancel() {
     setCancelling(true);
@@ -363,7 +491,6 @@ export default function ScanDetailPage() {
     }
   }
 
-  const isTerminal = status ? TERMINAL_STATES.has(status.state) : false;
   const engineCoverage = computeEngineExecutionCoverage(engines.map((e) => ({ status: e.state })));
   const backendPlanned = status?.category_scores?.planned_applicable ?? 0;
   const backendCompleted = status?.category_scores?.completed_applicable ?? 0;
@@ -384,64 +511,142 @@ export default function ScanDetailPage() {
     : engineCoverage.notTested + engineCoverage.skipped + engineCoverage.failed;
   const stopReason = status ? resolveStopReason(status, events, engines) : null;
   const reportReady = !reportInfo?.status || reportInfo.status.toLowerCase() === "ready";
-  const enginesTotal = Math.max(status?.engines_total ?? 15, engines.length || 15);
+  const enginesTotal = status?.engines_total ?? engines.length;
+  const enginesCompleted = status?.engines_completed ?? 0;
 
   const subnav = buildScanSubnav(scanId, {
     engines: engines.length,
+    assets: status?.assets_discovered,
     findings: findingsTotal,
   });
 
+  const startedLabel = formatStartTimeUtc(startedIso);
+  const modeLabel = scanMeta?.mode === "deep" ? "Deep authorized" : "Public bounded";
+
   return (
     <div className="space-y-6">
+      {/* Domain-First Hero Header + Subnav */}
       <div className="space-y-4">
-        <PageHeader
-          backHref="/dashboard/scans"
-          backLabel="All scans"
-          title={`Scan ${scanId.slice(0, 8)}`}
-          subtitle="Live engine execution, deterministic Posture Index, independent Check Coverage, and sealed evidence."
-          badge={status ? formatScanStatus(status.state) : "Loading"}
-          syncedAt={syncedAt}
-          refreshing={manualRefreshing}
-          onRefresh={() => void handleManualRefresh()}
-          actions={
-            <>
+        <section className="space-y-3">
+          <Link
+            href="/dashboard/scans"
+            className="inline-flex items-center gap-1.5 min-h-[28px] text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors duration-quick"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>All scans</span>
+          </Link>
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {headerLoading && !targetMeta ? (
+                  <Skeleton className="h-7 w-52" />
+                ) : targetMeta ? (
+                  <h1 className="font-display text-xl sm:text-[26px] leading-[1.18] font-semibold text-ink-primary tracking-[-0.025em] inline-flex items-center gap-2 min-w-0">
+                    <span className="truncate">{targetMeta.domain}</span>
+                    <a
+                      href={targetMeta.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${targetMeta.domain} in new tab`}
+                      className="text-ink-muted hover:text-ink-primary transition-colors duration-quick shrink-0"
+                    >
+                      <ExternalLink className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  </h1>
+                ) : (
+                  <h1 className="font-display text-xl sm:text-[26px] leading-[1.18] font-semibold text-ink-primary tracking-[-0.025em]">
+                    Scan {scanId.slice(0, 8)}
+                  </h1>
+                )}
+
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-tag border text-[11px] font-medium ${
+                    status
+                      ? statusPillClasses(status.state)
+                      : "bg-elevated border-subtle text-ink-secondary"
+                  }`}
+                >
+                  {status ? formatScanStatus(status.state) : "Loading"}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11.5px] text-ink-muted tabular-nums">
+                <span>Run {scanId.slice(0, 8)}</span>
+                <span aria-hidden="true">·</span>
+                <span>{modeLabel}</span>
+                {startedLabel && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Started {startedLabel}</span>
+                  </>
+                )}
+                {!isTerminal && elapsedSeconds !== null && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-ink-secondary">
+                      Elapsed {formatElapsedTimer(elapsedSeconds)}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Deduplicated Action Bar */}
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => void handleManualRefresh()}
+                loading={manualRefreshing}
+                title="Refresh status"
+                aria-label="Refresh status"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${manualRefreshing ? "animate-spin" : ""}`}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </Button>
+
               {!isTerminal && (
                 <Button variant="destructive" size="sm" onClick={() => setCancelModalOpen(true)}>
                   <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  Cancel run
+                  <span>Cancel scan</span>
                 </Button>
               )}
-              <Link
-                href={`/dashboard/scan/${scanId}/compare`}
-                className="h-8 min-h-[44px] sm:min-h-[32px] px-3 rounded-control border border-strong text-xs font-medium text-ink-primary hover:bg-interactive inline-flex items-center transition-colors duration-quick"
-              >
-                Compare runs
-              </Link>
-              {reportInfo ? (
+
+              {!isTerminal ? (
+                <Button type="button" size="sm" variant="secondary" disabled>
+                  <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>PDF ready when complete</span>
+                </Button>
+              ) : reportInfo ? (
                 <Button
                   size="sm"
-                  variant={isTerminal ? "default" : "secondary"}
+                  variant="default"
                   loading={downloading}
                   disabled={!reportReady}
                   onClick={() => handleDownloadPdf(reportInfo.id)}
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                  Download PDF
+                  <span>Download PDF</span>
                 </Button>
               ) : (
                 <Button
                   size="sm"
-                  variant={isTerminal ? "default" : "secondary"}
+                  variant="default"
                   loading={exporting}
                   onClick={handleGeneratePdf}
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                  Export PDF report
+                  <span>Export PDF</span>
                 </Button>
               )}
-            </>
-          }
-        />
+            </div>
+          </div>
+        </section>
 
         <ContextSubnav items={subnav} ariaLabel="Scan detail navigation" />
       </div>
@@ -477,12 +682,25 @@ export default function ScanDetailPage() {
         </div>
       )}
 
+      {/* Slim Progress Bar & Phase Strip (or Terminal Summary) */}
+      <ScanPipelineStepper
+        state={status?.state || "queued"}
+        assetsDiscovered={status?.assets_discovered ?? 0}
+        enginesCompleted={enginesCompleted}
+        enginesTotal={enginesTotal}
+        activeEngine={status?.active_engine}
+        durationMs={durationMs}
+        completedApplicable={effectiveCompleted}
+        plannedApplicable={effectivePlanned}
+        formulaVersion={status?.formula_version}
+      />
+
       {stopReason && (
         <div
           role="status"
-          className="rounded-control bg-status-medium-bg border border-status-medium-border px-3.5 py-2.5 text-sm text-ink-primary flex flex-wrap items-center gap-2"
+          className="rounded-control bg-status-medium-bg border border-status-medium-border px-3.5 py-2.5 text-xs text-ink-primary flex flex-wrap items-center gap-2"
         >
-          <span className="px-2 py-0.5 rounded-tag bg-elevated border border-status-medium-border text-xs font-semibold text-status-medium-fg">
+          <span className="px-1.5 py-0.5 rounded-tag bg-elevated border border-status-medium-border text-[11px] font-semibold text-status-medium-fg">
             Stop reason
           </span>
           <span>{stopReason}</span>
@@ -500,184 +718,136 @@ export default function ScanDetailPage() {
         />
       )}
 
-      <ScanPipelineStepper
-        state={status?.state || "queued"}
-        assetsDiscovered={status?.assets_discovered ?? 0}
-        enginesCompleted={status?.engines_completed ?? 0}
-        enginesTotal={enginesTotal}
-        activeEngine={status?.active_engine}
-      />
-
+      {/* 4-Column Hairline KPI Summary Band */}
       {!status ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <TelemetryCardSkeleton />
-          <TelemetryCardSkeleton />
+        <div className="rounded-outer border border-subtle bg-subtle grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bg-sheet p-4 space-y-2.5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-6 w-16" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <ScoreGauge
-            score={status.risk_score}
-            formulaVersion={status.formula_version}
-            pending={!isTerminal}
-          />
-          <CoverageMeter
-            coveragePct={effectiveCoveragePct}
-            completedApplicable={effectiveCompleted}
-            plannedApplicable={effectivePlanned}
-            pending={!isTerminal}
-          />
-        </div>
+        <ScanKpiBand
+          riskScore={status.risk_score}
+          formulaVersion={status.formula_version}
+          coveragePct={effectiveCoveragePct}
+          completedApplicable={effectiveCompleted}
+          plannedApplicable={effectivePlanned}
+          findingsTotal={findingsTotal}
+          severityBreakdown={severityBreakdown}
+          assetsDiscovered={status.assets_discovered ?? 0}
+          isTerminal={isTerminal}
+          elapsedSeconds={elapsedSeconds}
+          durationMs={durationMs}
+        />
       )}
 
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 rounded-outer panel-machined border border-subtle overflow-hidden">
-          <div className="px-4 py-3.5 sm:px-5 bg-rail border-b border-subtle flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[14px] font-semibold text-ink-primary">Engine coverage</h2>
-              <span className="px-1.5 py-0.5 rounded-tag bg-code border border-subtle font-mono text-[11px] text-ink-muted tabular-nums">
-                {engines.length > 0 ? `${engines.length} dispatched` : "Queue staged"}
-              </span>
-            </div>
-            <Link
-              href={`/dashboard/scan/${scanId}/engines`}
-              className="min-h-[24px] inline-flex items-center text-xs font-medium text-accent hover:underline"
-            >
-              View 15-engine matrix →
-            </Link>
-          </div>
+      {/* 65% / 35% Enterprise Split */}
+      <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-6 items-start">
+        <EngineExecutionMatrix
+          scanId={scanId}
+          engines={engines}
+          findingsByEngine={findingsByEngine}
+          isTerminal={isTerminal}
+        />
 
-          <div className="p-4 sm:p-5">
-            {engines.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                {engines.map((e) => {
-                  const engineFindingsCount = findings.filter((f) => f.engine === e.engine).length;
-                  return (
-                    <div
-                      key={e.id}
-                      className="rounded-inner bg-code/70 border border-subtle p-3 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-primary">
-                        <span className="truncate">{formatEngineName(e.engine)}</span>
-                        {renderEngineStateIcon(e.state)}
-                      </div>
-                      <div className="text-[11.5px] text-ink-muted tabular-nums font-mono">
-                        v{e.engine_version}{" "}
-                        <span className="font-sans">
-                          · {formatEngineOutcome(e.state, e.state === "completed" ? engineFindingsCount : undefined)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
-                  <span>Orchestrator dispatch queue</span>
-                  <span className="text-ink-muted">
-                    {isTerminal
-                      ? "No engine jobs recorded for this run."
-                      : "Waiting for route discovery to complete before firing engines."}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-                  {PENDING_ENGINE_QUEUE_PREVIEW.map((slot) => (
-                    <div
-                      key={slot.key}
-                      className="rounded-inner bg-code/60 border border-subtle px-3 py-2.5 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-medium text-ink-secondary truncate">
-                          {slot.label}
-                        </div>
-                        <div className="text-[11px] text-ink-muted truncate">{slot.scope}</div>
-                      </div>
-                      <span
-                        className="w-2 h-2 rounded-full bg-border-strong shrink-0"
-                        title="Queued"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <aside className="lg:col-span-5 space-y-5">
-          <div className="rounded-outer panel-machined border border-subtle overflow-hidden">
-            <div className="px-4 py-3.5 bg-rail border-b border-subtle flex items-center justify-between gap-2">
-              <h2 className="text-[14px] font-semibold text-ink-primary tabular-nums">
-                Findings detected ({findingsTotal})
+        <aside className="space-y-5">
+          {/* Top Findings */}
+          <div className="rounded-outer border border-subtle bg-sheet overflow-hidden">
+            <div className="px-4 py-3 border-b border-subtle flex items-center justify-between gap-2">
+              <h2 className="text-[13.5px] font-semibold text-ink-primary tabular-nums">
+                Top findings ({findingsTotal})
               </h2>
               <Link
                 href={`/dashboard/scan/${scanId}/findings`}
-                className="min-h-[24px] inline-flex items-center text-xs font-medium text-accent hover:underline"
+                className="min-h-[24px] inline-flex items-center text-xs font-medium text-accent hover:underline whitespace-nowrap"
               >
-                View all →
+                View all ({findingsTotal}) →
               </Link>
             </div>
-            <div className="p-4 divide-y divide-subtle">
-              {findings.slice(0, 5).map((f) => (
+
+            <div className="px-4 py-1 divide-y divide-subtle/70">
+              {topFindings.map((f) => (
                 <Link
                   key={f.id}
                   href={`/dashboard/findings/${f.id}`}
-                  className="py-2.5 min-h-[44px] sm:min-h-[36px] flex flex-wrap items-center justify-between gap-2 hover:bg-interactive/50 rounded px-2 -mx-2 transition-colors duration-quick"
+                  className="py-2.5 min-h-[44px] sm:min-h-[38px] flex items-center justify-between gap-2 hover:bg-interactive/40 rounded px-2 -mx-2 transition-colors duration-quick"
                 >
-                  <span className="text-sm text-ink-primary truncate min-w-0 flex-1">{f.title}</span>
+                  <span className="text-[13px] text-ink-primary truncate min-w-0 flex-1">
+                    {f.title}
+                  </span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <SeverityBadge severity={f.severity} />
                     <VerificationBadge verification={f.verification || "not_tested"} />
                   </div>
                 </Link>
               ))}
-              {findings.length === 0 && (
-                <div className="py-2 text-xs text-ink-muted leading-relaxed">
-                  No findings recorded yet.{" "}
-                  <Link
-                    href={`/dashboard/scan/${scanId}/coverage`}
-                    className="text-accent hover:underline font-medium"
-                  >
-                    Inspect check coverage
-                  </Link>{" "}
-                  once engines finish.
+
+              {topFindings.length === 0 && (
+                <div className="py-4 text-xs text-ink-muted leading-relaxed">
+                  {isTerminal ? (
+                    <>
+                      Zero findings recorded.{" "}
+                      <Link
+                        href={`/dashboard/scan/${scanId}/coverage`}
+                        className="text-accent hover:underline font-medium"
+                      >
+                        Verify check coverage →
+                      </Link>
+                    </>
+                  ) : (
+                    "Scanning active targets — findings appear here as engines finish."
+                  )}
                 </div>
               )}
             </div>
           </div>
 
-          <div className="rounded-outer panel-machined border border-subtle overflow-hidden">
-            <div className="px-4 py-3.5 bg-rail border-b border-subtle flex items-center justify-between gap-2">
-              <h2 className="text-[14px] font-semibold text-ink-primary">
-                Execution telemetry log
-              </h2>
+          {/* Activity Timeline */}
+          <div className="rounded-outer border border-subtle bg-sheet overflow-hidden">
+            <div className="px-4 py-3 border-b border-subtle flex items-center justify-between gap-2">
+              <h2 className="text-[13.5px] font-semibold text-ink-primary">Activity timeline</h2>
               <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                 {events.length} {events.length === 1 ? "event" : "events"}
               </span>
             </div>
-            <div className="p-4 divide-y divide-subtle max-h-64 overflow-y-auto">
-              {events.slice(0, 12).map((ev) => (
-                <div key={ev.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${eventDotClass(ev.event_type)}`}
-                      aria-hidden="true"
-                    />
-                    <span className="text-ink-secondary truncate">
-                      {formatTelemetryEventLabel(ev.event_type)}
-                    </span>
-                  </div>
-                  <time
-                    dateTime={ev.created_at}
-                    className="font-mono text-[11px] text-ink-muted shrink-0 tabular-nums whitespace-nowrap"
-                  >
-                    {formatDateUtc(ev.created_at)}
-                  </time>
-                </div>
-              ))}
-              {events.length === 0 && (
-                <div className="py-2 text-xs text-ink-muted">No events streamed yet.</div>
+
+            <div className="px-4 py-3 max-h-72 overflow-y-auto">
+              {events.length > 0 ? (
+                <ol className="relative pl-4 space-y-3 before:content-[''] before:absolute before:left-[3.5px] before:top-2 before:bottom-2 before:w-px before:bg-subtle">
+                  {events.slice(0, 12).map((ev) => (
+                    <li key={ev.id} className="relative flex items-start justify-between gap-3 text-xs">
+                      <span
+                        className={`absolute -left-4 top-1.5 w-2 h-2 rounded-full ring-2 ring-sheet shrink-0 ${eventDotClass(
+                          ev.event_type
+                        )}`}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div
+                          className="text-ink-primary leading-snug"
+                          title={ev.event_type}
+                        >
+                          {formatTelemetryEventLabel(ev.event_type)}
+                        </div>
+                        <div className="font-mono text-[10.5px] text-ink-muted truncate mt-0.5">
+                          {ev.event_type}
+                        </div>
+                      </div>
+                      <time
+                        dateTime={ev.created_at}
+                        className="font-mono text-[11px] text-ink-muted shrink-0 tabular-nums whitespace-nowrap pt-0.5"
+                      >
+                        {formatDateUtc(ev.created_at)}
+                      </time>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="py-2 text-xs text-ink-muted">No milestone events recorded yet.</div>
               )}
             </div>
           </div>
