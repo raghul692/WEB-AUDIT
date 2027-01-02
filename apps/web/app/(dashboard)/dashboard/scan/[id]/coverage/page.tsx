@@ -56,8 +56,16 @@ const FRONTEND_TO_BACKEND_CATEGORY: Readonly<Record<string, string>> = {
 
 function renderCategoryStatusBadge(
   entry: CategoryScoreEntry | undefined,
-  minChecksRequired: number
+  minChecksRequired: number,
+  scanActive: boolean
 ) {
+  if (scanActive && (!entry || entry.planned_applicable === 0 || entry.status === "not_applicable")) {
+    return (
+      <span className="px-2 py-0.5 rounded-tag bg-accent-soft border border-accent-border text-accent font-medium">
+        Pending
+      </span>
+    );
+  }
   if (!entry || entry.status === "not_applicable" || entry.planned_applicable === 0) {
     return (
       <span className="px-2 py-0.5 rounded-tag bg-status-untested-bg border border-status-untested-border text-status-untested-fg font-medium">
@@ -87,6 +95,7 @@ export default function ScanCoveragePage() {
   const scanId = params.id;
 
   const [coverageData, setCoverageData] = useState<CoverageApiPayload | null>(null);
+  const [scanState, setScanState] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
@@ -95,8 +104,17 @@ export default function ScanCoveragePage() {
   const loadCoverage = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await apiJson<CoverageApiPayload>(`/api/v1/scans/${scanId}/coverage`);
-      setCoverageData(data);
+      const [covRes, statusRes] = await Promise.allSettled([
+        apiJson<CoverageApiPayload>(`/api/v1/scans/${scanId}/coverage`),
+        apiJson<{ state?: string }>(`/api/v1/scans/${scanId}/status`),
+      ]);
+      if (covRes.status !== "fulfilled") {
+        throw covRes.reason instanceof Error ? covRes.reason : new Error("Failed to load coverage telemetry");
+      }
+      setCoverageData(covRes.value);
+      if (statusRes.status === "fulfilled" && statusRes.value?.state) {
+        setScanState(statusRes.value.state.toLowerCase());
+      }
       setSyncedAt(new Date().toISOString());
       setHasLoadedOnce(true);
       setError("");
@@ -112,6 +130,10 @@ export default function ScanCoveragePage() {
   }, [loadCoverage]);
 
   const engines = coverageData?.engines ?? [];
+  const activeStates = new Set(["queued", "validating", "discovering", "scanning", "normalizing", "reporting"]);
+  const scanActive =
+    activeStates.has(scanState) ||
+    engines.some((e) => ["queued", "running"].includes(e.state.toLowerCase()));
   const engineCov = computeEngineExecutionCoverage(engines.map((e) => ({ status: e.state })));
   const hasBackendCounts = (coverageData?.planned_applicable ?? 0) > 0;
   const completedApplicable = hasBackendCounts
@@ -226,7 +248,7 @@ export default function ScanCoveragePage() {
                           {typeof entry?.score === "number" ? `${entry.score.toFixed(1)}/100` : "N/A"}
                         </td>
                         <td className="py-2.5 px-4">
-                          {renderCategoryStatusBadge(entry, cat.minChecksForScore)}
+                          {renderCategoryStatusBadge(entry, cat.minChecksForScore, scanActive)}
                         </td>
                         <td className="py-2.5 px-4 text-ink-muted">{cat.description}</td>
                       </tr>

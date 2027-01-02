@@ -77,7 +77,7 @@ export default function LandingPage() {
                         setUrlError("");
                       }}
                       placeholder="https://example.com"
-                      className="w-full h-10 min-h-[44px] sm:min-h-[40px] bg-transparent text-[13.5px] font-mono text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
+                      className="w-full h-10 min-h-[44px] sm:min-h-[40px] bg-transparent text-[16px] md:text-[13.5px] font-mono text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
                     />
                   </div>
                   <button

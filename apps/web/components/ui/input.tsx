@@ -68,7 +68,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              "w-full h-9 min-h-[44px] sm:min-h-[36px] bg-transparent px-3 text-[13.5px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none disabled:cursor-not-allowed",
+              "w-full h-9 min-h-[44px] sm:min-h-[36px] bg-transparent px-3 text-[16px] md:text-[13.5px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none disabled:cursor-not-allowed",
               className
             )}
             {...props}

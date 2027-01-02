@@ -31,7 +31,7 @@ export function CodeWell({ lines, label, copyable = true }: CodeWellProps) {
     <div className="rounded-control bg-code border border-subtle overflow-hidden">
       {(label || copyable) && (
         <div className="px-3 py-1.5 border-b border-subtle bg-code-head flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-ink-muted uppercase tracking-wider">
+          <span className="text-xs font-medium text-ink-muted tracking-wider">
             {label || "Sanitized Output"}
           </span>
           {copyable && (
@@ -39,7 +39,7 @@ export function CodeWell({ lines, label, copyable = true }: CodeWellProps) {
               type="button"
               onClick={handleCopy}
               aria-live="polite"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[28px] min-w-[28px] text-xs font-medium text-ink-secondary hover:text-ink-primary px-2 py-1 rounded-tag hover:bg-interactive transition-colors duration-quick"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[36px] sm:min-h-[28px] min-w-[36px] sm:min-w-[28px] text-xs font-medium text-ink-secondary hover:text-ink-primary px-2 py-1 rounded-tag hover:bg-interactive transition-colors duration-quick"
             >
               {copyStatus === "copied" ? (
                 <Check className="w-3.5 h-3.5 text-status-verified-fg" aria-hidden="true" />

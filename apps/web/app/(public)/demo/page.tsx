@@ -76,7 +76,9 @@ export default function InteractiveDemoPage() {
             return (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="section-label">All {AUDIT_ENGINES.length} Audit Engines</span>
+                  <span className="section-label">
+                    All {AUDIT_ENGINES.length} Audit Engine Tracks (16 Catalog Adapters)
+                  </span>
                   <span className="text-xs text-ink-muted tabular-nums">
                     {sampledCount} sampled in demo run · {notTestedCount} marked Not tested
                   </span>

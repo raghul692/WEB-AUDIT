@@ -96,7 +96,7 @@ function WorkbenchCoveragePanel() {
     { label: "HTTP Headers & TLS Posture", value: "1.1s", untested: false },
     { label: "Nuclei CLI (optional binary)", value: "Not tested", untested: true },
     { label: DEMO_ENGINES[7]?.name ?? "API Contracts", value: "Not tested", untested: true },
-    { label: "Deep Audit (SCAN_DEEP_ENABLED=false)", value: "Disabled", untested: true },
+    { label: "Deep Audit (disabled in public mode)", value: "Disabled", untested: true },
   ] as const;
 
   return (

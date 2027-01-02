@@ -220,7 +220,7 @@ export default function ScanComparisonPage() {
             id="baseline-scan"
             value={baselineId}
             onChange={(e) => setBaselineId(e.target.value)}
-            className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-md bg-canvas border border-strong text-sm text-ink-primary tabular-nums focus:outline-none focus:border-focus"
+            className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-md bg-canvas border border-strong text-[16px] md:text-sm text-ink-primary tabular-nums focus:outline-none focus:border-focus"
           >
             {allScans.length === 0 ? (
               <option value="">No scan runs available</option>
@@ -253,7 +253,7 @@ export default function ScanComparisonPage() {
             id="target-scan"
             value={targetId}
             onChange={(e) => setTargetId(e.target.value)}
-            className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-md bg-canvas border border-strong text-sm text-ink-primary tabular-nums focus:outline-none focus:border-focus"
+            className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-md bg-canvas border border-strong text-[16px] md:text-sm text-ink-primary tabular-nums focus:outline-none focus:border-focus"
           >
             {allScans.length === 0 ? (
               <option value={scanId}>{scanId.slice(0, 8)}</option>

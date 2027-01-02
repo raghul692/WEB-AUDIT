@@ -89,7 +89,7 @@ export function QuickAuditBar() {
               setQuickError("");
             }}
             placeholder="https://example.com"
-            className="w-full h-9 min-h-[44px] sm:min-h-[36px] bg-transparent text-sm font-mono text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
+            className="w-full h-9 min-h-[44px] sm:min-h-[36px] bg-transparent text-[16px] md:text-sm font-mono text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
           />
         </div>
         <Button type="submit" variant="outline" loading={launching} className="shrink-0">

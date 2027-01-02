@@ -219,13 +219,13 @@ export default function DeveloperApiKeysPage() {
         <TableRowsSkeleton rows={4} />
       ) : (
         <div className="rounded-outer panel-machined border border-subtle overflow-x-auto">
-          <table className="w-full min-w-max border-collapse text-left">
+          <table className="w-full sm:min-w-max border-collapse text-left">
             <thead>
               <tr className="bg-rail border-b border-subtle text-xs font-medium text-ink-muted">
-                <th className="py-2.5 px-4">Key name &amp; prefix</th>
-                <th className="py-2.5 px-4">Scopes</th>
-                <th className="py-2.5 px-4 text-right">Created (UTC)</th>
-                <th className="py-2.5 px-4 text-right">Actions</th>
+                <th className="py-2.5 px-3 sm:px-4">Key name &amp; prefix</th>
+                <th className="hidden sm:table-cell py-2.5 px-4">Scopes</th>
+                <th className="hidden sm:table-cell py-2.5 px-4 text-right">Created (UTC)</th>
+                <th className="py-2.5 px-3 sm:px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-subtle text-sm">
@@ -234,7 +234,7 @@ export default function DeveloperApiKeysPage() {
                 const isRevoked = Boolean(k.revoked_at);
                 return (
                   <tr key={k.id} className="hover:bg-elevated transition-colors duration-quick">
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3 sm:px-4">
                       <div className="font-medium text-ink-primary flex items-center gap-2">
                         <KeyRound className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                         <span className={isRevoked ? "line-through text-ink-muted" : ""}>{k.name}</span>
@@ -242,14 +242,17 @@ export default function DeveloperApiKeysPage() {
                       <div className="font-mono text-xs text-ink-muted mt-0.5">
                         {displayPrefix}… {isRevoked ? "(Revoked)" : ""}
                       </div>
+                      <div className="sm:hidden text-[11px] text-ink-secondary mt-1 tabular-nums">
+                        {(k.scopes || []).join(", ") || "N/A"} · {formatDateUtc(k.created_at)}
+                      </div>
                     </td>
-                    <td className="py-3 px-4 text-xs text-ink-secondary">
+                    <td className="hidden sm:table-cell py-3 px-4 text-xs text-ink-secondary">
                       {(k.scopes || []).join(", ") || "N/A"}
                     </td>
-                    <td className="py-3 px-4 text-xs text-ink-muted text-right tabular-nums">
+                    <td className="hidden sm:table-cell py-3 px-4 text-xs text-ink-muted text-right tabular-nums">
                       {formatDateUtc(k.created_at)}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-3 sm:px-4 text-right">
                       <Button
                         type="button"
                         size="sm"
@@ -360,7 +363,7 @@ export default function DeveloperApiKeysPage() {
                 id="api-key-expiry"
                 value={expiryDays}
                 onChange={(e) => setExpiryDays(e.target.value)}
-                className="w-full h-9 px-3 rounded-control bg-code border border-strong text-xs text-ink-primary"
+                className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control bg-code border border-strong text-[16px] md:text-xs text-ink-primary"
               >
                 <option value="30">30 days</option>
                 <option value="90">90 days (recommended)</option>

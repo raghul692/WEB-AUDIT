@@ -827,14 +827,8 @@ export default function ScanDetailPage() {
                         aria-hidden="true"
                       />
                       <div className="min-w-0">
-                        <div
-                          className="text-ink-primary leading-snug"
-                          title={ev.event_type}
-                        >
+                        <div className="text-ink-primary leading-snug">
                           {formatTelemetryEventLabel(ev.event_type)}
-                        </div>
-                        <div className="font-mono text-[10.5px] text-ink-muted truncate mt-0.5">
-                          {ev.event_type}
                         </div>
                       </div>
                       <time

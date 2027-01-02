@@ -356,7 +356,7 @@ function ScanSetupContent() {
                       if (error) setError("");
                     }}
                     onBlur={() => setUrlTouched(true)}
-                    className="w-full h-10 min-h-[44px] sm:min-h-[40px] bg-transparent px-3 font-mono text-[13.5px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
+                    className="w-full h-10 min-h-[44px] sm:min-h-[40px] bg-transparent px-3 font-mono text-[16px] md:text-[13.5px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
                   />
                   <span className="pr-3 shrink-0 hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted">
                     <Lock className="w-3 h-3" aria-hidden="true" />

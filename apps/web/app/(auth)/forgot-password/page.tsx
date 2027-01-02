@@ -325,7 +325,13 @@ function ForgotPasswordContent() {
 
 export default function ForgotPasswordPage() {
   return (
-    <Suspense fallback={<AuthCardSkeleton />}>
+    <Suspense
+      fallback={
+        <AuthSplitShell>
+          <AuthCardSkeleton embedded />
+        </AuthSplitShell>
+      }
+    >
       <ForgotPasswordContent />
     </Suspense>
   );

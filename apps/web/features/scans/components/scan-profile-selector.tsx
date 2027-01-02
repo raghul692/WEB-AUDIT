@@ -128,7 +128,7 @@ export function ScanProfileSelector({
                   </div>
                   <p className="text-[12.5px] text-ink-secondary leading-relaxed">
                     {deepDisabled
-                      ? "Disabled on this server (SCAN_DEEP_ENABLED=false). Public passive audits require no repository or database access."
+                      ? "Disabled in this deployment. Public passive audits require no repository or database access."
                       : profile.summary}
                   </p>
                 </div>

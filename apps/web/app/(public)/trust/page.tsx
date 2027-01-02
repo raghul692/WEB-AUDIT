@@ -1,7 +1,15 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import { PublicShell } from "@/components/shells/public-shell";
+
+export const metadata: Metadata = {
+  title: "Trust Center",
+  description:
+    "Security controls, SSRF egress isolation, pre-persistence secret redaction, and retention schedules for Website Audit.",
+  alternates: { canonical: "/trust" },
+};
 
 const TRUST_PILLARS = [
   {

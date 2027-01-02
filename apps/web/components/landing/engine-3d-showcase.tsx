@@ -23,21 +23,21 @@ const TONE_STYLES: Record<
   { border: string; activeBorder: string; glow: string; tag: string; dot: string }
 > = {
   amber: {
-    border: "border-[#5D4329]",
+    border: "border-accent-border/70",
     activeBorder: "border-action",
     glow: "shadow-[0_20px_45px_-12px_rgba(226,148,75,0.28)]",
     tag: "text-accent",
     dot: "bg-action",
   },
   teal: {
-    border: "border-[#2D5A50]",
+    border: "border-status-verified-border",
     activeBorder: "border-status-verified-fg",
     glow: "shadow-[0_20px_45px_-12px_rgba(106,210,186,0.24)]",
     tag: "text-status-verified-fg",
     dot: "bg-status-verified-fg",
   },
   blue: {
-    border: "border-[#344C6D]",
+    border: "border-status-low-border",
     activeBorder: "border-status-low-fg",
     glow: "shadow-[0_20px_45px_-12px_rgba(137,185,250,0.24)]",
     tag: "text-status-low-fg",
@@ -46,7 +46,7 @@ const TONE_STYLES: Record<
   muted: {
     border: "border-dashed border-strong",
     activeBorder: "border-dashed border-ink-secondary",
-    glow: "shadow-[0_18px_36px_-14px_rgba(0,0,0,0.7)]",
+    glow: "shadow-[0_18px_36px_-14px_rgba(0,0,0,0.45)]",
     tag: "text-ink-muted",
     dot: "bg-ink-muted",
   },
@@ -111,7 +111,7 @@ function LayerInspectorPanel({ layer }: { readonly layer: Engine3DLayer }) {
       <div className="pt-3 border-t border-subtle flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
         <span>Click any 3D plane or tab to inspect its engines</span>
         <span className="font-mono text-[11px] text-ink-secondary">
-          16 catalog entries · workers/engines/catalog.py
+          15 engine tracks · 16 catalog adapters · workers/engines/catalog.py
         </span>
       </div>
     </div>
@@ -156,7 +156,7 @@ export function Engine3DShowcase() {
             Four layered audit planes in interactive 3D space.
           </h2>
           <p className="text-[15.5px] text-ink-secondary leading-[1.6]">
-            Explore all 16 catalog entries arranged by execution plane. Rotate the camera perspective or click any 3D layer to inspect active adapters and disabled-by-default deep modules.
+            Explore all 15 engine tracks (16 catalog adapters) arranged by execution plane. Rotate the camera perspective or click any 3D layer to inspect active adapters and disabled-by-default deep modules.
           </p>
         </div>
 
@@ -185,7 +185,7 @@ export function Engine3DShowcase() {
             type="button"
             onClick={resetCamera}
             aria-label="Reset 3D camera"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-tag text-ink-muted hover:text-ink-primary hover:bg-elevated transition-colors duration-quick"
+            className="inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] shrink-0 rounded-tag text-ink-muted hover:text-ink-primary hover:bg-elevated transition-colors duration-quick"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -272,8 +272,8 @@ export function Engine3DShowcase() {
                       camera === "top" ? "relative w-full" : "absolute inset-0"
                     } ${
                       selected
-                        ? `${tone.activeBorder} bg-[#22201C] ${tone.glow}`
-                        : `${tone.border} bg-[#181714] hover:bg-[#1E1C18]`
+                        ? `${tone.activeBorder} bg-elevated ${tone.glow}`
+                        : `${tone.border} bg-sheet hover:bg-interactive`
                     }`}
                     style={{
                       transform:

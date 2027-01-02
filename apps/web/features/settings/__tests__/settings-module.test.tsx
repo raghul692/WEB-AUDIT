@@ -201,8 +201,8 @@ describe("Enterprise Settings Module (Phases 4–5)", () => {
     const privacyTab = screen.getByRole("tab", { name: /Privacy, Data & Audit/i });
     expect(privacyTab.getAttribute("aria-selected")).toBe("true");
 
-    // Quick Search Settings Cmd+K jump
-    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    // Quick Search Settings / jump
+    fireEvent.keyDown(window, { key: "/" });
     const searchInput = screen.getByLabelText(/Quick Search Settings/i);
     expect(document.activeElement).toBe(searchInput);
 
@@ -245,18 +245,12 @@ describe("Enterprise Settings Module (Phases 4–5)", () => {
     expect(stored.reducedMotion).toBe(true);
   });
 
-  it("rolls back optimistic session revocation and notification toggle on API failure", async () => {
-    setupDefaultApiMock({ failSessionRevoke: true, failNotificationPatch: true });
+  it("shows honest current-session status and rolls back notification toggle on API failure", async () => {
+    setupDefaultApiMock({ failNotificationPatch: true });
     render(<DashboardSettingsPage />);
 
-    // Session revocation rollback
-    expect(await screen.findByText("iPhone Safari")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Revoke$/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/Session revocation failed upstream/i)).toBeTruthy();
-    });
-    expect(screen.getByText("iPhone Safari")).toBeTruthy();
+    expect(await screen.findByText(/Current session active/i)).toBeTruthy();
+    expect(screen.getByText(/Multi-session listing unavailable/i)).toBeTruthy();
 
     // Notification matrix rollback
     fireEvent.click(screen.getByRole("tab", { name: /Notifications/i }));

@@ -1,7 +1,15 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Shield } from "lucide-react";
 import { PublicShell } from "@/components/shells/public-shell";
+
+export const metadata: Metadata = {
+  title: "Security Architecture",
+  description:
+    "PostgreSQL FORCE ROW LEVEL SECURITY, secretless worker containers, SSRF egress-proxy pinning, and bounded execution ceilings.",
+  alternates: { canonical: "/trust/security" },
+};
 
 const SPEC_HIGHLIGHTS = [
   { label: "Tenant isolation", value: "PostgreSQL FORCE RLS", detail: "Session-scoped GUCs" },

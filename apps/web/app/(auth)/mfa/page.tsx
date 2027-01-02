@@ -149,7 +149,11 @@ export default function MfaSetupPage() {
   }
 
   if (loading) {
-    return <AuthCardSkeleton />;
+    return (
+      <AuthSplitShell maxWidth="wide" statusBadge="RFC 6238 · 30s TOTP">
+        <AuthCardSkeleton embedded />
+      </AuthSplitShell>
+    );
   }
 
   return (
@@ -216,7 +220,7 @@ export default function MfaSetupPage() {
                 key={code}
                 className="rounded-control bg-code border border-subtle px-3 py-2 text-xs flex items-center justify-between"
               >
-                <span className="text-ink-muted tabular-nums">0{i + 1}</span>
+                <span className="text-ink-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                 <span className="font-mono text-ink-primary">{code}</span>
               </div>
             ))}
@@ -296,6 +300,7 @@ export default function MfaSetupPage() {
             className="font-mono tracking-[0.25em]"
             maxLength={6}
             inputMode="numeric"
+            autoComplete="one-time-code"
             required
           />
 
@@ -348,6 +353,7 @@ export default function MfaSetupPage() {
               placeholder="000000 or XXXX-XXXX"
               className="font-mono"
               maxLength={16}
+              autoComplete="one-time-code"
             />
             <Button type="submit" variant="destructive" loading={disabling} className="w-full">
               Disable MFA

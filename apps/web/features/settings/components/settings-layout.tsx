@@ -88,15 +88,31 @@ export function SettingsLayout({
   }, [searchResults.length]);
 
   useEffect(() => {
-    function handleGlobalShortcut(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+    function handleQuickShortcut(event: KeyboardEvent) {
+      if (
+        event.key !== "/" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
       }
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase();
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
     }
-    window.addEventListener("keydown", handleGlobalShortcut);
-    return () => window.removeEventListener("keydown", handleGlobalShortcut);
+    window.addEventListener("keydown", handleQuickShortcut);
+    return () => window.removeEventListener("keydown", handleQuickShortcut);
   }, []);
 
   function requestSectionNavigation(section: SettingsSectionId, anchorId?: string) {
@@ -169,6 +185,7 @@ export function SettingsLayout({
               ref={searchInputRef}
               id="quick-search-settings"
               type="search"
+              role="combobox"
               value={searchQuery}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => {
@@ -180,7 +197,12 @@ export function SettingsLayout({
               aria-expanded={showDropdown}
               aria-controls="settings-search-results"
               aria-autocomplete="list"
-              className="w-full bg-transparent text-[13px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
+              aria-activedescendant={
+                showDropdown && searchResults[highlightedIndex]
+                  ? `settings-opt-${searchResults[highlightedIndex].id}`
+                  : undefined
+              }
+              className="w-full bg-transparent text-[16px] md:text-[13px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
             />
             {searchQuery ? (
               <button
@@ -192,8 +214,11 @@ export function SettingsLayout({
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             ) : (
-              <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[4px] border border-subtle bg-elevated text-[11px] font-mono text-ink-muted shrink-0">
-                ⌘K
+              <kbd
+                aria-hidden="true"
+                className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[4px] border border-subtle bg-elevated text-[11px] font-mono text-ink-muted shrink-0"
+              >
+                /
               </kbd>
             )}
           </div>
@@ -213,6 +238,7 @@ export function SettingsLayout({
                 searchResults.map((entry, idx) => (
                   <button
                     key={entry.id}
+                    id={`settings-opt-${entry.id}`}
                     type="button"
                     role="option"
                     aria-selected={idx === highlightedIndex}

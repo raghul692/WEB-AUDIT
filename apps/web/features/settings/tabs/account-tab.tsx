@@ -203,7 +203,7 @@ export function AccountTab({
               id="settings-timezone"
               value={draft.timezone}
               onChange={(e) => setDraft((prev) => ({ ...prev, timezone: e.target.value }))}
-              className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-[6px] bg-code border border-strong text-[13.5px] text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+              className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-[6px] bg-code border border-strong text-[16px] md:text-[13.5px] text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
             >
               <option value="Asia/Kolkata">Asia/Kolkata (IST · UTC+05:30)</option>
               <option value="UTC">UTC (Coordinated Universal Time)</option>

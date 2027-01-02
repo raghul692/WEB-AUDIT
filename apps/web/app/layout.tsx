@@ -49,19 +49,24 @@ export const metadata: Metadata = {
   description:
     "Bounded public website auditing and authorized deep verification with deterministic findings, coverage telemetry, and frozen PDF artifacts.",
   applicationName: "Website Audit",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: "Website Audit — Evidence-Driven Security & Quality Console",
     description:
-      "15 audit engines with explicit coverage, verification honesty, and sanitized evidence artifacts.",
+      "15 audit engine tracks with explicit coverage, verification honesty, and sanitized evidence artifacts.",
     type: "website",
     locale: "en_IN",
     siteName: "Website Audit",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Website Audit" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Website Audit — Evidence-Driven Security & Quality Console",
     description:
       "Bounded public website auditing and authorized deep verification with honest coverage telemetry.",
+    images: ["/opengraph-image"],
   },
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],

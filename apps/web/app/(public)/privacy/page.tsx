@@ -1,7 +1,15 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { FileLock2 } from "lucide-react";
 import { PublicShell } from "@/components/shells/public-shell";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy & DPA",
+  description:
+    "Pre-persistence secret redaction, tenant data isolation, retention schedules, and workspace deletion controls.",
+  alternates: { canonical: "/privacy" },
+};
 
 const RETENTION_SCHEDULE = [
   { cls: "Worker Scratch Buffers", scope: "Ephemeral tmpfs HTTP payloads", retention: "0s (teardown on exit)" },

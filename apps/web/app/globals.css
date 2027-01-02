@@ -123,20 +123,20 @@
     --glass-highlight: rgba(24, 23, 21, 0.04);
 
     --border-subtle: #e2dfd7;
-    --border-strong: #b7b0a2;
-    --border-focus: #b8681c;
+    --border-strong: #8c8476;
+    --border-focus: #9e5410;
 
     --text-primary: #181715;
     --text-secondary: #433f38;
     --text-muted: #5c564d;
-    --text-placeholder: #7a7367;
+    --text-placeholder: #6e675c;
 
-    --action-primary: #b8681c;
-    --action-primary-hover: #9e5614;
+    --action-primary: #9e5410;
+    --action-primary-hover: #84450b;
     --action-primary-ink: #ffffff;
-    --accent-text: #9e5614;
-    --accent-soft: rgba(184, 104, 28, 0.12);
-    --accent-border: rgba(184, 104, 28, 0.36);
+    --accent-text: #9e5410;
+    --accent-soft: rgba(158, 84, 16, 0.12);
+    --accent-border: rgba(158, 84, 16, 0.38);
 
     --status-critical-fg: #b42318;
     --status-critical-bg: rgba(180, 35, 24, 0.08);
@@ -146,13 +146,21 @@
     --status-verified-bg: rgba(14, 116, 89, 0.09);
     --status-verified-border: rgba(14, 116, 89, 0.32);
 
-    --status-high-fg: #9e5614;
-    --status-high-bg: rgba(184, 104, 28, 0.1);
-    --status-high-border: rgba(184, 104, 28, 0.34);
+    --status-high-fg: #9e5410;
+    --status-high-bg: rgba(158, 84, 16, 0.1);
+    --status-high-border: rgba(158, 84, 16, 0.34);
 
-    --status-medium-fg: #8c6607;
-    --status-medium-bg: rgba(140, 102, 7, 0.1);
-    --status-medium-border: rgba(140, 102, 7, 0.34);
+    --status-medium-fg: #735205;
+    --status-medium-bg: rgba(115, 82, 5, 0.1);
+    --status-medium-border: rgba(115, 82, 5, 0.34);
+
+    --status-low-fg: #1d4ed8;
+    --status-low-bg: rgba(29, 78, 216, 0.08);
+    --status-low-border: rgba(29, 78, 216, 0.32);
+
+    --status-untested-fg: #433f38;
+    --status-untested-bg: rgba(92, 86, 77, 0.08);
+    --status-untested-border: #8c8476;
   }
 
   html[data-contrast="high"] {
@@ -279,6 +287,22 @@
     background-color: var(--surface-elevated);
     color: var(--text-primary);
   }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-primary);
+    -webkit-box-shadow: 0 0 0 1000px var(--surface-code) inset;
+    box-shadow: 0 0 0 1000px var(--surface-code) inset;
+    caret-color: var(--text-primary);
+    transition: background-color 9999s ease-in-out 0s;
+  }
 }
 
 .mono,
@@ -378,6 +402,12 @@
 @media (max-width: 767px) {
   .touch-target-mobile {
     min-height: 44px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 

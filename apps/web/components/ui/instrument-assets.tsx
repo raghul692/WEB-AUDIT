@@ -9,6 +9,10 @@ export function DomainTopologyAsset({
   verifiedCount,
   totalCount,
 }: DomainTopologyAssetProps) {
+  const hasVerified = verifiedCount > 0;
+  const readyColor = hasVerified ? "var(--status-verified-fg)" : "var(--text-muted)";
+  const readyStroke = hasVerified ? "var(--status-verified-fg)" : "var(--border-strong)";
+
   return (
     <div className="rounded-inner border border-subtle bg-code p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
       <div className="space-y-1 max-w-md">
@@ -25,25 +29,37 @@ export function DomainTopologyAsset({
         aria-label={`Domain ownership verification topology: ${verifiedCount} of ${totalCount} origins verified`}
         className="w-full max-w-[460px] h-auto shrink-0 select-none"
       >
-        <rect x="4" y="12" width="122" height="48" rx="6" fill="#171614" stroke="#36332D" strokeWidth="1.25" />
-        <text x="16" y="33" fill="#A6A094" fontSize="10" fontFamily="monospace">01 ORIGIN</text>
-        <text x="16" y="49" fill="#F2EFE9" fontSize="11.5" fontWeight="600">Public Mode</text>
+        <rect x="4" y="12" width="122" height="48" rx="6" fill="var(--surface-sheet)" stroke="var(--border-subtle)" strokeWidth="1.25" />
+        <text x="16" y="33" fill="var(--text-muted)" fontSize="10" fontFamily="monospace">01 ORIGIN</text>
+        <text x="16" y="49" fill="var(--text-primary)" fontSize="11.5" fontWeight="600">Public Mode</text>
 
-        <line x1="126" y1="36" x2="162" y2="36" stroke="#E2944B" strokeWidth="1.5" strokeDasharray="3 3" />
-        <polygon points="162,32 170,36 162,40" fill="#E2944B" />
+        <line x1="126" y1="36" x2="162" y2="36" stroke="var(--action-primary)" strokeWidth="1.5" strokeDasharray="3 3" />
+        <polygon points="162,32 170,36 162,40" fill="var(--action-primary)" />
 
-        <rect x="170" y="12" width="132" height="48" rx="6" fill="#21201C" stroke="#E2944B" strokeWidth="1.25" />
-        <text x="182" y="33" fill="#F0AD6B" fontSize="10" fontFamily="monospace">02 CHALLENGE</text>
-        <text x="182" y="49" fill="#F2EFE9" fontSize="11.5" fontWeight="600">DNS / HTTP Proof</text>
+        <rect x="170" y="12" width="132" height="48" rx="6" fill="var(--surface-elevated)" stroke="var(--action-primary)" strokeWidth="1.25" />
+        <text x="182" y="33" fill="var(--accent-text)" fontSize="10" fontFamily="monospace">02 CHALLENGE</text>
+        <text x="182" y="49" fill="var(--text-primary)" fontSize="11.5" fontWeight="600">DNS / HTTP Proof</text>
 
-        <line x1="302" y1="36" x2="338" y2="36" stroke="#6AD2BA" strokeWidth="1.5" />
-        <polygon points="338,32 346,36 338,40" fill="#6AD2BA" />
+        <line x1="302" y1="36" x2="338" y2="36" stroke={readyStroke} strokeWidth="1.5" />
+        <polygon points="338,32 346,36 338,40" fill={readyStroke} />
 
-        <rect x="346" y="12" width="110" height="48" rx="6" fill="#171614" stroke="#6AD2BA" strokeWidth="1.25" />
-        <text x="358" y="33" fill="#6AD2BA" fontSize="10" fontFamily="monospace">
+        <rect
+          x="346"
+          y="12"
+          width="110"
+          height="48"
+          rx="6"
+          fill="var(--surface-sheet)"
+          stroke={readyStroke}
+          strokeWidth="1.25"
+          strokeDasharray={hasVerified ? undefined : "3 3"}
+        />
+        <text x="358" y="33" fill={readyColor} fontSize="10" fontFamily="monospace">
           {verifiedCount}/{totalCount} READY
         </text>
-        <text x="358" y="49" fill="#F2EFE9" fontSize="11.5" fontWeight="600">Deep Unlocked</text>
+        <text x="358" y="49" fill={hasVerified ? "var(--text-primary)" : "var(--text-secondary)"} fontSize="11.5" fontWeight="600">
+          {hasVerified ? "Deep Unlocked" : "Deep Locked"}
+        </text>
       </svg>
     </div>
   );
@@ -60,6 +76,7 @@ export function CryptographicSealAsset({
 }: CryptographicSealAssetProps) {
   const shortDigest = digest ? digest.slice(0, 14) : "pending-seal";
   const ready = status.toLowerCase() === "ready";
+  const sealStroke = ready ? "var(--status-verified-fg)" : "var(--action-primary)";
 
   return (
     <div className="inline-flex items-center gap-3 px-3 py-2 rounded-control bg-code border border-subtle">
@@ -73,15 +90,15 @@ export function CryptographicSealAsset({
       >
         <polygon
           points="16,2 28,9 28,23 16,30 4,23 4,9"
-          fill="#171614"
-          stroke={ready ? "#6AD2BA" : "#E2944B"}
+          fill="var(--surface-sheet)"
+          stroke={sealStroke}
           strokeWidth="1.5"
         />
-        <circle cx="16" cy="16" r="5.5" fill="none" stroke={ready ? "#6AD2BA" : "#E2944B"} strokeWidth="1.25" />
+        <circle cx="16" cy="16" r="5.5" fill="none" stroke={sealStroke} strokeWidth="1.25" />
         <path
           d={ready ? "M13.5 16.2L15.2 18L18.8 14.2" : "M16 13V16.5"}
           fill="none"
-          stroke={ready ? "#6AD2BA" : "#E2944B"}
+          stroke={sealStroke}
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"

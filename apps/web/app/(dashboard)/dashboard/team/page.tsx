@@ -222,7 +222,7 @@ export default function DashboardTeamPage() {
               id="invite-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
-              className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-md bg-code border border-strong text-sm text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+              className="w-full h-9 min-h-11 sm:min-h-9 px-3 rounded-md bg-code border border-strong text-[16px] md:text-sm text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
             >
               <option value="admin">Admin</option>
               <option value="analyst">Analyst</option>
@@ -277,7 +277,7 @@ export default function DashboardTeamPage() {
                       aria-label={`Role for ${m.email || m.user_id}`}
                       value={m.role}
                       onChange={(e) => handleRoleChange(m.user_id, e.target.value)}
-                      className="h-9 min-h-11 sm:min-h-8 px-2.5 rounded-md bg-code border border-strong text-xs font-medium text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                      className="h-9 min-h-11 sm:min-h-8 px-2.5 rounded-md bg-code border border-strong text-[16px] md:text-xs font-medium text-ink-primary focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
                     >
                       <option value="owner">Owner</option>
                       <option value="admin">Admin</option>

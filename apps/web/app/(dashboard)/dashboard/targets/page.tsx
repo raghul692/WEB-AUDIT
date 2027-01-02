@@ -158,7 +158,7 @@ export default function GlobalTargetsPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter domains or env..."
             aria-label="Filter targets"
-            className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-9 pr-3 rounded-control bg-code border border-strong text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+            className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-9 pr-3 rounded-control bg-code border border-strong text-[16px] md:text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
           />
         </div>
       </div>

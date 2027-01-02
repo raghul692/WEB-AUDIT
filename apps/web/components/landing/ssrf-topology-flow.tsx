@@ -7,18 +7,11 @@ import { TOPOLOGY_STAGES, type TopologyStage } from "./landing-data";
 type StageId = TopologyStage["id"];
 
 function nodeStroke(active: boolean): string {
-  return active ? "#E2944B" : "#36332D";
+  return active ? "var(--action-primary)" : "var(--border-subtle)";
 }
 
 function nodeFill(active: boolean): string {
-  return active ? "#262420" : "#171614";
-}
-
-function handleNodeKey(e: React.KeyboardEvent, id: StageId, onSelect: (id: StageId) => void) {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    onSelect(id);
-  }
+  return active ? "var(--surface-elevated)" : "var(--surface-sheet)";
 }
 
 function TopologyDiagram({
@@ -40,8 +33,7 @@ function TopologyDiagram({
 
       <svg
         viewBox="0 0 640 245"
-        role="img"
-        aria-label="Website Audit SSRF isolation and pipeline topology"
+        aria-hidden="true"
         className="w-full h-auto select-none"
       >
         {/* Dashed worker_net isolation zone */}
@@ -51,29 +43,23 @@ function TopologyDiagram({
           width="274"
           height="136"
           rx="10"
-          fill="rgba(33, 32, 28, 0.55)"
-          stroke="#4A453B"
+          fill="var(--surface-rail)"
+          fillOpacity="0.65"
+          stroke="var(--border-strong)"
           strokeDasharray="5 4"
         />
-        <text x="208" y="34" fill="#A6A094" fontSize="10.5" fontFamily="monospace">
+        <text x="208" y="34" fill="var(--text-muted)" fontSize="10.5" fontFamily="monospace">
           worker_net (no direct internet)
         </text>
 
         {/* Flow connectors */}
-        <path d="M156 84 L208 84" stroke={activeId === "preflight" || activeId === "worker" ? "#E2944B" : "#544F45"} strokeWidth="2" />
-        <path d="M324 84 L350 84" stroke={activeId === "worker" || activeId === "egress" ? "#E2944B" : "#544F45"} strokeWidth="2" />
-        <path d="M454 84 L506 84" stroke={activeId === "egress" ? "#6AD2BA" : "#544F45"} strokeWidth="2" />
-        <path d="M402 122 L402 174" stroke="#E8655E" strokeWidth="1.5" strokeDasharray="4 3" />
+        <path d="M156 84 L208 84" stroke={activeId === "preflight" || activeId === "worker" ? "var(--action-primary)" : "var(--border-strong)"} strokeWidth="2" />
+        <path d="M324 84 L350 84" stroke={activeId === "worker" || activeId === "egress" ? "var(--action-primary)" : "var(--border-strong)"} strokeWidth="2" />
+        <path d="M454 84 L506 84" stroke={activeId === "egress" ? "var(--status-verified-fg)" : "var(--border-strong)"} strokeWidth="2" />
+        <path d="M402 122 L402 174" stroke="var(--status-critical-fg)" strokeWidth="1.5" strokeDasharray="4 3" />
 
         {/* Node 1: API Preflight */}
-        <g
-          role="button"
-          tabIndex={0}
-          aria-label="Inspect stage 01 API 422 Gate"
-          onClick={() => onSelect("preflight")}
-          onKeyDown={(e) => handleNodeKey(e, "preflight", onSelect)}
-          className="cursor-pointer focus:outline-none"
-        >
+        <g onClick={() => onSelect("preflight")} className="cursor-pointer">
           <rect
             x="18"
             y="48"
@@ -84,20 +70,13 @@ function TopologyDiagram({
             stroke={nodeStroke(activeId === "preflight")}
             strokeWidth="1.5"
           />
-          <text x="32" y="74" fill="#F0AD6B" fontSize="10.5" fontFamily="monospace">01 PREFLIGHT</text>
-          <text x="32" y="94" fill="#F2EFE9" fontSize="12.5" fontWeight="600">API 422 Gate</text>
-          <text x="32" y="110" fill="#A6A094" fontSize="10.5">Canonicalize + SSRF</text>
+          <text x="32" y="74" fill="var(--accent-text)" fontSize="10.5" fontFamily="monospace">01 PREFLIGHT</text>
+          <text x="32" y="94" fill="var(--text-primary)" fontSize="12.5" fontWeight="600">API 422 Gate</text>
+          <text x="32" y="110" fill="var(--text-muted)" fontSize="10.5">Canonicalize + SSRF</text>
         </g>
 
         {/* Node 3: Secretless Worker */}
-        <g
-          role="button"
-          tabIndex={0}
-          aria-label="Inspect stage 03 worker-public"
-          onClick={() => onSelect("worker")}
-          onKeyDown={(e) => handleNodeKey(e, "worker", onSelect)}
-          className="cursor-pointer focus:outline-none"
-        >
+        <g onClick={() => onSelect("worker")} className="cursor-pointer">
           <rect
             x="208"
             y="48"
@@ -108,20 +87,13 @@ function TopologyDiagram({
             stroke={nodeStroke(activeId === "worker")}
             strokeWidth="1.5"
           />
-          <text x="220" y="74" fill="#F0AD6B" fontSize="10.5" fontFamily="monospace">03 WORKER</text>
-          <text x="220" y="94" fill="#F2EFE9" fontSize="12.5" fontWeight="600">worker-public</text>
-          <text x="220" y="110" fill="#A6A094" fontSize="10.5">Zero DB/S3 keys</text>
+          <text x="220" y="74" fill="var(--accent-text)" fontSize="10.5" fontFamily="monospace">03 WORKER</text>
+          <text x="220" y="94" fill="var(--text-primary)" fontSize="12.5" fontWeight="600">worker-public</text>
+          <text x="220" y="110" fill="var(--text-muted)" fontSize="10.5">Zero DB/S3 keys</text>
         </g>
 
         {/* Node 2: Egress Proxy */}
-        <g
-          role="button"
-          tabIndex={0}
-          aria-label="Inspect stage 02 egress-proxy"
-          onClick={() => onSelect("egress")}
-          onKeyDown={(e) => handleNodeKey(e, "egress", onSelect)}
-          className="cursor-pointer focus:outline-none"
-        >
+        <g onClick={() => onSelect("egress")} className="cursor-pointer">
           <rect
             x="350"
             y="48"
@@ -132,30 +104,23 @@ function TopologyDiagram({
             stroke={nodeStroke(activeId === "egress")}
             strokeWidth="1.5"
           />
-          <text x="362" y="74" fill="#F0AD6B" fontSize="10.5" fontFamily="monospace">02 EGRESS</text>
-          <text x="362" y="94" fill="#F2EFE9" fontSize="12.5" fontWeight="600">egress-proxy</text>
-          <text x="362" y="110" fill="#A6A094" fontSize="10.5">Hop IP pin :8888</text>
+          <text x="362" y="74" fill="var(--accent-text)" fontSize="10.5" fontFamily="monospace">02 EGRESS</text>
+          <text x="362" y="94" fill="var(--text-primary)" fontSize="12.5" fontWeight="600">egress-proxy</text>
+          <text x="362" y="110" fill="var(--text-muted)" fontSize="10.5">Hop IP pin :8888</text>
         </g>
 
         {/* Public Target Allowed */}
-        <rect x="506" y="54" width="116" height="60" rx="8" fill="#18221E" stroke="#4AB89E" strokeWidth="1.25" />
-        <text x="518" y="79" fill="#6AD2BA" fontSize="10.5" fontFamily="monospace">ALLOWED</text>
-        <text x="518" y="97" fill="#F2EFE9" fontSize="12" fontWeight="600">Public Target</text>
+        <rect x="506" y="54" width="116" height="60" rx="8" fill="var(--status-verified-bg)" stroke="var(--status-verified-fg)" strokeWidth="1.25" />
+        <text x="518" y="79" fill="var(--status-verified-fg)" fontSize="10.5" fontFamily="monospace">ALLOWED</text>
+        <text x="518" y="97" fill="var(--text-primary)" fontSize="12" fontWeight="600">Public Target</text>
 
         {/* Blocked Internal/Metadata */}
-        <rect x="322" y="174" width="160" height="48" rx="7" fill="rgba(232,101,94,0.10)" stroke="#E8655E" strokeWidth="1.2" />
-        <text x="334" y="195" fill="#FF948E" fontSize="10" fontFamily="monospace">BLOCKED BY SSRF</text>
-        <text x="334" y="211" fill="#C5BFB3" fontSize="10.5" fontFamily="monospace">10.x · 127.x · 169.254</text>
+        <rect x="322" y="174" width="160" height="48" rx="7" fill="var(--status-critical-bg)" stroke="var(--status-critical-fg)" strokeWidth="1.2" />
+        <text x="334" y="195" fill="var(--status-critical-fg)" fontSize="10" fontFamily="monospace">BLOCKED BY SSRF</text>
+        <text x="334" y="211" fill="var(--text-secondary)" fontSize="10.5" fontFamily="monospace">10.x · 127.x · 169.254</text>
 
         {/* Node 4: Storage & Frozen PDF */}
-        <g
-          role="button"
-          tabIndex={0}
-          aria-label="Inspect stage 04 artifacts and RLS"
-          onClick={() => onSelect("artifacts")}
-          onKeyDown={(e) => handleNodeKey(e, "artifacts", onSelect)}
-          className="cursor-pointer focus:outline-none"
-        >
+        <g onClick={() => onSelect("artifacts")} className="cursor-pointer">
           <rect
             x="18"
             y="168"
@@ -166,15 +131,15 @@ function TopologyDiagram({
             stroke={nodeStroke(activeId === "artifacts")}
             strokeWidth="1.5"
           />
-          <text x="32" y="191" fill="#F0AD6B" fontSize="10.5" fontFamily="monospace">04 ARTIFACTS &amp; RLS</text>
-          <text x="32" y="210" fill="#F2EFE9" fontSize="12" fontWeight="600">Redacted DB + SHA-256 PDF</text>
+          <text x="32" y="191" fill="var(--accent-text)" fontSize="10.5" fontFamily="monospace">04 ARTIFACTS &amp; RLS</text>
+          <text x="32" y="210" fill="var(--text-primary)" fontSize="12" fontWeight="600">Redacted DB + SHA-256 PDF</text>
         </g>
 
         {/* Connect Worker back to Artifact box cleanly */}
         <path
           d="M266 120 L266 198 L220 198"
           fill="none"
-          stroke={activeId === "artifacts" ? "#E2944B" : "#544F45"}
+          stroke={activeId === "artifacts" ? "var(--action-primary)" : "var(--border-strong)"}
           strokeWidth="2"
         />
       </svg>

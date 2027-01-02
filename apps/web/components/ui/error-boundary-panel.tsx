@@ -25,6 +25,9 @@ export interface ErrorBoundaryPanelProps {
   readonly workspace?: string;
   readonly message?: string;
   readonly retryAfterSeconds?: number | null;
+  readonly primaryHref?: string;
+  readonly primaryLabel?: string;
+  readonly hideReferenceCard?: boolean;
   readonly onRetry?: () => void;
 }
 
@@ -169,6 +172,9 @@ export function ErrorBoundaryPanel({
   workspace = "active-workspace",
   message,
   retryAfterSeconds = null,
+  primaryHref,
+  primaryLabel,
+  hideReferenceCard = false,
   onRetry,
 }: ErrorBoundaryPanelProps) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
@@ -227,16 +233,18 @@ export function ErrorBoundaryPanel({
         )}
       </div>
 
-      <div className="rounded-control bg-code border border-subtle px-4 py-3 text-xs space-y-1.5">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-ink-muted">Reference ID</span>
-          <span className="font-mono text-ink-primary">{requestId}</span>
+      {!hideReferenceCard && (
+        <div className="rounded-control bg-code border border-subtle px-4 py-3 text-xs space-y-1.5">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-ink-muted">Reference ID</span>
+            <span className="font-mono text-ink-primary">{requestId}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-ink-muted">Workspace</span>
+            <span className="text-ink-secondary truncate">{workspace}</span>
+          </div>
         </div>
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-ink-muted">Workspace</span>
-          <span className="text-ink-secondary truncate">{workspace}</span>
-        </div>
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -246,10 +254,10 @@ export function ErrorBoundaryPanel({
             </Button>
           ) : (
             <Link
-              href={meta.primaryHref}
+              href={primaryHref || meta.primaryHref}
               className="inline-flex items-center justify-center h-9 min-h-[44px] sm:min-h-[36px] px-4 rounded-control bg-action text-action-ink text-sm font-semibold hover:bg-action-hover transition-colors duration-quick"
             >
-              {meta.primaryLabel}
+              {primaryLabel || meta.primaryLabel}
             </Link>
           )}
           <Link
@@ -260,23 +268,25 @@ export function ErrorBoundaryPanel({
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopyId}
-          aria-live="polite"
-          className="inline-flex items-center gap-1.5 h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-strong text-xs font-medium text-ink-secondary hover:text-ink-primary hover:bg-interactive transition-colors duration-quick"
-        >
-          {copyStatus === "copied" ? (
-            <Check className="w-3.5 h-3.5 text-status-verified-fg" aria-hidden="true" />
-          ) : (
-            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-          )}
-          {copyStatus === "copied"
-            ? "Copied reference"
-            : copyStatus === "error"
-            ? "Copy failed"
-            : "Copy reference"}
-        </button>
+        {!hideReferenceCard && (
+          <button
+            type="button"
+            onClick={handleCopyId}
+            aria-live="polite"
+            className="inline-flex items-center gap-1.5 h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-control border border-strong text-xs font-medium text-ink-secondary hover:text-ink-primary hover:bg-interactive transition-colors duration-quick"
+          >
+            {copyStatus === "copied" ? (
+              <Check className="w-3.5 h-3.5 text-status-verified-fg" aria-hidden="true" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            {copyStatus === "copied"
+              ? "Copied reference"
+              : copyStatus === "error"
+              ? "Copy failed"
+              : "Copy reference"}
+          </button>
+        )}
       </div>
     </div>
   );

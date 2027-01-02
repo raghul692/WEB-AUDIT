@@ -319,7 +319,7 @@ export default function ScansHistoryPage() {
                 }}
                 placeholder="Filter by domain or run..."
                 aria-label="Filter scan runs"
-                className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-9 pr-3 rounded-control bg-code border border-strong text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+                className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-9 pr-3 rounded-control bg-code border border-strong text-[16px] md:text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
               />
             </div>
             <span className="text-xs text-ink-muted tabular-nums shrink-0">

@@ -67,7 +67,11 @@ export function KpiTelemetryStrip({ kpis }: KpiTelemetryStripProps) {
           )}
         </div>
         <div className="space-y-2">
-          <div className="text-2xl font-semibold text-status-verified-fg tabular-nums tracking-tight">
+          <div
+            className={`text-2xl font-semibold tabular-nums tracking-tight ${
+              kpis.avgCoverage !== null ? "text-status-verified-fg" : "text-ink-muted"
+            }`}
+          >
             {kpis.avgCoverage !== null ? `${kpis.avgCoverage.toFixed(0)}%` : "N/A"}
           </div>
           <div

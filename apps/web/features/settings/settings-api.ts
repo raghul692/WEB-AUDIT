@@ -105,11 +105,11 @@ function mapSessions(rawSessions: RawSessionRecord[]): SessionInfo[] {
     return [
       {
         id: "current-browser-session",
-        deviceLabel: "Current Browser Session",
+        deviceLabel: "Current session active",
         browser: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 36) : "Web Browser",
         os: "Active Workstation",
-        ipAddress: "Verified session cookie",
-        location: "Active workspace",
+        ipAddress: "Multi-session listing unavailable",
+        location: "HttpOnly cookie session",
         lastActiveAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
         isCurrent: true,
@@ -274,12 +274,12 @@ export async function fetchUserSettings(): Promise<UserSettings> {
   const me = await apiJson<BackendMeResponse>("/api/v1/auth/me");
   const prefs = me.preferences ?? {};
 
-  const [sessionsRes, keysRes, webhooksRes, logsRes] = await Promise.all([
-    fetchOptionalList<RawSessionRecord>("/api/v1/auth/sessions"),
+  const [keysRes, webhooksRes, logsRes] = await Promise.all([
     fetchOptionalList<RawApiKeyRecord>(`/api/v1/workspaces/${me.workspace_id}/api-keys`),
     fetchOptionalList<RawWebhookRecord>("/api/v1/webhooks"),
     fetchOptionalList<RawAuditLogRecord>("/api/v1/audit-logs?limit=15"),
   ]);
+  const sessionsRes: RawSessionRecord[] = [];
 
   const account: AccountProfile = {
     displayName: me.display_name || me.email.split("@")[0] || "Operator",

@@ -50,7 +50,10 @@ export default function PublicSharedReportPage({
       if (res.ok) {
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
-        setPdfBlobUrl(url);
+        setPdfBlobUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return url;
+        });
         setViewMode("unlocked");
         return;
       }
@@ -125,11 +128,14 @@ export default function PublicSharedReportPage({
       setViewMode("gate");
       void inspectShareLink();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  useEffect(() => {
     return () => {
       if (pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [pdfBlobUrl]);
 
   function handleUnlockSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -272,7 +278,7 @@ export default function PublicSharedReportPage({
                     setError("");
                   }}
                   placeholder={isDemo ? `Demo: ${DEMO_PASSPHRASE}` : "Enter shared passphrase"}
-                  className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-[6px] bg-code border border-strong text-[13.5px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+                  className="w-full h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-[6px] bg-code border border-strong text-[16px] md:text-[13.5px] text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
                 />
               </div>
 

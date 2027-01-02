@@ -1,5 +1,13 @@
 import React from "react";
+import type { Metadata } from "next";
 import { PublicShell } from "@/components/shells/public-shell";
+
+export const metadata: Metadata = {
+  title: "Design System",
+  description:
+    "Warm Graphite & Daylight Stone design tokens, typography scales, and orthogonal security status taxonomies.",
+  alternates: { canonical: "/design-system" },
+};
 import { SeverityBadge } from "@/components/severity-badge";
 import { VerificationBadge } from "@/components/verification-badge";
 import { ConfidenceBadge } from "@/components/confidence-badge";
@@ -67,11 +75,11 @@ export default function DesignSystemPage() {
               Warm Graphite Instrument Design System
             </h1>
             <p className="text-[14.5px] text-ink-secondary mt-1.5 leading-relaxed">
-              Layered semantic surface tokens, non-blur hairline boundaries, Source Sans 3 &amp; Source Code Pro typography with Noto Sans Tamil fallback, and four orthogonal security taxonomies.
+              Layered semantic surface tokens, non-blur hairline boundaries, Bricolage Grotesque, IBM Plex Sans &amp; JetBrains Mono typography with Noto Sans Tamil fallback, and four orthogonal security taxonomies.
             </p>
           </div>
           <span className="text-[12.5px] text-ink-muted">
-            Source Sans 3 · Source Code Pro · Noto Sans Tamil · WCAG 2.2 AA
+            Bricolage Grotesque · IBM Plex Sans · JetBrains Mono · Noto Sans Tamil · WCAG 2.2 AA
           </span>
         </header>
 

@@ -237,7 +237,13 @@ function RegisterFormContent() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<AuthCardSkeleton />}>
+    <Suspense
+      fallback={
+        <AuthSplitShell>
+          <AuthCardSkeleton embedded />
+        </AuthSplitShell>
+      }
+    >
       <RegisterFormContent />
     </Suspense>
   );

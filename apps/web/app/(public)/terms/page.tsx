@@ -1,7 +1,15 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Scale } from "lucide-react";
 import { PublicShell } from "@/components/shells/public-shell";
+
+export const metadata: Metadata = {
+  title: "Terms & Responsible Use",
+  description:
+    "Responsible auditing rules, domain ownership verification requirements, and bounded execution limits.",
+  alternates: { canonical: "/terms" },
+};
 
 const SECTIONS = [
   {

@@ -156,7 +156,13 @@ function LoginFormContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<AuthCardSkeleton />}>
+    <Suspense
+      fallback={
+        <AuthSplitShell>
+          <AuthCardSkeleton embedded />
+        </AuthSplitShell>
+      }
+    >
       <LoginFormContent />
     </Suspense>
   );

@@ -516,7 +516,7 @@ function FindingsExplorerContent() {
                       <div
                         key={seg.key}
                         style={{ width: `${Math.max(seg.pct, 4)}%` }}
-                        className={`${seg.barClass} h-full transition-all duration-moderate`}
+                        className={`${seg.barClass} h-full transition-all duration-standard`}
                         title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
                       />
                     )
@@ -549,7 +549,7 @@ function FindingsExplorerContent() {
                       <div
                         key={seg.key}
                         style={{ width: `${Math.max(seg.pct, 4)}%` }}
-                        className={`${seg.barClass} h-full transition-all duration-moderate`}
+                        className={`${seg.barClass} h-full transition-all duration-standard`}
                         title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
                       />
                     )
@@ -585,7 +585,7 @@ function FindingsExplorerContent() {
               }}
               placeholder="Search rule ID, route, title..."
               aria-label="Search findings"
-              className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-8 pr-3 rounded-md bg-canvas border border-strong text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+              className="w-full h-9 min-h-[44px] sm:min-h-[36px] pl-8 pr-3 rounded-md bg-canvas border border-strong text-[16px] md:text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
             />
           </div>
 
@@ -609,7 +609,7 @@ function FindingsExplorerContent() {
               setSeverityFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-xs text-ink-primary focus:outline-none focus:border-focus"
+            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-[16px] md:text-xs text-ink-primary focus:outline-none focus:border-focus"
           >
             <option value="">All severities</option>
             <option value="critical">Critical</option>
@@ -626,7 +626,7 @@ function FindingsExplorerContent() {
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-xs text-ink-primary focus:outline-none focus:border-focus"
+            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-[16px] md:text-xs text-ink-primary focus:outline-none focus:border-focus"
           >
             <option value="">All categories</option>
             {uniqueCategories.map((cat) => (
@@ -641,7 +641,7 @@ function FindingsExplorerContent() {
               setVerificationFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-xs text-ink-primary focus:outline-none focus:border-focus"
+            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-[16px] md:text-xs text-ink-primary focus:outline-none focus:border-focus"
           >
             <option value="">All verifications</option>
             <option value="confirmed">Confirmed</option>
@@ -659,7 +659,7 @@ function FindingsExplorerContent() {
               setConfidenceFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-xs text-ink-primary focus:outline-none focus:border-focus"
+            className="h-9 min-h-[44px] sm:min-h-[34px] px-2.5 rounded-md bg-canvas border border-strong text-[16px] md:text-xs text-ink-primary focus:outline-none focus:border-focus"
           >
             <option value="">All confidence</option>
             <option value="high">High confidence</option>
@@ -692,11 +692,26 @@ function FindingsExplorerContent() {
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-subtle bg-sheet">
           {findings.length === 0 && !hasActiveFilters ? (
-            <TableEmptyNotice
-              kind="no_findings_check_coverage"
-              entityLabel="findings"
-              coverageHref={scanIdParam ? `/dashboard/scan/${scanIdParam}/coverage` : "/dashboard/scans"}
-            />
+            scanIdParam ? (
+              <TableEmptyNotice
+                kind="no_findings_check_coverage"
+                entityLabel="findings"
+                coverageHref={`/dashboard/scan/${scanIdParam}/coverage`}
+              />
+            ) : (
+              <div className="px-6 py-10 text-center space-y-2.5">
+                <p className="text-sm font-semibold text-ink-primary">No findings yet</p>
+                <p className="text-xs text-ink-muted max-w-md mx-auto">
+                  Launch a bounded scan against a target URL to inspect security headers, TLS, accessibility, and web vitals.
+                </p>
+                <Link
+                  href="/dashboard/scan-setup"
+                  className="inline-flex items-center justify-center min-h-[36px] px-3.5 rounded-control bg-action text-action-ink text-xs font-semibold hover:bg-action-hover transition-colors duration-quick"
+                >
+                  Start a scan
+                </Link>
+              </div>
+            )
           ) : (
             <TableEmptyNotice
               kind="no_filter_match"
@@ -989,7 +1004,7 @@ function FindingsExplorerContent() {
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Add operator triage note..."
-                className="flex-1 h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-md bg-canvas border border-strong text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
+                className="flex-1 h-9 min-h-[44px] sm:min-h-[36px] px-3 rounded-md bg-canvas border border-strong text-[16px] md:text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-focus"
               />
               <Button type="submit" size="sm" variant="outline" loading={busyAction}>
                 Post

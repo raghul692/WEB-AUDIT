@@ -114,7 +114,7 @@ export function OverviewHeaderBar({
             id={projectSelectId}
             value={projectId}
             onChange={(e) => onProjectIdChange(e.target.value)}
-            className="h-9 min-h-[44px] sm:min-h-[34px] max-w-[220px] px-2.5 rounded-control bg-code border border-strong text-xs font-medium text-ink-primary focus:outline-none focus:border-focus"
+            className="h-9 min-h-[44px] sm:min-h-[34px] max-w-[220px] px-2.5 rounded-control bg-code border border-strong text-[16px] md:text-xs font-medium text-ink-primary focus:outline-none focus:border-focus"
           >
             <option value="all">All projects ({projects.length})</option>
             {projects.map((proj) => (

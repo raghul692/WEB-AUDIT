@@ -84,7 +84,7 @@ export function PublicShell({ children }: PublicShellProps) {
             </button>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 sm:gap-2.5 min-h-[36px] min-w-0 text-[13.5px] sm:text-[15px] font-display font-semibold tracking-[-0.02em] text-ink-primary rounded-control"
+              className="inline-flex items-center gap-2 sm:gap-2.5 min-h-[44px] sm:min-h-[36px] min-w-0 text-[13.5px] sm:text-[15px] font-display font-semibold tracking-[-0.02em] text-ink-primary rounded-control"
             >
               <BrandMark size={24} />
               <span className="truncate">Website Audit</span>
@@ -191,7 +191,7 @@ export function PublicShell({ children }: PublicShellProps) {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-ink-secondary hover:text-ink-primary transition-colors duration-quick inline-flex items-center min-h-[28px]"
+                      className="text-ink-secondary hover:text-ink-primary transition-colors duration-quick inline-flex items-center min-h-[36px] sm:min-h-[28px]"
                     >
                       {link.label}
                     </Link>
@@ -207,7 +207,7 @@ export function PublicShell({ children }: PublicShellProps) {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-ink-secondary hover:text-ink-primary transition-colors duration-quick inline-flex items-center min-h-[28px]"
+                      className="text-ink-secondary hover:text-ink-primary transition-colors duration-quick inline-flex items-center min-h-[36px] sm:min-h-[28px]"
                     >
                       {link.label}
                     </Link>

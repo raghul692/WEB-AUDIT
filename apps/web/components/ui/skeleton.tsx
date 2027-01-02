@@ -155,26 +155,40 @@ export function DossierSkeleton() {
   );
 }
 
-export function AuthCardSkeleton() {
+export function AuthCardSkeleton({ embedded = false }: { readonly embedded?: boolean }) {
+  const card = (
+    <div
+      aria-busy="true"
+      aria-label="Loading authentication stage"
+      className={
+        embedded
+          ? "w-full space-y-5"
+          : "glass-instrument w-full max-w-[440px] rounded-outer p-6 sm:p-8 space-y-5"
+      }
+    >
+      <div className="space-y-2">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="h-4 w-full" />
+      </div>
+      <Skeleton className="h-10 w-full rounded-[6px]" />
+      <div className="space-y-3">
+        <Skeleton className="h-9 w-full rounded-[6px]" />
+        <Skeleton className="h-9 w-full rounded-[6px]" />
+        <Skeleton className="h-10 w-full rounded-[6px]" />
+      </div>
+    </div>
+  );
+
+  if (embedded) return card;
+
   return (
     <div
       aria-busy="true"
       aria-label="Loading authentication stage"
       className="min-h-[100dvh] bg-canvas hero-blueprint-grid flex items-center justify-center px-4 py-12"
     >
-      <div className="glass-instrument w-full max-w-[440px] rounded-outer p-6 sm:p-8 space-y-5">
-        <div className="space-y-2">
-          <Skeleton className="h-5 w-28" />
-          <Skeleton className="h-7 w-44" />
-          <Skeleton className="h-4 w-full" />
-        </div>
-        <Skeleton className="h-10 w-full rounded-[6px]" />
-        <div className="space-y-3">
-          <Skeleton className="h-9 w-full rounded-[6px]" />
-          <Skeleton className="h-9 w-full rounded-[6px]" />
-          <Skeleton className="h-10 w-full rounded-[6px]" />
-        </div>
-      </div>
+      {card}
     </div>
   );
 }
