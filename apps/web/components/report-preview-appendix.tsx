@@ -23,6 +23,7 @@ export interface ReportPreviewAppendixProps {
   readonly score: number | null;
   readonly coveragePct: number | null;
   readonly formulaVersion?: string;
+  readonly latestVersion?: number | null;
   readonly mode?: string;
   readonly shareLinks?: readonly LiveShareLinkRecord[];
   readonly loadingLinks?: boolean;
@@ -44,6 +45,7 @@ export function ReportPreviewAppendix({
   score,
   coveragePct,
   formulaVersion = CURRENT_FORMULA_VERSION,
+  latestVersion = null,
   mode = "public",
   shareLinks = [],
   loadingLinks = false,
@@ -60,17 +62,24 @@ export function ReportPreviewAppendix({
               Website Audit Dossier ({scanId.slice(0, 8)})
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag bg-elevated border border-subtle text-xs font-mono text-ink-secondary">
-            <FileCheck2 className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-            Formula {formulaVersion}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {typeof latestVersion === "number" && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-tag bg-status-verified-bg border border-status-verified-border text-xs font-mono text-status-verified-fg tabular-nums">
+                Latest v{latestVersion}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-tag bg-elevated border border-subtle text-xs font-mono text-ink-secondary">
+              <FileCheck2 className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+              Formula {formulaVersion}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
           <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
-            <div className="font-semibold text-ink-primary">1. Cover &amp; Exec Summary</div>
+            <div className="font-semibold text-ink-primary">1. Cover &amp; Dual Hero KPIs</div>
             <p className="text-ink-muted tabular-nums">
-              Security Posture Index:{" "}
+              Measured Score:{" "}
               <strong className="text-ink-primary">
                 {typeof score === "number" ? `${Math.round(score)}/100` : "Not scored"}
               </strong>{" "}
@@ -81,33 +90,33 @@ export function ReportPreviewAppendix({
             </p>
           </div>
           <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
-            <div className="font-semibold text-ink-primary">2. Scope &amp; Authorization Record</div>
+            <div className="font-semibold text-ink-primary">2. Exec Summary &amp; Telemetry</div>
             <p className="text-ink-muted">
-              Mode: {mode.replace(/_/g, " ")} · Explicit authorization recorded · SSRF egress blocks enforced.
+              Severity distribution bar, Category Scorecard, Chromium Lab PerformanceObserver CWV, and offline axe-core counts.
             </p>
           </div>
           <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
-            <div className="font-semibold text-ink-primary">3. Coverage &amp; Engine Versions</div>
+            <div className="font-semibold text-ink-primary">3. Scope &amp; Engine Matrix</div>
             <p className="text-ink-muted">
-              {AUDIT_ENGINES.length} canonical engine definitions tracked with pinned versions and Not tested honesty.
+              Mode: {mode.replace(/_/g, " ")} · Wrapped scope hash · {AUDIT_ENGINES.length} canonical engine tracks with Not tested honesty.
             </p>
           </div>
           <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
-            <div className="font-semibold text-ink-primary">4. Category Weights</div>
+            <div className="font-semibold text-ink-primary">4. Findings &amp; Remediation Cards</div>
+            <p className="text-ink-muted">
+              Full wrapped index &amp; KeepTogether remediation cards with sanitized evidence (Public, Source, Runtime, DB meta).
+            </p>
+          </div>
+          <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
+            <div className="font-semibold text-ink-primary">5. Appendices A–C</div>
+            <p className="text-ink-muted">
+              Formula v{formulaVersion} definitions, honest scope limitations, and X-Report-SHA256 verification ledger.
+            </p>
+          </div>
+          <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
+            <div className="font-semibold text-ink-primary">6. Category Weights</div>
             <p className="text-ink-muted">
               {CATEGORY_WEIGHTS.map((c) => `${c.label} ${c.weightPct}%`).join(" · ")}
-            </p>
-          </div>
-          <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
-            <div className="font-semibold text-ink-primary">5. Findings &amp; Asset Inventory</div>
-            <p className="text-ink-muted">
-              Redacted evidence separating Public observation, Source review, Runtime/authenticated, and DB metadata.
-            </p>
-          </div>
-          <div className="rounded-control bg-elevated border border-subtle p-3.5 space-y-1">
-            <div className="font-semibold text-ink-primary">6. Honest Limitations</div>
-            <p className="text-ink-muted">
-              Included in every frozen PDF snapshot with SHA-256 tamper-evident integrity digest.
             </p>
           </div>
         </div>

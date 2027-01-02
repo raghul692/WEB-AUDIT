@@ -22,7 +22,11 @@ try:
     from services.orchestrator.app.dlq import record_dlq_entry
     from services.orchestrator.app.leases import acquire_scan_lease, release_scan_lease, renew_scan_lease
     from services.orchestrator.app.normalizer import compute_finding_fingerprint
-    from services.orchestrator.app.reporting import generate_frozen_pdf_report, store_artifact_bytes
+    from services.orchestrator.app.reporting import (
+        build_report_snapshot_payload,
+        generate_frozen_pdf_report,
+        store_artifact_bytes,
+    )
     from services.orchestrator.app.scoring import compute_ieee_scores
     from services.orchestrator.app.state_machine import ScanState, ScanStateMachine, TERMINAL_STATES
     from services.orchestrator.app.tasks.engine_tasks import deserialize_engine_output, execute_single_engine
@@ -34,7 +38,11 @@ except ImportError:
     from app.dlq import record_dlq_entry  # type: ignore
     from app.leases import acquire_scan_lease, release_scan_lease, renew_scan_lease  # type: ignore
     from app.normalizer import compute_finding_fingerprint  # type: ignore
-    from app.reporting import generate_frozen_pdf_report, store_artifact_bytes  # type: ignore
+    from app.reporting import (  # type: ignore
+        build_report_snapshot_payload,
+        generate_frozen_pdf_report,
+        store_artifact_bytes,
+    )
     from app.scoring import compute_ieee_scores  # type: ignore
     from app.state_machine import ScanState, ScanStateMachine, TERMINAL_STATES  # type: ignore
     from app.tasks.engine_tasks import deserialize_engine_output, execute_single_engine  # type: ignore
@@ -593,23 +601,48 @@ async def execute_scan_pipeline(
             await db.execute(select(func.max(Report.version)).where(Report.scan_run_id == scan_run.id))
         ).scalar() or 0
         next_version = int(max_ver) + 1
-        snap_payload = {
-            "scan_run_id": str(scan_run.id),
-            "target_url": target.url,
-            "mode": scan_run.mode,
-            "state": terminal_state.value,
-            "formula_version": score_result.formula_version,
-            "coverage_pct": score_result.coverage_pct,
-            "coverage_status": score_result.coverage_status,
-            "risk_score": score_result.overall_score,
-            "scope_hash": scan_run.scope_hash,
-            "assets_count": len(discovered_urls),
-            "engine_versions": engine_versions,
-            "findings": persisted_findings,
-        }
+        report_id = uuid.uuid4()
+        generated_at = datetime.now(timezone.utc)
+
+        from app.models.finding import Finding
+        from app.models.governance import ReportBrandProfile
+        from app.models.occurrence import Occurrence
+        from app.models.project import Project
+        from app.models.workspace import Workspace
+
+        workspace = (await db.execute(select(Workspace).where(Workspace.id == scan_run.workspace_id))).scalar_one_or_none()
+        project = (await db.execute(select(Project).where(Project.id == scan_run.project_id))).scalar_one_or_none()
+        brand_profile = (
+            await db.execute(select(ReportBrandProfile).where(ReportBrandProfile.workspace_id == scan_run.workspace_id))
+        ).scalar_one_or_none()
+        jobs_rows = (
+            await db.execute(select(EngineJob).where(EngineJob.scan_run_id == scan_run.id))
+        ).scalars().all()
+        finding_pairs = (
+            await db.execute(
+                select(Finding, Occurrence)
+                .join(Occurrence, Occurrence.finding_id == Finding.id)
+                .where(Occurrence.scan_run_id == scan_run.id, Finding.workspace_id == scan_run.workspace_id)
+            )
+        ).all()
+        snap_payload = build_report_snapshot_payload(
+            report_id=str(report_id),
+            report_version=next_version,
+            generated_at=generated_at,
+            scan_run=scan_run,
+            target=target,
+            workspace=workspace,
+            project=project,
+            brand_profile=brand_profile,
+            engine_jobs=jobs_rows,
+            assets_count=len(discovered_urls),
+            finding_pairs=[(f, occ) for f, occ in finding_pairs],
+        )
+        snap_payload["state"] = terminal_state.value
+
         report_key = f"workspaces/{scan_run.workspace_id}/reports/{scan_run.id}/report-v{next_version}.pdf"
         report = Report(
-            id=uuid.uuid4(),
+            id=report_id,
             workspace_id=scan_run.workspace_id,
             scan_run_id=scan_run.id,
             format="pdf",
@@ -617,6 +650,7 @@ async def execute_scan_pipeline(
             storage_key=report_key,
             sha256="",
             status="pending",
+            generated_at=generated_at,
         )
         db.add(report)
         await db.flush()

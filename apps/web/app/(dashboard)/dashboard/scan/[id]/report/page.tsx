@@ -118,6 +118,7 @@ export default function ScanReportPage() {
   const [loading, setLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  const [generatedNotice, setGeneratedNotice] = useState<string>("");
   const [error, setError] = useState("");
 
   const loadReportData = useCallback(async () => {
@@ -170,8 +171,16 @@ export default function ScanReportPage() {
   async function handleGeneratePdf() {
     setGenerating(true);
     setError("");
+    setGeneratedNotice("");
     try {
-      await apiJson(`/api/v1/scans/${scanId}/reports`, { method: "POST" });
+      const created = await apiJson<{ id: string; version: number; status: string; sha256: string }>(
+        `/api/v1/scans/${scanId}/reports`,
+        { method: "POST" }
+      );
+      if (created?.version) {
+        const digestHint = created.sha256 ? ` · SHA-256 ${created.sha256.slice(0, 14)}…` : "";
+        setGeneratedNotice(`Frozen Report v${created.version} generated (${created.status}${digestHint}).`);
+      }
       await loadReportData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "PDF generation failed");
@@ -267,6 +276,8 @@ export default function ScanReportPage() {
   }
 
   const subnav = buildScanSubnav(scanId);
+  const sortedReports = [...reports].sort((a, b) => (b.version || 0) - (a.version || 0));
+  const latestVersion = sortedReports.length > 0 ? sortedReports[0].version : null;
 
   return (
     <div className="space-y-6">
@@ -292,6 +303,15 @@ export default function ScanReportPage() {
           <ContextSubnav items={subnav} ariaLabel="Scan navigation" />
         </div>
       </div>
+
+      {generatedNotice && (
+        <div
+          role="status"
+          className="rounded-md bg-status-verified-bg border border-status-verified-border px-3.5 py-2.5 text-sm text-status-verified-fg print:hidden"
+        >
+          {generatedNotice}
+        </div>
+      )}
 
       {error && (
         <div
@@ -341,7 +361,7 @@ export default function ScanReportPage() {
 
       {loading && !hasLoadedOnce ? (
         <DirectorySkeleton />
-      ) : reports.length === 0 ? (
+      ) : sortedReports.length === 0 ? (
         <EmptyState
           icon={FileText}
           title="No frozen report snapshot yet for this scan"
@@ -354,8 +374,9 @@ export default function ScanReportPage() {
         />
       ) : (
         <div className="space-y-4">
-          {reports.map((r) => {
+          {sortedReports.map((r, index) => {
             const isReady = (r.status || "ready").toLowerCase() === "ready";
+            const isLatest = index === 0;
             return (
               <div key={r.id} className="rounded-outer panel-machined border border-subtle p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -370,6 +391,15 @@ export default function ScanReportPage() {
                         )}`}
                       >
                         {r.status || "ready"}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded border text-xs font-medium ${
+                          isLatest
+                            ? "bg-accent-soft border-accent-border text-accent"
+                            : "bg-elevated border-strong text-ink-muted"
+                        }`}
+                      >
+                        {isLatest ? "Latest" : "Archived"}
                       </span>
                     </div>
                     <div className="text-xs text-ink-muted tabular-nums">
@@ -432,6 +462,7 @@ export default function ScanReportPage() {
         score={scan?.risk_score ?? null}
         coveragePct={scan?.coverage_pct ?? null}
         formulaVersion={scan?.formula_version}
+        latestVersion={latestVersion}
         mode={scan?.mode}
         shareLinks={liveShareLinks}
         loadingLinks={loadingLiveLinks}

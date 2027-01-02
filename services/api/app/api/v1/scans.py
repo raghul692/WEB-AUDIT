@@ -26,6 +26,7 @@ from app.models.project import Project
 from app.models.report import Report
 from app.models.scan_run import ScanAsset, ScanEvent, ScanRun
 from app.models.target import Target
+from app.models.workspace import Workspace
 from app.schemas.scan import (
     EngineJobResponse,
     QuickStartScanRequest,
@@ -520,42 +521,59 @@ async def generate_scan_report(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan run not found")
 
     target = (await db.execute(select(Target).where(Target.id == scan_run.target_id))).scalar_one()
-    findings = (
+    workspace = (await db.execute(select(Workspace).where(Workspace.id == membership.workspace_id))).scalar_one_or_none()
+    project = (await db.execute(select(Project).where(Project.id == scan_run.project_id))).scalar_one_or_none()
+    finding_pairs = (
         await db.execute(
-            select(Finding)
+            select(Finding, Occurrence)
             .join(Occurrence, Occurrence.finding_id == Finding.id)
             .where(Occurrence.scan_run_id == scan_run.id, Finding.workspace_id == membership.workspace_id)
         )
+    ).all()
+    engine_jobs = (
+        await db.execute(
+            select(EngineJob).where(
+                EngineJob.scan_run_id == scan_run.id,
+                EngineJob.workspace_id == membership.workspace_id,
+            )
+        )
     ).scalars().all()
+    assets_count = (
+        await db.execute(
+            select(func.count()).select_from(ScanAsset).where(
+                ScanAsset.scan_run_id == scan_run.id,
+                ScanAsset.workspace_id == membership.workspace_id,
+            )
+        )
+    ).scalar_one() or 0
     brand = (
         await db.execute(select(ReportBrandProfile).where(ReportBrandProfile.workspace_id == membership.workspace_id))
     ).scalar_one_or_none()
 
     max_ver = (await db.execute(select(func.max(Report.version)).where(Report.scan_run_id == scan_run.id))).scalar() or 0
     version = int(max_ver) + 1
+    report_id = uuid.uuid4()
+    generated_at = datetime.now(timezone.utc)
     storage_key = f"workspaces/{membership.workspace_id}/reports/{scan_run.id}/report-v{version}.pdf"
-    snap_payload = {
-        "scan_run_id": str(scan_run.id),
-        "target_url": target.url,
-        "mode": scan_run.mode,
-        "state": scan_run.state,
-        "formula_version": scan_run.formula_version,
-        "coverage_pct": float(scan_run.coverage_pct) if scan_run.coverage_pct is not None else None,
-        "risk_score": float(scan_run.risk_score) if scan_run.risk_score is not None else None,
-        "scope_hash": scan_run.scope_hash,
-        "brand_profile": {
-            "agency_name": brand.agency_name,
-            "accent_hex": brand.accent_hex,
-            "footer_disclaimer": brand.footer_disclaimer,
-        } if brand else None,
-        "findings": [
-            {"rule_id": f.rule_id, "severity": f.severity, "verification": f.verification, "confidence": f.confidence, "title": f.title}
-            for f in findings
-        ],
-    }
+
+    from app.services.reporting import build_report_snapshot_payload, generate_frozen_pdf_report, store_artifact_bytes
+
+    snap_payload = build_report_snapshot_payload(
+        report_id=str(report_id),
+        report_version=version,
+        generated_at=generated_at,
+        scan_run=scan_run,
+        target=target,
+        workspace=workspace,
+        project=project,
+        brand_profile=brand,
+        engine_jobs=engine_jobs,
+        assets_count=int(assets_count),
+        finding_pairs=[(f, occ) for f, occ in finding_pairs],
+    )
 
     report = Report(
-        id=uuid.uuid4(),
+        id=report_id,
         workspace_id=membership.workspace_id,
         scan_run_id=scan_run.id,
         format="pdf",
@@ -563,6 +581,7 @@ async def generate_scan_report(
         storage_key=storage_key,
         sha256="",
         status="pending",
+        generated_at=generated_at,
     )
     db.add(report)
     await db.flush()
@@ -577,7 +596,6 @@ async def generate_scan_report(
         )
     )
 
-    from app.services.reporting import generate_frozen_pdf_report, store_artifact_bytes
     try:
         pdf_bytes, pdf_sha256 = generate_frozen_pdf_report(snap_payload)
         store_artifact_bytes(storage_key, pdf_bytes)
